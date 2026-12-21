@@ -1,0 +1,98 @@
+import Foundation
+
+public enum FmgrCLIError: Error, LocalizedError, Equatable, Sendable {
+    case invalidArguments(String)
+    case missingValue(String)
+    case pathNotFound(String)
+    case notADirectory(String)
+    case noMatch(String)
+    case cannotDeleteLastWorkspace
+    case cannotCloseLastTab
+
+    public var errorDescription: String? {
+        switch self {
+        case let .invalidArguments(msg): return msg
+        case let .missingValue(flag): return "Missing value for \(flag)"
+        case let .pathNotFound(path): return "Path not found: \(path)"
+        case let .notADirectory(path): return "Not a directory: \(path)"
+        case let .noMatch(query): return "No matching target for '\(query)'"
+        case .cannotDeleteLastWorkspace: return "Cannot delete the last remaining workspace"
+        case .cannotCloseLastTab: return "Cannot close the last remaining tab"
+        }
+    }
+}
+
+public struct RemoteCommand: Codable, Equatable, Sendable {
+    public static let notificationName = "com.hgwk.fmgr.command"
+
+    public enum Action: String, Codable, Sendable {
+        case open
+        case addBookmark
+        case removeBookmark
+        case reopen
+        case switchWorkspace
+        case newWorkspace
+        case renameWorkspace
+        case setWorkspaceBadge
+        case deleteWorkspace
+        case closeTab
+        case pinTab
+        case resetTab
+        case activityPing
+    }
+
+    public let action: Action
+    public let path: String?
+    public let selectPath: String?
+    public let newTab: Bool
+    public let split: Bool
+    public let workspaceQuery: String?
+    public let name: String?
+    public let badge: String?
+    public let index: Int?
+    public let summary: String?
+
+    public init(
+        action: Action,
+        path: String? = nil,
+        selectPath: String? = nil,
+        newTab: Bool = false,
+        split: Bool = false,
+        workspaceQuery: String? = nil,
+        name: String? = nil,
+        badge: String? = nil,
+        index: Int? = nil,
+        summary: String? = nil
+    ) {
+        self.action = action
+        self.path = path
+        self.selectPath = selectPath
+        self.newTab = newTab
+        self.split = split
+        self.workspaceQuery = workspaceQuery
+        self.name = name
+        self.badge = badge
+        self.index = index
+        self.summary = summary
+    }
+
+    public var descriptionSummary: String {
+        if let summary, !summary.isEmpty { return summary }
+        let leaf = (selectPath ?? path).map(DirectoryHistory.displayTitle(for:))
+        switch action {
+        case .open: return "open \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .addBookmark: return "bm add \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .removeBookmark: return "bm rm \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .reopen: return "reopen"
+        case .switchWorkspace: return "ws switch \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .newWorkspace: return "ws new \(name ?? "")".trimmingCharacters(in: .whitespaces)
+        case .renameWorkspace: return "ws rename \(name ?? "")".trimmingCharacters(in: .whitespaces)
+        case .setWorkspaceBadge: return "ws badge \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .deleteWorkspace: return "ws rm \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .closeTab: return index.map { "tab close \($0)" } ?? "tab close"
+        case .pinTab: return "tab pin"
+        case .resetTab: return "tab reset"
+        case .activityPing: return "query"
+        }
+    }
+}

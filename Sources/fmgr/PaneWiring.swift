@@ -1,0 +1,144 @@
+import AppKit
+import FmgrCore
+
+extension PaneViewController {
+    func buildMenu(for targets: [FileEntry]) -> NSMenu {
+        let currentPath = session.activeTab(in: side)?.currentPath ?? NSHomeDirectory()
+        return ContextMenuBuilder.entryMenu(.init(
+            entries: targets,
+            isFolderPinned: { [weak self] path in self?.session.isFolderPinned(path) ?? false },
+            canPasteFiles: ClipboardFileTransfer.hasFileURLs(),
+            open: { [weak self] in self?.openEntries(targets) },
+            quickLook: { [weak self] in self?.onQuickLook?(targets.map(\.url)) },
+            openInNewTab: { [weak self] entry in
+                guard let self else { return }
+                self.session.openTab(path: entry.path, in: self.side)
+            },
+            openInOtherPane: { [weak self] entry in self?.onOpenInOtherPane?(entry.url) },
+            copyFiles: { [weak self] in self?.copySelectedFiles(targets) },
+            pasteFiles: { [weak self] in self?.pasteFilesFromClipboard(move: false) },
+            moveFilesHere: { [weak self] in self?.pasteFilesFromClipboard(move: true) },
+            copyToOtherPane: { [weak self] in self?.onCopyToOtherPane?(targets.map(\.url)) },
+            moveToOtherPane: { [weak self] in self?.onMoveToOtherPane?(targets.map(\.url)) },
+            rename: { [weak self] in self?.renameSelected() },
+            trash: { [weak self] in self?.trashSelected() },
+            togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },
+            copyPath: { [weak self] in self?.copyCurrentOrSelectedPaths(targets) },
+            copyAgentPaths: { [weak self] in self?.copyAgentPaths(targets) },
+            openInTerminal: { [weak self] in self?.openInTerminal(targets) },
+            revealInFinder: { [weak self] in self?.revealInFinder(targets) },
+            newFolder: { [weak self] in self?.createNewFolder() },
+            reload: { [weak self] in self?.reloadCurrentDirectory(force: true) },
+            toggleHidden: { [weak self] in
+                guard let self else { return }
+                self.session.toggleShowHidden(in: self.side)
+            },
+            currentDirectoryPath: currentPath
+        ))
+    }
+
+    func wireCallbacks() {
+        findBar.onQueryChange = { [weak self] query in
+            self?.handleFindQueryChange(query)
+        }
+        findBar.onMoveSelection = { [weak self] delta in
+            guard let self, let tab = self.session.activeTab(in: self.side) else { return }
+            if tab.viewMode == .list {
+                self.listVC.moveSelection(delta: delta)
+            } else {
+                self.columnVC.moveSelection(delta: delta)
+            }
+        }
+        findBar.onOpenSelected = { [weak self] in
+            guard let self, let tab = self.session.activeTab(in: self.side) else { return }
+            if tab.viewMode == .list {
+                self.listVC.openSelected()
+            } else {
+                self.columnVC.openSelected()
+            }
+        }
+        findBar.onDismiss = { [weak self] in
+            self?.dismissFindBar(focusList: true)
+        }
+        listVC.onActivatePane = { [weak self] in guard let self else { return }; self.onActivatePane?(self.side) }
+        listVC.onSelectionChange = { [weak self] selected in
+            guard let self else { return }
+            self.session.setSelectedPath(selected.first?.path, in: self.side)
+            self.updateStatusBar(entries: self.displayedEntries, selected: selected)
+            self.onSelectionUpdated?(selected.map(\.url))
+        }
+        listVC.onOpenEntries = { [weak self] items in self?.openEntries(items) }
+        listVC.onSortChange = { [weak self] key, asc in
+            guard let self else { return }
+            self.session.setSort(key: key, ascending: asc, in: self.side)
+        }
+        listVC.onDropFiles = { [weak self] sources, destination, action in
+            self?.performFileDrop(sources: sources, destination: destination, action: action)
+        }
+        listVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
+        listVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
+
+        columnVC.onActivatePane = { [weak self] in guard let self else { return }; self.onActivatePane?(self.side) }
+        columnVC.onNavigate = { [weak self] path in
+            guard let self else { return }
+            self.session.navigate(to: path, in: self.side)
+        }
+        columnVC.onSelectionChange = { [weak self] selected in
+            guard let self else { return }
+            self.session.setSelectedPath(selected.first?.path, in: self.side)
+            self.updateStatusBar(entries: [], selected: selected)
+            self.onSelectionUpdated?(selected.map(\.url))
+        }
+        columnVC.onOpenEntries = { [weak self] items in self?.openEntries(items) }
+        columnVC.onQuickLook = { [weak self] entry in self?.onQuickLook?([entry.url]) }
+        columnVC.onReveal = { entry in NSWorkspace.shared.activateFileViewerSelecting([entry.url]) }
+        columnVC.onActiveColumnLoaded = { [weak self] matched, total, error in
+            guard let self else { return }
+            self.loadError = error
+            self.findBar.updateCount(matched: matched, total: total, hasQuery: self.isFiltering)
+            let selected = self.columnVC.selectedEntries()
+            if let error {
+                self.statusLabel.stringValue = error
+                self.statusLabel.textColor = .systemOrange
+            } else if !selected.isEmpty {
+                self.updateStatusBar(entries: [], selected: selected)
+                self.onSelectionUpdated?(selected.map(\.url))
+            } else if self.isFiltering {
+                self.statusLabel.stringValue = "\(matched) of \(total) items"
+                self.statusLabel.textColor = FmgrTheme.secondaryInk
+            } else if let tab = self.session.activeTab(in: self.side) {
+                self.statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
+                self.statusLabel.textColor = FmgrTheme.secondaryInk
+            }
+        }
+        columnVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
+        columnVC.onDropFiles = { [weak self] sources, destination, action in
+            self?.performFileDrop(sources: sources, destination: destination, action: action)
+        }
+        columnVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
+    }
+
+    private func performFileDrop(sources: [URL], destination: URL, action: DropAction) {
+        FileDropHandler.performDrop(
+            sources: sources,
+            destinationURL: destination,
+            action: action,
+            onStart: { [weak self] msg in self?.showTransientStatus(msg, autoClear: false) },
+            onComplete: { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case let .success(items):
+                    if let first = items.first,
+                       DirectoryHistory.normalize(destination.path) == self.session.activeTab(in: self.side)?.currentPath {
+                        self.session.setSelectedPath(first.path, in: self.side)
+                    }
+                    self.onFilesChanged?()
+                    self.showTransientStatus(FileDropHandler.completionMessage(action: action, count: items.count))
+                case let .failure(error):
+                    self.onFilesChanged?()
+                    FileActionPrompts.showError(title: action == .move ? "Move Failed" : "Copy Failed", message: error.localizedDescription)
+                }
+            }
+        )
+    }
+}

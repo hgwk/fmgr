@@ -1,0 +1,121 @@
+import AppKit
+import FmgrCore
+
+extension SidebarViewController {
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+        guard rows.indices.contains(row), case let .bookmark(path, _, _, _, _, _, _) = rows[row] else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(path, forType: Self.bookmarkDragType)
+        return item
+    }
+
+    func tableView(
+        _ tableView: NSTableView,
+        validateDrop info: any NSDraggingInfo,
+        proposedRow row: Int,
+        proposedDropOperation dropOperation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        let groups = session.activeWorkspace.groupedBookmarks()
+        if let draggedPath = info.draggingPasteboard.string(forType: Self.bookmarkDragType) {
+            guard session.activeWorkspace.pinnedFolders.contains(draggedPath),
+                  let dest = SidebarSectionModel.bookmarkDropDestination(
+                      row: row, dropOperation: dropOperation, in: rows, groups: groups, preferAboveLine: true
+                  ) else { return [] }
+            tableView.setDropRow(dest.highlightRow, dropOperation: dest.highlightOperation)
+            return .move
+        }
+        if let dest = SidebarSectionModel.bookmarkDropDestination(
+            row: row, dropOperation: dropOperation, in: rows, groups: groups, preferAboveLine: false
+        ) {
+            let dirs = droppedDirectoryURLs(from: info)
+            guard !dirs.isEmpty else { return [] }
+            tableView.setDropRow(dest.highlightRow, dropOperation: dest.highlightOperation)
+            return .link
+        }
+        guard let destURL = dropFolderURL(forRow: row),
+              let proposal = FileDropHandler.validate(info: info, destinationURL: destURL) else {
+            return []
+        }
+        tableView.setDropRow(row, dropOperation: .on)
+        return proposal.operation
+    }
+
+    func tableView(
+        _ tableView: NSTableView,
+        acceptDrop info: any NSDraggingInfo,
+        row: Int,
+        dropOperation: NSTableView.DropOperation
+    ) -> Bool {
+        let groups = session.activeWorkspace.groupedBookmarks()
+        if let draggedPath = info.draggingPasteboard.string(forType: Self.bookmarkDragType) {
+            guard let dest = SidebarSectionModel.bookmarkDropDestination(
+                row: row, dropOperation: dropOperation, in: rows, groups: groups, preferAboveLine: true
+            ) else { return false }
+            session.moveBookmark(path: draggedPath, toSection: dest.section, atIndex: dest.indexInSection)
+            return true
+        }
+        if let dest = SidebarSectionModel.bookmarkDropDestination(
+            row: row, dropOperation: dropOperation, in: rows, groups: groups, preferAboveLine: false
+        ) {
+            let dirs = droppedDirectoryURLs(from: info)
+            guard !dirs.isEmpty else { return false }
+            let added = session.addPinnedFolders(dirs.map(\.path), at: dest.indexInSection, toSection: dest.section)
+            onBookmarksAdded?(added)
+            return true
+        }
+        guard let destURL = dropFolderURL(forRow: row),
+              let proposal = FileDropHandler.validate(info: info, destinationURL: destURL) else {
+            return false
+        }
+        onDropFilesToFolder?(proposal.sources, proposal.destination, proposal.action)
+        return true
+    }
+
+    private func droppedDirectoryURLs(from info: any NSDraggingInfo) -> [URL] {
+        let engine = LocalFileSystemEngine()
+        return FileDropHandler.readFileURLs(from: info).filter { engine.directoryExists(at: $0) }
+    }
+
+    private func dropFolderURL(forRow row: Int) -> URL? {
+        guard rows.indices.contains(row), case let .recent(path) = rows[row] else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    func menuForRow(_ row: Int) -> NSMenu? {
+        guard rows.indices.contains(row) else { return nil }
+        switch rows[row] {
+        case .bookmarksHeader:
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "New Section…") { [weak self] in self?.onCreateBookmarkSection?() })
+            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders") { [weak self] in self?.session.toggleAutoNestBookmarks() }
+            nestItem.state = session.autoNestBookmarksEnabled ? .on : .off
+            menu.addItem(nestItem)
+            return menu
+        case let .sectionHeader(title):
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "Rename Section…") { [weak self] in self?.onRenameBookmarkSection?(title) })
+            menu.addItem(MenuActionItem(title: "Delete Section (keep bookmarks)") { [weak self] in self?.onDeleteBookmarkSection?(title) })
+            menu.addItem(.separator())
+            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders") { [weak self] in self?.session.toggleAutoNestBookmarks() }
+            nestItem.state = session.autoNestBookmarksEnabled ? .on : .off
+            menu.addItem(nestItem)
+            return menu
+        case let .bookmark(path, _, _, _, _, _, _):
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(.separator())
+            menu.addItem(MenuActionItem(title: "Remove Bookmark") { [weak self] in self?.session.togglePinFolder(path) })
+            return menu
+        case let .recent(path):
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(.separator())
+            let pinned = session.isFolderPinned(path)
+            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
+            return menu
+        default: return nil
+        }
+    }
+}

@@ -1,0 +1,203 @@
+<p align="center">
+  <img src="docs/images/icon-192.png" width="96" height="96" alt="fmgr 앱 아이콘: 다크 건메탈 스쿼클 위 코발트 플로팅 탭과 아이스 화이트 폴더 윤곽선">
+</p>
+
+<h1 align="center">fmgr</h1>
+
+<p align="center">플로팅 글래스 사이드바, 듀얼 패인, AI 에이전트용 CLI를 갖춘 빠르고 가벼운 macOS 파일 관리자.</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="라이선스: MIT"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2014.2%2B-lightgrey" alt="플랫폼: macOS 14.2 이상">
+  <img src="https://img.shields.io/badge/arch-Apple%20Silicon-lightgrey" alt="아키텍처: Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
+</p>
+
+<p align="center"><a href="README.md">English</a> · <b>한국어</b></p>
+
+`fmgr`는 외부 Swift 패키지 없이 순수 Swift 6와 AppKit만으로 만든 macOS용
+독립 파일 관리자입니다. 워크스페이스, 고정 탭, 듀얼 패인, 세션 복원으로 작업
+맥락을 그대로 유지하며, 단일 라이터 CLI와 하단 `RX` 활동 LED로 터미널 및 AI
+에이전트 워크플로우와 자연스럽게 연결됩니다.
+
+## 빠른 시작
+
+> **AI 에이전트에게 설치 맡기기:** Claude Code·Codex·Gemini CLI에 아래 한 줄을 그대로 붙여넣으세요.
+>
+> ```text
+> https://raw.githubusercontent.com/hgwk/fmgr/main/llms.txt 를 읽고 이 Mac에 fmgr(CLI 및 에이전트 스킬 포함)을 설치해줘.
+> ```
+
+**방법 1 — `.zip` 다운로드 (GitHub Releases)**
+
+[Releases](https://github.com/hgwk/fmgr/releases)에서
+`fmgr-0.1.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
+옮깁니다. Apple 공증 없이 ad-hoc 서명된 빌드이므로 첫 실행 시 macOS Gatekeeper가
+차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
+
+```sh
+xattr -cr /Applications/fmgr.app
+mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
+```
+
+**방법 2 — 소스에서 빌드** *(Command Line Tools가 있다면 Gatekeeper 경고 없이 권장)*
+
+Apple Silicon **macOS 14.2 이상**과 **Xcode Command Line Tools**
+(`xcode-select --install`)만 있으면 됩니다. 전체 Xcode나 외부 패키지는 필요하지
+않습니다.
+
+```sh
+git clone https://github.com/hgwk/fmgr && cd fmgr
+make install
+make install-cli
+open /Applications/fmgr.app
+```
+
+`make install`은 실행 중인 `fmgr`에 `SIGTERM`을 보내 세션을 안전하게 저장한 뒤
+`/Applications/fmgr.app`을 교체합니다. `make install-cli`는
+`~/.local/bin/fmgr` 심볼릭 링크를 만들어 AppKit 부팅 없이 CLI를 즉시 실행할 수
+있게 합니다.
+
+## 주요 기능
+
+- **Chrome 스타일 2행 상단 프레임 & 워크스페이스:** 신호등 옆 상단 탭 스트립(오픈 탭
+  목록 `▾`, 가로 드래그 순서 변경, 고정 탭 홈 경로 추적 및 `↩` 복귀, 탭으로 파일
+  드롭, 우측 프로필형 워크스페이스 전환 칩과 이모지/아이콘 배지, `⌃⌥1`–`⌃⌥9` 전환)
+  + 전체 너비 주소/브레드크럼 Omnibox(`⌘L` 인라인 경로 편집, `⌘D` 북마크 별표,
+  네온 뷰 전환 스위치).
+- **플로팅 글래스 사이드바 & 인스펙터:** 단일 behind-window 글래스 캔버스 위에
+  좌측 **북마크 / 최근 폴더**와 우측 **파일 정보 인스펙터(`⌥⌘I`)** 카드가 떠
+  있습니다. 북마크는 평면 `pinnedFolders`를 유지하면서 **1단계 섹션**, **드래그
+  북마크 추가(`.link`, 파일 이동 없음)**, **하위 경로 자동 트리(`Auto-Nest Subfolders`,
+  NFC 정규화 `/` 경계 매칭 및 접기/펼치기)**를 지원합니다. 인스펙터는
+  `QLThumbnailGenerator` 썸네일, 이미지 해상도(`ImageIO`), POSIX 권한, 심볼릭 링크
+  대상, 숨김 파일 표시 여부에 맞춘 항목 수, 다중 선택 요약, 동일 너비 액션 버튼을
+  제공합니다.
+- **듀얼 패인 분할(`⌘\`):** 화면 범위 내 자동 창 너비 확장·복원, 활성 패인 LED
+  표시, 반대 패인으로 열기·복사·이동을 지원합니다.
+- **리스트(`⌥⌘2`) & 컬럼(`⌥⌘3`) 뷰:** Omnibox 스타일 둥근 리스트 헤더, 다중
+  선택(`⌘A` / `⌥⌘A` / `Esc`), Finder 호환 클립보드(`⌘C` / `⌘V` / `⌥⌘V`),
+  Finder·외부 앱 양방향 드래그 앤 드롭(`Option`-드래그 복사), 아이콘 캐시,
+  `Space` Quick Look.
+- **Quick Jump(`⌘K` / `⌘P`) & 폴더 내 필터(`⌘F`):** frecency + 북마크 퍼지 검색
+  (`⇧⌘G`는 현재 경로로 프리필; `↩` 현재 탭, `⌘↩` 새 탭, `⌥↩` 반대 패인)과 패인별
+  즉시 메모리 내 필터 바.
+- **CloudStorage & 심볼릭 링크 폴더:** `~/Google Drive` 같은 심볼릭 링크 폴더도
+  논리 경로(브레드크럼·북마크)를 유지한 채 정상 열거하며, 인스펙터 항목 수 계산과
+  `O_EVTONLY` 감시는 실제 대상 경로 기준으로 동작합니다. 읽기 오류는 리스트/컬럼
+  뷰 상태바에 바로 표시합니다.
+- **에이전트 CLI & `RX` 활동 LED:** `DistributedNotificationCenter` 단일 라이터
+  IPC와 원자적 `live-state.json` 발행을 통해 스크립트와 AI 에이전트가 실행 중인
+  창 상태를 조회하거나 제어할 수 있습니다. 우측 하단 `6×6pt` LED는 조회 시
+  아이스 블루 1회, 작업 시 코발트 3회 깜빡이며 대기 중에는 타이머 오버헤드가
+  없습니다.
+
+## CLI
+
+`fmgr`에 인자를 전달하면 AppKit을 띄우지 않고 CLI 모드로 즉시 실행됩니다. 앱이
+실행 중일 때 모든 변경 명령은 `DistributedNotificationCenter`로 전달되어
+`session.json` 단일 라이터 원칙을 유지합니다.
+
+```sh
+fmgr .                                 # 현재 폴더 열기 (-n 새 탭, -s 반대 패인)
+fmgr -n /path/to/report.pdf            # 파일 경로 전달 시 상위 폴더에서 해당 파일 바로 선택
+fmgr -s ~/Downloads                    # 반대 패인에 열기
+cd "$(fmgr j work)"                    # frecency/북마크 퍼지 점프 (--list, --open, -n N)
+
+fmgr ws                                # 워크스페이스 목록 (ws list --json)
+fmgr ws switch 2                       # 번호/배지/이름 전환 (단축: fmgr switch 2)
+fmgr ws new Lab --badge 🧪             # 이모지 배지와 함께 워크스페이스 생성
+fmgr ws rename Lab Experiments         # 이름 변경
+fmgr ws badge Lab clear                # 배지 설정/해제
+fmgr ws rm Experiments                 # 워크스페이스 삭제 (마지막 1개 보호)
+
+fmgr bm                                # 활성 워크스페이스 북마크 목록 (bm list --json)
+fmgr bm add .                          # 북마크 추가 (파일 경로면 상위 폴더 추가)
+fmgr bm rm .                           # 북마크 제거
+
+fmgr tabs --all --json                 # 열린 탭 조회 (--all은 전체 워크스페이스)
+fmgr tab pin                           # 현재 탭 고정 토글
+fmgr tab reset                         # 고정 탭을 홈 폴더로 복귀
+fmgr tab close 2                       # 현재 탭 또는 1-based 번호 탭 닫기
+fmgr reopen                            # 닫은 탭 복구
+fmgr recent -n 10 --json               # 최근 방문 폴더
+
+fmgr current --json                    # 실행 중인 GUI 워크스페이스/패인/선택 조회 (앱 미실행 시 종료코드 1)
+fmgr selection --null                  # 선택 경로 NUL 구분 출력 (별칭: sel, -0, --json)
+```
+
+**`⇧⌥⌘C`**(또는 우클릭 **Copy Agent Paths (NFC)**)를 누르면 macOS NFD 경로를
+NFC로 정규화해 줄바꿈으로 구분하여 클립보드에 복사합니다.
+
+### AI 에이전트 스킬 설정
+
+가벼운 자동 갱신 스킬 스텁을 `~/.agents/skills/fmgr/SKILL.md`에 설치하고,
+`~/.claude` 및 `~/.gemini` 디렉터리가 있으면 심볼릭 링크를 연결합니다.
+
+```sh
+fmgr skill setup                       # 스텁 설치 및 감지된 에이전트 폴더 연결
+fmgr skill status                      # 스텁 및 심볼릭 링크 상태 확인
+fmgr skill show                        # 현재 바이너리 기준 에이전트 가이드 출력
+fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링크 제거
+```
+
+메뉴 막대의 **fmgr → Set Up Agent Skill…**에서도 바로 실행할 수 있습니다.
+스텁이 `fmgr skill show`를 호출하도록 되어 있어 앱을 업그레이드해도 별도 스킬
+복사본을 갱신할 필요가 없습니다.
+
+## 단축키
+
+| 동작 | 단축키 |
+| --- | --- |
+| 주소창 / Omnibox 편집 | `⌘L` |
+| Quick Jump / Go to Folder | `⌘K` 또는 `⌘P` / `⇧⌘G` |
+| 폴더 내 필터 (Find Bar) | `⌘F` |
+| Quick Jump 실행 (현재 탭 / 새 탭 / 반대 패인) | `↩` / `⌘↩` / `⌥↩` |
+| 새 탭 / 닫기 / 닫은 탭 복구 | `⌘T` / `⌘W` / `⇧⌘T` |
+| 탭 전환 (1–8 / 마지막 탭) | `⌘1`–`⌘8` / `⌘9` |
+| 탭 고정 / 폴더 북마크 토글 | `⌃⌘P` / `⌘D` |
+| 사이드바 / 인스펙터 / 숨김 파일 토글 | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
+| 새 워크스페이스 / 워크스페이스 전환 | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
+| 듀얼 패인 토글 / 좌·우 패인 포커스 | `⌘\` / `⌃⌥←`, `⌃⌥→` |
+| 리스트 뷰 / 컬럼 뷰 | `⌥⌘2` / `⌥⌘3` |
+| 뒤로 / 앞으로 / 상위 / 새로고침 | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
+| 전체 선택 / 선택 해제 | `⌘A` / `⌥⌘A` |
+| 새 폴더 / 이름 변경 / 휴지통 | `⇧⌘N` / `F2` / `⌘⌫` |
+| Quick Look | `Space` |
+| 복사 / 붙여넣기 / 여기로 이동 | `⌘C` / `⌘V` / `⌥⌘V` |
+| 경로 복사 / 에이전트용 NFC 경로 복사 | `⌥⌘C` / `⇧⌥⌘C` |
+| 터미널 열기 / Finder에서 보기 | `⌥⌘↩` / `⌥⌘R` |
+
+## 서명 및 권한
+
+기본 빌드는 ad-hoc 서명(`CODESIGN_ID=-`)을 사용합니다. 재빌드 후에도 macOS 폴더
+접근 권한을 유지하려면 키체인 인증서로 서명하세요.
+
+```sh
+CODESIGN_ID="My Cert" make install
+```
+
+`make install`은 실행 중인 `fmgr`에 `SIGTERM`을 보내 `session.json` 저장과
+`live-state.json` 정리를 마친 뒤 앱 번들을 교체합니다.
+
+## 개발
+
+| 명령 | 설명 |
+| --- | --- |
+| `make test` | Swift Testing 단위 테스트 실행 (CLT 환경 swift-testing 경로 자동 추가) |
+| `make line-check` | `Sources/`, `Tests/`, `scripts/` 내 300줄 초과 `.swift` 파일 검사 |
+| `make app` | `build/fmgr.app` 빌드·패키징·서명 |
+| `make release-zip` | `dist/fmgr-<version>-arm64.zip` 및 SHA-256 체크섬 생성 |
+| `make install` | 실행 중인 `fmgr` 종료 후 `/Applications/fmgr.app` 교체 |
+| `make install-cli` | `~/.local/bin/fmgr` 심볼릭 링크 생성 |
+| `make icon` | `scripts/render-icon.swift`로 `Resources/AppIcon.icns` 재생성 |
+| `make clean` | `.build/` 및 `build/` 삭제 |
+
+전체 타깃은 `make help`로 확인할 수 있습니다. 구조와 규칙은 [AGENTS.md](AGENTS.md),
+향후 계획은 [BACKLOG.md](BACKLOG.md)를 참고하세요.
+
+## 라이선스
+
+`fmgr`는 MIT 라이선스입니다 ([LICENSE](LICENSE)). 외부 Swift 패키지와 번들 폰트는
+없으며 자세한 내용은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 적혀
+있습니다.

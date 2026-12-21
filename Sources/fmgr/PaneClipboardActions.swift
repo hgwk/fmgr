@@ -1,0 +1,100 @@
+import AppKit
+import FmgrCore
+
+extension PaneViewController: NSMenuItemValidation {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(NSText.copy(_:)):
+            return !selectedEntries().isEmpty
+        case #selector(NSText.paste(_:)), #selector(moveItemHere(_:)):
+            return ClipboardFileTransfer.hasFileURLs()
+        case #selector(NSText.selectAll(_:)):
+            let count = session.activeTab(in: side)?.viewMode == .column ? columnVC.activeColumnCount : displayedEntries.count
+            return count > 0
+        case #selector(deselectAll(_:)):
+            return !selectedEntries().isEmpty
+        case #selector(NSText.cut(_:)):
+            return false
+        default:
+            return true
+        }
+    }
+
+    @objc func copy(_ sender: Any?) {
+        copySelectedFiles()
+    }
+
+    @objc func paste(_ sender: Any?) {
+        pasteFilesFromClipboard(move: false)
+    }
+
+    @objc func moveItemHere(_ sender: Any?) {
+        pasteFilesFromClipboard(move: true)
+    }
+
+    func copySelectedFiles(_ explicit: [FileEntry]? = nil) {
+        let targets = explicit ?? selectedEntries()
+        let urls = targets.map(\.url)
+        guard !urls.isEmpty else { return }
+        ClipboardFileTransfer.writeFileURLs(urls)
+        let noun = urls.count == 1 ? "item" : "items"
+        showTransientStatus("Copied \(urls.count) \(noun) to clipboard")
+    }
+
+    func copyAgentPaths(_ explicit: [FileEntry]? = nil) {
+        let targets = explicit ?? selectedEntries()
+        let urls = !targets.isEmpty ? targets.map(\.url) : (session.activeTab(in: side).map { [URL(fileURLWithPath: $0.currentPath)] } ?? [])
+        guard !urls.isEmpty else { return }
+        let formatted = PathCopyFormatter.agentPathsText(for: urls)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(formatted, forType: .string)
+        let noun = urls.count == 1 ? "path" : "paths"
+        showTransientStatus("Copied \(urls.count) \(noun) (NFC)")
+    }
+
+    func pasteFilesFromClipboard(move: Bool) {
+        let sources = ClipboardFileTransfer.readFileURLs()
+        guard !sources.isEmpty, let destPath = session.activeTab(in: side)?.currentPath else { return }
+        let destURL = URL(fileURLWithPath: destPath)
+        let verb = move ? "Moving" : "Copying"
+        showTransientStatus("\(verb) \(sources.count) \(sources.count == 1 ? "item" : "items")…", autoClear: false)
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                let result = move
+                    ? try FileOperations.moveItems(sources, toDirectory: destURL)
+                    : try FileOperations.copyItems(sources, toDirectory: destURL)
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if let first = result.first {
+                        self.session.setSelectedPath(first.path, in: self.side)
+                    }
+                    self.reloadCurrentDirectory(force: true)
+                    let doneVerb = move ? "Moved" : "Pasted"
+                    let noun = result.count == 1 ? "item" : "items"
+                    self.showTransientStatus("\(doneVerb) \(result.count) \(noun)")
+                }
+            } catch {
+                await MainActor.run { [weak self] in
+                    self?.reloadCurrentDirectory(force: true)
+                    FileActionPrompts.showError(title: move ? "Move Failed" : "Paste Failed", message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func showTransientStatus(_ message: String, autoClear: Bool = true, duration: TimeInterval = 2.5) {
+        transientStatusWork?.cancel()
+        statusLabel.stringValue = message
+        statusLabel.textColor = FmgrTheme.accentText
+        guard autoClear else { return }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.updateStatusBar(entries: self.displayedEntries, selected: self.selectedEntries())
+            }
+        }
+        transientStatusWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+}

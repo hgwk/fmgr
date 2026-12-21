@@ -1,0 +1,143 @@
+import AppKit
+import FmgrCore
+import ImageIO
+@preconcurrency import QuickLookThumbnailing
+
+@MainActor
+final class InspectorViewController: NSViewController {
+    private let inspectorView = InspectorView()
+    private var currentURLs: [URL] = []
+    private var currentShowHidden = false
+    private var lastMetadata: FileMetadata?
+    private var lastDimensions: (width: Int, height: Int)?
+    private var loadGeneration = 0
+    private var activeThumbnailRequest: QLThumbnailGenerator.Request?
+
+    var onQuickLook: (([URL]) -> Void)?
+    var onReveal: (([URL]) -> Void)?
+    var onOpenInTerminal: (([URL]) -> Void)?
+    var onCopyPath: (([URL]) -> Void)?
+
+    override func loadView() {
+        inspectorView.onQuickLook = { [weak self] in
+            guard let self, !self.currentURLs.isEmpty else { return }
+            self.onQuickLook?(self.currentURLs)
+        }
+        inspectorView.onReveal = { [weak self] in
+            guard let self, !self.currentURLs.isEmpty else { return }
+            self.onReveal?(self.currentURLs)
+        }
+        inspectorView.onOpenInTerminal = { [weak self] in
+            guard let self, !self.currentURLs.isEmpty else { return }
+            self.onOpenInTerminal?(self.currentURLs)
+        }
+        inspectorView.onCopyPath = { [weak self] in
+            guard let self, !self.currentURLs.isEmpty else { return }
+            self.onCopyPath?(self.currentURLs)
+        }
+        view = inspectorView
+    }
+
+    func show(urls: [URL], showHidden: Bool, force: Bool = false) {
+        let normalized = urls.map { URL(fileURLWithPath: DirectoryHistory.normalize($0.path)) }
+        if !force && normalized.map(\.path) == currentURLs.map(\.path) {
+            if currentShowHidden != showHidden {
+                currentShowHidden = showHidden
+                if let lastMetadata {
+                    inspectorView.render(metadata: lastMetadata, imagePixelSize: lastDimensions, showHidden: showHidden)
+                }
+            }
+            return
+        }
+        cancelPendingThumbnail()
+        currentURLs = normalized
+        currentShowHidden = showHidden
+        lastMetadata = nil
+        lastDimensions = nil
+        loadGeneration += 1
+        let generation = loadGeneration
+
+        guard !normalized.isEmpty else {
+            inspectorView.showEmptyState()
+            return
+        }
+
+        if normalized.count >= 2 {
+            let quick = SelectionSummary(totalCount: normalized.count, fileCount: 0, folderCount: 0, totalFileBytes: 0, parentDirectoryPath: nil)
+            inspectorView.showMultiSelection(summary: quick)
+            Task.detached(priority: .userInitiated) {
+                let summary = SelectionSummary.load(urls: normalized)
+                await MainActor.run { [weak self] in
+                    guard let self, self.loadGeneration == generation else { return }
+                    self.inspectorView.showMultiSelection(summary: summary)
+                }
+            }
+            return
+        }
+
+        let targetURL = normalized[0]
+        let placeholder = IconCache.shared.icon(forPath: targetURL.path, size: 96)
+        inspectorView.showPlaceholder(
+            name: DirectoryHistory.displayTitle(for: targetURL.path),
+            path: targetURL.path,
+            icon: placeholder
+        )
+
+        Task.detached(priority: .userInitiated) {
+            let metadata = FileMetadata.load(for: targetURL)
+            let dimensions = metadata.isTraversableDirectory ? nil : Self.readImagePixelSize(at: targetURL)
+            await MainActor.run { [weak self] in
+                guard let self, self.loadGeneration == generation else { return }
+                self.lastMetadata = metadata
+                self.lastDimensions = dimensions
+                self.inspectorView.render(
+                    metadata: metadata,
+                    imagePixelSize: dimensions,
+                    showHidden: self.currentShowHidden
+                )
+                if !metadata.isTraversableDirectory {
+                    self.requestThumbnail(for: targetURL, generation: generation)
+                }
+            }
+        }
+    }
+
+    private func requestThumbnail(for url: URL, generation: Int) {
+        let scale = view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url,
+            size: CGSize(width: 224, height: 224),
+            scale: scale,
+            representationTypes: .thumbnail
+        )
+        activeThumbnailRequest = request
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] representation, _ in
+            let image = representation?.nsImage
+            Task { @MainActor [weak self] in
+                guard let self, self.loadGeneration == generation else { return }
+                self.activeThumbnailRequest = nil
+                if let image {
+                    self.inspectorView.setPreviewImage(image, isThumbnail: true)
+                }
+            }
+        }
+    }
+
+    private func cancelPendingThumbnail() {
+        if let activeThumbnailRequest {
+            QLThumbnailGenerator.shared.cancel(activeThumbnailRequest)
+            self.activeThumbnailRequest = nil
+        }
+    }
+
+    private nonisolated static func readImagePixelSize(at url: URL) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? Int,
+              let height = props[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0 else {
+            return nil
+        }
+        return (width, height)
+    }
+}

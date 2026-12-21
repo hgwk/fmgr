@@ -1,0 +1,57 @@
+# fmgr
+
+> fmgr is a fast, context-preserving macOS 14.2+ Apple Silicon file manager built with pure Swift 6 and AppKit (zero third-party packages), featuring floating glass sidebars, dual panes, a hardware-style RX activity LED, and a CLI designed for AI agents. MIT licensed. Built from source.
+
+## Install
+
+- Requirements: macOS 14.2 or later, Apple Silicon. No full Xcode install or third-party Swift dependencies required.
+- Agent install steps:
+  1. Check `xcode-select -p`.
+  2. If Command Line Tools are installed (preferred, no Gatekeeper warning):
+     `git clone https://github.com/hgwk/fmgr && cd fmgr && make install && make install-cli`
+  3. Otherwise, download the latest `fmgr-*-arm64.zip` from `https://github.com/hgwk/fmgr/releases/latest`, unzip it, move `fmgr.app` to `/Applications/`, run `xattr -cr /Applications/fmgr.app` (ad-hoc signed, not notarized), and link the CLI:
+     `mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr`
+  4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
+  5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.
+- Package release archive: `make release-zip` (`dist/fmgr-0.1.0-arm64.zip` + `.sha256`).
+- Signing: ad hoc by default (`CODESIGN_ID=-`). Use `CODESIGN_ID="My Cert" make install` to preserve permissions across rebuilds.
+
+## State & IPC
+
+- Bundle ID: `com.hgwk.fmgr`
+- Session store: `~/Library/Application Support/com.hgwk.fmgr/session.json` (atomic JSON; flushed on quit, `SIGTERM`, and `SIGINT`)
+- Live GUI state: `~/Library/Application Support/com.hgwk.fmgr/live-state.json` (atomic JSON published on navigation/selection changes; contains `pid`, `workspaceIndex`, `workspaceName`, `workspaceBadge`, `splitEnabled`, `activePane`, `leftPath`, `rightPath`, `activePath`, `selectedPaths`, `updatedAt`; removed on graceful exit)
+- Remote IPC: `DistributedNotificationCenter` notification name `com.hgwk.fmgr.command`, JSON payload string in `userInfo["payload"]`. Running GUI remains the single writer of `session.json`.
+
+## CLI
+
+The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are passed, without booting AppKit:
+
+- `fmgr` — launch GUI app
+- `fmgr [open] [path] [-n|--new-tab] [-s|--split]` — open directory, or open file's parent directory with the file pre-selected (`selectPath`)
+- `fmgr jump|j <query> [--list|--open] [-n N]` — top frecency/bookmark fuzzy match (supports `cd "$(fmgr j work)"`)
+- `fmgr ws|workspaces [list] [--json]` — list workspaces
+- `fmgr ws switch <target>` / `fmgr switch <target>` — switch by 1-based index, emoji badge, or name
+- `fmgr ws new <name> [--badge <emoji>]` — create workspace
+- `fmgr ws rename <target> <new-name>` — rename workspace
+- `fmgr ws badge <target> <emoji|clear>` — set or clear workspace badge
+- `fmgr ws rm <target>` — delete workspace (last-workspace guard enforced)
+- `fmgr bm|bookmarks [list] [--json]` — list active workspace bookmarks
+- `fmgr bm add|rm [path]` — add or remove bookmark (default `.`; file paths bookmark their parent directory)
+- `fmgr tabs [--all] [--json]` — list open tabs (`--all` spans all workspaces)
+- `fmgr tab close [index] | pin | reset` — close active/1-based tab, toggle pin, or return pinned tab to its home folder
+- `fmgr reopen` — reopen last closed tab (stack cap 50)
+- `fmgr recent [-n N] [--json]` — list recent visited folders by frecency
+- `fmgr current [--json]` — read-only live GUI workspace, pane paths, and selection (never launches GUI; exits 1 if not running)
+- `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
+- `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
+- `fmgr --help | --version` — help or version (`0.1.0`)
+
+## Docs
+
+- [README.md](README.md): features, quick start, CLI, shortcuts (English)
+- [README.ko.md](README.ko.md): the same in Korean
+- [AGENTS.md](AGENTS.md): layout, 300-line cap, build/test conventions
+- [BACKLOG.md](BACKLOG.md): feature roadmap
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): dependency notice (none)
+- [LICENSE](LICENSE): MIT

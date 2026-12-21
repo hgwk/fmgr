@@ -1,0 +1,90 @@
+import AppKit
+import FmgrCore
+
+@MainActor
+final class FileTableView: NSTableView {
+    var onActivatePane: (() -> Void)?
+    var onKeyAction: ((NSEvent) -> Bool)?
+    var onEmptyAreaClick: (() -> Void)?
+    var menuProvider: ((NSEvent) -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        menuProvider?(event) ?? super.menu(for: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onActivatePane?()
+        let clickedRow = row(at: convert(event.locationInWindow, from: nil))
+        let mods = event.modifierFlags.intersection([.shift, .command])
+        super.mouseDown(with: event)
+        if clickedRow < 0 && mods.isEmpty {
+            deselectAll(nil)
+            onEmptyAreaClick?()
+        }
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        onActivatePane?()
+        super.rightMouseDown(with: event)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onActivatePane?() }
+        return accepted
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if onKeyAction?(event) == true { return }
+        super.keyDown(with: event)
+    }
+}
+
+/// Completely transparent unselected row view so behind-window glass stays uniform across lists and columns.
+@MainActor
+final class ClearTableRowView: NSTableRowView {
+    override func drawBackground(in dirtyRect: NSRect) {
+        // Leave row background transparent so the unified glass layer shows cleanly.
+    }
+}
+
+@MainActor
+final class NameCellView: NSTableCellView {
+    private let iconView = NSImageView()
+    private let nameField = NSTextField(labelWithString: "")
+
+    init(identifier: NSUserInterfaceItemIdentifier) {
+        super.init(frame: .zero)
+        self.identifier = identifier
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        nameField.font = .systemFont(ofSize: 12.5, weight: .regular)
+        nameField.lineBreakMode = .byTruncatingMiddle
+        nameField.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(iconView)
+        addSubview(nameField)
+        imageView = iconView
+        textField = nameField
+        NSLayoutConstraint.activate([
+            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 16),
+            iconView.heightAnchor.constraint(equalToConstant: 16),
+            nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
+            nameField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is unavailable")
+    }
+
+    func configure(entry: FileEntry) {
+        iconView.image = IconCache.shared.icon(for: entry, size: 16)
+        iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
+        nameField.stringValue = entry.name
+        nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
+    }
+}

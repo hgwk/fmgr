@@ -1,0 +1,53 @@
+# fmgr Backlog
+
+Planned improvements and ideas, roughly ordered by priority.
+
+## P1 — Agent Collaboration & Cloud Context
+
+- [x] **Sidebar Bookmark Auto-Nesting Tree (`Auto-Nest Subfolders`)**
+  - Preserves flat `pinnedFolders` storage while visually nesting subdirectories under their nearest bookmarked ancestor within each section (NFC-normalized `/` boundary matching, expand/collapse disclosure buttons, toggleable per workspace).
+- [ ] **Drop Stack / Temporary Stash (`STASH`)**
+  - Collapsible shelf (Yoink-style) for holding file references across folders before batch dragging, copying/moving, zipping, or handing off to an agent.
+- [x] **Bidirectional Agent Context (`fmgr current --json`, `fmgr selection` / `sel --json`)**
+  - Keeps single-writer `DistributedNotificationCenter` IPC while atomically publishing `live-state.json` (`pid`, active workspace/badge, left/right pane paths, active pane, selected paths, `updatedAt`) for read-only CLI inspection and `xargs -0` pipelines.
+- [ ] **Send Selection to Terminal Agent Pane**
+  - Optional popover listing open terminal agent panes (when installed) and injecting selected paths directly into the chosen pane's input line.
+- [ ] **`RX` LED Inbox / Recent Agent Drops**
+  - Optional metadata flags (`--from`, `--note`) on `fmgr -n` / `fmgr drop` (backward-compatible with existing CLI invocations).
+  - Clicking the bottom `RX` LED opens a stream of recent agent-delivered items for quick jump and `Space` Quick Look review.
+  - ~~Agent smart path copy (`⇧⌥⌘C`)~~: implemented (NFC-normalized, newline-joined).
+- [ ] **60s Highlight for Recently Changed Files**
+  - Reuse the `O_EVTONLY` directory watcher to subtly highlight newly created/modified files for 60 seconds with one-key jump + Quick Look review.
+- [ ] **Foundation Cloud Status (`dataless` / `☁️`) & Collapsible `LOCATIONS`**
+  - Show cloud-only badges via `URLResourceKey.ubiquitousItemDownloadingStatusKey` with context-menu download trigger (`startDownloadingUbiquitousItem(at:)`).
+  - Resolve symlinked cloud mounts (e.g., `~/Google Drive`) before querying resource keys.
+  - Collapsible `LOCATIONS` section (`Google Drive`, `iCloud Drive`, `/Volumes`).
+
+## P2 — Mid-Term Features
+
+- [ ] **File Operation Undo (`⌘Z` / `⇧⌘Z`)**
+  - `UndoManager` support for move, rename, and trash operations.
+- [ ] **Dual-Pane Diff & `fmgr diff A B`**
+  - Compare panes by filename/timestamp/SHA-256 (`=`, `↑`, `↓`, `+`) with an optional "differences only" filter and archive-before-overwrite sync.
+- [ ] **Multi-Selection Batch Rename (`F2`)**
+  - Find/replace (with regex option), prefix/suffix, sequential numbering, version bump (`_v01` → `_v02`), and date tokens with live preview and collision warnings.
+- [ ] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status**
+  - Lightweight `.pptx` slide count, `.xlsx` sheet list, `.md`/code head preview, PDF page count (`PDFKit`), short SHA-256 prefix, Office lock detection (`~$*`), and async single-line Git status.
+- [ ] **Version Stack Folding**
+  - Group sibling `_v01`, `_v02`, `_v03` files under the latest version (`v03 (+2 ▾)`) to avoid opening stale drafts.
+- [ ] **Office Lock Badges & Sidecar Folding (`⌃⌘M`)**
+  - Highlight open Office documents when a matching `~$` lock file exists and optionally fold/dim auto-generated sidecar files (`.transcript.json`, etc.).
+- [ ] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
+  - Search filename, extension, and modification date strictly below the current folder with Quick Look and jump-to-parent support.
+- [ ] **Thumbnail Grid View (`⌥⌘4`) & Image Resize Copy**
+  - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view and `ImageIO`-based web-sized JPEG copy export.
+- [ ] **Long-Press Back/Forward History Menu & Full History View (`⌘Y`)**
+
+## P3 — Polish & Refactoring
+
+- [ ] **Column View Initial Item Count**: ensure the status bar shows item count immediately on directory entry rather than just the folder name.
+- [ ] **List View `Date Modified` Format**: unify with Inspector's compact `yyyy-MM-dd HH:mm` format to prevent truncation.
+- [x] **Sidebar Selection Pill Spacing**: inset disclosure chevron and icon cleanly inside the rounded selection pill.
+- [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option**
+  - Optional pinned preview of the 5 most recent items in `~/Downloads`, and an option to open in a terminal multiplexer pane instead of Terminal.app.
+- [ ] **Split Near-300-Line Files**: `SessionTabActions.swift` (300 lines), `MainWindowController.swift` (298 lines), `ColumnViewController.swift` (293 lines).

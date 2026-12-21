@@ -1,0 +1,212 @@
+<p align="center">
+  <img src="docs/images/icon-192.png" width="96" height="96" alt="fmgr app icon: a dark gunmetal squircle with a glowing cobalt floating tab bar and a crisp ice-white folder outline">
+</p>
+
+<h1 align="center">fmgr</h1>
+
+<p align="center">A fast, context-preserving macOS file manager with floating glass sidebars, dual panes, and a CLI built for AI agents.</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2014.2%2B-lightgrey" alt="Platform: macOS 14.2 or later">
+  <img src="https://img.shields.io/badge/arch-Apple%20Silicon-lightgrey" alt="Architecture: Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
+</p>
+
+<p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
+
+`fmgr` is a lightweight standalone macOS file manager written in pure Swift 6 and
+AppKit with zero third-party Swift packages. It keeps your working context
+intact across named workspaces, pinned tabs, dual panes, and sessions, while
+exposing a fast single-writer CLI and a subtle hardware-style `RX` LED for AI
+agent workflows.
+
+## Quick start
+
+> **Let an AI agent install it:** Paste this into Claude Code, Codex, or Gemini CLI:
+>
+> ```text
+> Read https://raw.githubusercontent.com/hgwk/fmgr/main/llms.txt and install fmgr (including CLI and agent skill) on this Mac.
+> ```
+
+**Option 1 — Download `.zip` (GitHub Releases)**
+
+Download `fmgr-0.1.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
+unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
+ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
+launch until you clear its quarantine attribute:
+
+```sh
+xattr -cr /Applications/fmgr.app
+mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
+```
+
+**Option 2 — Build from source** *(recommended if you have Command Line Tools; no Gatekeeper warning)*
+
+You need **macOS 14.2 or later** on Apple Silicon and the **Xcode Command Line
+Tools** (`xcode-select --install`). No full Xcode install and no third-party
+dependencies are required.
+
+```sh
+git clone https://github.com/hgwk/fmgr && cd fmgr
+make install
+make install-cli
+open /Applications/fmgr.app
+```
+
+`make install` replaces `/Applications/fmgr.app` (sending `SIGTERM` gracefully
+so the session flushes first). `make install-cli` symlinks `~/.local/bin/fmgr`
+to the app binary so CLI commands run instantaneously without booting AppKit.
+
+## Features
+
+- **Chrome-style 2-row top frame & workspaces:** Top tab strip aligned with the
+  window traffic lights (`[▾]` open-tab menu, horizontal drag reorder, pinned
+  tabs with home-path tracking and `↩` reset, `.fileURL` drop onto tabs, and a
+  trailing workspace switcher pill with optional emoji/icon badges and
+  `⌃⌥1`–`⌃⌥9` quick switching). Full-width navigation and omnibox row below
+  (`⌘L` inline path editing, `⌘D` bookmark star, neon view-mode switch).
+- **Floating glass sidebars & Inspector:** Unified behind-window glass canvas
+  with floating rounded cards for **Bookmarks / Recent** on the left and the
+  **File Info Inspector (`⌥⌘I`)** on the right. Bookmarks stay flat on disk
+  (`pinnedFolders`) while supporting **1-level sections**, **drag-to-bookmark**
+  (`.link` — never moves files), and **auto-nesting tree display**
+  (`Auto-Nest Subfolders` with NFC-normalized `/` boundary matching and
+  expand/collapse chevrons). Inspector shows `QLThumbnailGenerator` previews,
+  image dimensions (`ImageIO`), POSIX permissions, symlink targets, directory
+  counts matched to hidden-file state, multi-selection summaries, and equal-width
+  `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
+- **Dual-pane split (`⌘\`):** Adjustable split view with automatic window width
+  expansion and restoration clamped to screen bounds, active-pane LED highlight,
+  and context actions to open, copy, or move items to the other pane.
+- **List (`⌥⌘2`) & Column (`⌥⌘3`) views:** Omnibox-styled rounded List View
+  header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
+  (`⌘C` / `⌘V` / `⌥⌘V`), bidirectional drag-and-drop with Finder and external
+  apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
+- **Quick Jump (`⌘K` / `⌘P`) & In-Folder Find (`⌘F`):** Floating frecency +
+  bookmark fuzzy jumper (`⇧⌘G` prefills the current folder; `↩` active tab,
+  `⌘↩` new tab, `⌥↩` other pane) and instant per-pane in-memory filtering with
+  match counts.
+- **CloudStorage & symlinked directories:** Enumerates symlinked mounts such
+  as `~/Google Drive`, counts their children accurately in Inspector, and
+  watches the resolved target inode via `O_EVTONLY` kqueue while preserving
+  logical paths for breadcrumbs and bookmarks. Unreadable folders report inline
+  errors in both List and Column views.
+- **Agent CLI & `RX` activity LED:** Single-writer IPC over
+  `DistributedNotificationCenter` plus atomic `live-state.json` publishing so
+  scripts and AI agents can query or steer the running window. A quiet `6×6pt`
+  LED at the bottom-right corner blinks once (ice-blue) on read queries and
+  three times (cobalt) on actions, with zero timers when idle.
+
+## CLI
+
+Running `fmgr` with arguments executes in CLI mode directly inside the app
+binary (no AppKit startup). When the GUI is running, mutations are routed via
+`DistributedNotificationCenter` so `session.json` keeps a single writer.
+
+```sh
+fmgr .                                 # Open current directory (-n new tab, -s other pane)
+fmgr -n /path/to/report.pdf            # Open parent folder with report.pdf pre-selected
+fmgr -s ~/Downloads                    # Open in the other split pane
+cd "$(fmgr j work)"                    # Jump via frecency/bookmark fuzzy match (--list, --open, -n N)
+
+fmgr ws                                # List workspaces (ws list --json)
+fmgr ws switch 2                       # Switch by index, badge, or name (shorthand: fmgr switch 2)
+fmgr ws new Lab --badge 🧪             # Create workspace with optional emoji badge
+fmgr ws rename Lab Experiments         # Rename workspace
+fmgr ws badge Lab clear                # Set or clear workspace badge
+fmgr ws rm Experiments                 # Delete workspace (guards last remaining workspace)
+
+fmgr bm                                # List active workspace bookmarks (bm list --json)
+fmgr bm add .                          # Bookmark directory (file paths bookmark parent folder)
+fmgr bm rm .                           # Remove bookmark
+
+fmgr tabs --all --json                 # List open tabs (--all includes all workspaces)
+fmgr tab pin                           # Toggle pin on active tab
+fmgr tab reset                         # Return pinned active tab to its home folder
+fmgr tab close 2                       # Close active tab or 1-based index
+fmgr reopen                            # Reopen last closed tab
+fmgr recent -n 10 --json               # List recent visited folders
+
+fmgr current --json                    # Live GUI workspace, pane paths, and selection (never launches GUI)
+fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
+```
+
+Use **`⇧⌥⌘C`** (or the context menu's **Copy Agent Paths (NFC)**) to copy
+selected paths normalized from macOS NFD to NFC and joined by newlines.
+
+### AI Agent Skill Setup
+
+Install a tiny self-updating skill stub into `~/.agents/skills/fmgr/SKILL.md`
+(and symlink it into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when
+those directories exist):
+
+```sh
+fmgr skill setup                       # Install stub and link detected agent dirs
+fmgr skill status                      # Inspect canonical stub and symlink states
+fmgr skill show                        # Print the live CLI guide from this binary
+fmgr skill remove                      # Cleanly remove stub and managed symlinks
+```
+
+You can also run setup from the menu bar via **fmgr → Set Up Agent Skill…**.
+Because the stub delegates to `fmgr skill show`, upgrading `fmgr` updates the
+guide automatically with no stale skill copy.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Focus address bar / omnibox | `⌘L` |
+| Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
+| In-folder Find Bar | `⌘F` |
+| Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
+| New tab / Close tab / Reopen closed tab | `⌘T` / `⌘W` / `⇧⌘T` |
+| Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
+| Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
+| Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
+| New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
+| Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
+| List view / Column view | `⌥⌘2` / `⌥⌘3` |
+| Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
+| Select All / Deselect All | `⌘A` / `⌥⌘A` |
+| New folder / Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
+| Quick Look | `Space` |
+| Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
+| Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
+| Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
+
+## Signing and permissions
+
+By default `fmgr` is signed ad hoc (`CODESIGN_ID=-`). To keep macOS folder
+permissions stable across rebuilds, sign with a persistent certificate from your
+keychain:
+
+```sh
+CODESIGN_ID="My Cert" make install
+```
+
+`make install` sends `SIGTERM` to a running `fmgr` and waits briefly so
+`session.json` is flushed and `live-state.json` is cleaned up before the bundle
+is replaced.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `make test` | Runs Swift Testing unit tests (adds CLT swift-testing paths automatically). |
+| `make line-check` | Fails if any `.swift` file in `Sources/`, `Tests/`, or `scripts/` exceeds 300 lines. |
+| `make app` | Builds, assembles, and signs `build/fmgr.app`. |
+| `make release-zip` | Packages `build/fmgr.app` into `dist/fmgr-<version>-arm64.zip` with SHA-256. |
+| `make install` | Replaces `/Applications/fmgr.app`, quitting a running `fmgr` gracefully first. |
+| `make install-cli` | Symlinks `~/.local/bin/fmgr` to the app binary for instant CLI use. |
+| `make icon` | Regenerates `Resources/AppIcon.icns` from `scripts/render-icon.swift`. |
+| `make clean` | Removes `.build/` and `build/`. |
+
+`make help` lists every target. See [AGENTS.md](AGENTS.md) for architecture and
+[BACKLOG.md](BACKLOG.md) for planned improvements.
+
+## Licenses
+
+`fmgr` is MIT licensed ([LICENSE](LICENSE)). It has zero third-party Swift
+packages and zero bundled fonts; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

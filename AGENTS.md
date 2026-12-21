@@ -1,0 +1,51 @@
+# fmgr agent guide
+
+`fmgr` is a fast, lightweight, pure Swift 6 + AppKit macOS 14.2+ file manager (`com.hgwk.fmgr`).
+No third-party Swift packages are used.
+
+`CLAUDE.md` is a symlink to this file. Keep it that way.
+
+## Rules
+
+- Every `.swift` file under `Sources/`, `Tests/`, and `scripts/` must stay at or below 300 lines (`make line-check`).
+- Name source files by responsibility (no `utils`, `helpers`, `common`, or `misc`).
+- Never track build output: `.build/`, `build/`, `dist/`, `*.app` stay ignored.
+- On Command Line Tools without Xcode, run `make test` (adds `swift-testing` framework flags).
+- Do not run `make install` unless explicitly asked.
+
+## Design & UX Direction
+
+- **UX / Navigation Reference**: Chrome browser — tabs, `⇧⌘T`, `⌘F`, `⌘L` omnibox roadmap, `⌘1–9`, `<`/`>` history menu, `⌘Y` history, `⌘D` pin/bookmark, middle/⌘-click new tab.
+- **Visual Reference**: `rcrd`'s neutral CNC metal chassis (dark gunmetal `#222428`/`#1A1C1F`, light satin silver `#E6E8EB`/`#D8DBE0`), `0.5pt` hairlines, recessed wells, and cobalt/azure accents (`#0880F7`, `#CFE2FF` dark / `#204493` light) reserved ONLY for active tab/pane LED indicators, focus, and selection.
+- **Layout hierarchy (Option B — Floating Sidebars)**: full-bleed unified `canvasFloor` folder surface edge-to-edge with two floating rounded (`12pt`, `0.5pt` hairline, soft unclipped drop shadow) glass sidebars (`FloatingPanelView`) for vertical tabs on the left and File Inspector on the right, managed by `NSSplitViewController` so files are never occluded.
+- **Hard constraints**: NO heavy grain/pixel-grid overlays or drop shadows behind file lists (scrolling speed & text clarity first); NO Doto font for filenames/paths (keep SF Pro / SF Mono `monospacedDigit` for zero bundle bloat); compact `6–12pt` corner radii.
+
+## Layout
+
+- `Sources/FmgrCore/` (pure Foundation, no AppKit/SwiftUI):
+  - `FileEntry`, `FileMetadata`, `FileSystemEngine`, `FileOperations`: model, metadata loader, FS protocol/local implementation, collision-safe naming & validation.
+  - `DirectoryHistory`, `TabState`, `WorkspaceModel`, `BookmarkSections`, `BookmarkTree`: navigation stack, tab/pane/workspace/session snapshot models, 1-level bookmark sections, and non-destructive auto-nesting tree view over flat `pinnedFolders`.
+  - `FuzzyMatcher`, `FolderEntryFilter`, `VisitHistory`, `FileDropValidator`, `PathCopyFormatter`: fuzzy path scoring, in-folder filtering, frecency visit history, drag-and-drop safety validation, and NFC agent path formatting.
+  - `SplitResizeCalculator`: pure window-frame resizing math for dual-pane split open/close.
+  - `SessionStore`, `LiveStateStore`, `SessionController`, `SessionTabActions`, `SessionTabReordering`, `RemoteCommand`, `FmgrCLICommand`, `FmgrCLIRunner`, `FmgrCLIOfflineActions`, `FmgrCLILiveStateActions`, `FmgrSkillInstaller`, `FmgrCLISkillActions`: atomic JSON session/live-state persistence, `@MainActor` state controller, tab/bookmark reordering, single-writer CLI context management, and self-updating AI agent skill setup.
+  - `DirectoryWatcher`: single-directory `DispatchSource` (`O_EVTONLY`) watcher with debounce.
+- `Sources/fmgr/` (AppKit):
+  - `main`, `AppDelegate`, `RemoteCommandListener`, `MainMenu`, `MainWindowController`, `MainWindowLiveState`, `MainWindowTabWiring`, `MainWindowWorkspacePrompts`, `MainWindowSplitResize`: CLI/GUI entry, live-state publisher, distributed-notification single-writer listener, lifecycle, SIGTERM/SIGINT flush, menus, split resizing, shortcuts.
+  - `TopTabStripView`, `TopTabItemView`, `TopTabNeonUnderglow`, `TopTabWorkspaceButton`, `UnifiedChromeBarView`, `ChromeNeonControls`, `OmniboxView`, `BreadcrumbBar`: 2-row Chrome-style top frame (`40pt` top tab strip beside traffic lights with tab-list menu, drag reorder, `.fileURL` drop & trailing Chrome-profile-style workspace switcher + full-width `40pt` navigation/omnibox strip with `⌘D` bookmark star and neon view switch).
+  - `SidebarViewController`, `SidebarSectionModel`, `SidebarRowViews`, `SidebarDragAndMenus`, `WorkspaceBadgePrompt`, `InspectorViewController`, `InspectorView`, `InspectorPreviewWell`: floating left sidebar (`BOOKMARKS` drop-to-bookmark & reorder → `RECENT` top 10), plus right file-info inspector (`QLThumbnailGenerator` + `ImageIO`).
+  - `DualPaneViewController`, `PaneViewController`, `PaneLayoutAndActions`, `PaneWiring`, `PaneFindActions`, `PaneClipboardActions`, `ClipboardFileTransfer`, `FindBarView`: rounded pane canvas, dual-pane mini header, in-folder find bar, Finder-compatible clipboard copy/paste/move, daily file actions.
+  - `ListViewController`, `ListViewDragDrop`, `ColumnViewController`, `DirectoryColumnView`, `ColumnPreviewView`: list & multi-column views with bidirectional Finder drag & drop.
+  - `QuickJumpPanelController`: floating `⌘K` / `⌘P` / `⇧⌘G` panel.
+  - `FloatingPanelView`, `FileDropHandler`, `FmgrTheme`, `IconCache`, `QuickLookCoordinator`, `FileActionPrompts`, `ContextMenuBuilder`.
+- `Tests/FmgrCoreTests/`: swift-testing unit tests for `FmgrCore`.
+- `scripts/render-icon.swift`: generates `Resources/AppIcon.icns` (`make icon`).
+
+## Verify
+
+```sh
+plutil -lint Resources/Info.plist
+make icon
+make line-check
+make test
+make app && codesign --verify --strict --deep build/fmgr.app
+```

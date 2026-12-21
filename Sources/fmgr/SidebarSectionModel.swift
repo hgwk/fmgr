@@ -1,0 +1,105 @@
+import AppKit
+import FmgrCore
+
+@MainActor
+enum SidebarSectionModel {
+    enum Row {
+        case bookmarksHeader
+        case sectionHeader(title: String)
+        case bookmarksEmptyHint(section: String?)
+        case bookmark(
+            path: String,
+            section: String?,
+            indexInSection: Int,
+            isCurrent: Bool,
+            depth: Int,
+            hasChildren: Bool,
+            isCollapsed: Bool
+        )
+        case recentHeader
+        case recent(path: String)
+    }
+
+    struct DropDestination {
+        let section: String?
+        let indexInSection: Int
+        let highlightRow: Int
+        let highlightOperation: NSTableView.DropOperation
+    }
+
+    static func buildRows(session: SessionController) -> [Row] {
+        let currentPath = session.activeTab().map { BookmarkTree.canonicalKey($0.currentPath) }
+        let groups = session.activeWorkspace.groupedBookmarks()
+        let autoNest = session.autoNestBookmarksEnabled
+        let collapsed = Set((session.activeWorkspace.collapsedBookmarkPaths ?? []).map(BookmarkTree.canonicalKey))
+        var built: [Row] = [.bookmarksHeader]
+
+        for group in groups {
+            if let title = group.title {
+                built.append(.sectionHeader(title: title))
+            }
+            if group.paths.isEmpty {
+                if group.title != nil || groups.count == 1 {
+                    built.append(.bookmarksEmptyHint(section: group.title))
+                }
+            } else {
+                let nodes = BookmarkTree.build(paths: group.paths, autoNest: autoNest, collapsed: collapsed)
+                for node in nodes {
+                    let isCurrent = BookmarkTree.canonicalKey(node.path) == currentPath
+                    built.append(.bookmark(
+                        path: node.path,
+                        section: group.title,
+                        indexInSection: node.sectionIndex,
+                        isCurrent: isCurrent,
+                        depth: node.depth,
+                        hasChildren: node.hasChildren,
+                        isCollapsed: node.isCollapsed
+                    ))
+                }
+            }
+        }
+
+        let recent = session.recentFolders(limit: 10, excludingPinned: true)
+        if !recent.isEmpty {
+            built.append(.recentHeader)
+            for entry in recent {
+                built.append(.recent(path: entry.path))
+            }
+        }
+        return built
+    }
+
+    static func bookmarkDropDestination(
+        row: Int,
+        dropOperation: NSTableView.DropOperation,
+        in rows: [Row],
+        groups: [BookmarkGroup],
+        preferAboveLine: Bool
+    ) -> DropDestination? {
+        guard rows.indices.contains(row) else { return nil }
+        let countFor = { (section: String?) -> Int in
+            groups.first(where: { $0.title == section })?.paths.count ?? 0
+        }
+        switch rows[row] {
+        case .bookmarksHeader:
+            return DropDestination(section: nil, indexInSection: countFor(nil), highlightRow: row, highlightOperation: .on)
+        case let .sectionHeader(title):
+            if dropOperation == .above,
+               let idx = groups.firstIndex(where: { $0.title == title }), idx > 0 {
+                let prev = groups[idx - 1]
+                return DropDestination(section: prev.title, indexInSection: prev.paths.count, highlightRow: row, highlightOperation: .above)
+            }
+            return DropDestination(section: title, indexInSection: countFor(title), highlightRow: row, highlightOperation: .on)
+        case let .bookmarksEmptyHint(section):
+            return DropDestination(section: section, indexInSection: 0, highlightRow: row, highlightOperation: .on)
+        case let .bookmark(_, section, idx, _, _, _, _):
+            let op: NSTableView.DropOperation = (preferAboveLine || dropOperation == .above) ? .above : .on
+            return DropDestination(section: section, indexInSection: idx, highlightRow: row, highlightOperation: op)
+        case .recentHeader:
+            guard dropOperation == .above, let last = groups.last else { return nil }
+            return DropDestination(section: last.title, indexInSection: last.paths.count, highlightRow: row, highlightOperation: .above)
+        case .recent:
+            return nil
+        }
+    }
+}

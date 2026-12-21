@@ -1,0 +1,193 @@
+import AppKit
+import FmgrCore
+
+/// Tiny cobalt neon underglow indicator shared by chrome toolbar toggles and the view-mode switch.
+@MainActor
+private final class MiniNeonUnderglow: NSView {
+    private let bloomLayer = CAGradientLayer()
+    private let bloomMask = CAGradientLayer()
+    private let lineLayer = CAGradientLayer()
+    private var isActive = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        bloomLayer.startPoint = CGPoint(x: 0.5, y: 0.0)
+        bloomLayer.endPoint = CGPoint(x: 0.5, y: 1.0)
+        bloomMask.startPoint = CGPoint(x: 0.0, y: 0.5)
+        bloomMask.endPoint = CGPoint(x: 1.0, y: 0.5)
+        bloomMask.colors = [NSColor.clear.cgColor, NSColor.white.cgColor, NSColor.white.cgColor, NSColor.clear.cgColor]
+        bloomMask.locations = [0.0, 0.25, 0.75, 1.0]
+        bloomLayer.mask = bloomMask
+        lineLayer.startPoint = CGPoint(x: 0.0, y: 0.5)
+        lineLayer.endPoint = CGPoint(x: 1.0, y: 0.5)
+        lineLayer.cornerRadius = 0.75
+        layer?.addSublayer(bloomLayer)
+        layer?.addSublayer(lineLayer)
+        isHidden = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is unavailable")
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func setActive(_ active: Bool, appearance: NSAppearance) {
+        isActive = active
+        isHidden = !active
+        guard active else { return }
+        let cobalt = FmgrTheme.activePaneLED
+        let c100 = FmgrTheme.cgColor(cobalt, for: appearance)
+        let c0 = FmgrTheme.cgColor(cobalt.withAlphaComponent(0), for: appearance)
+        bloomLayer.colors = [FmgrTheme.cgColor(cobalt.withAlphaComponent(0.32), for: appearance), c0]
+        lineLayer.colors = [c0, c100, c100, c0]
+        lineLayer.locations = [0.0, 0.20, 0.80, 1.0]
+        lineLayer.shadowColor = c100
+        lineLayer.shadowRadius = 4.5
+        lineLayer.shadowOpacity = 0.8
+        lineLayer.shadowOffset = .zero
+    }
+
+    override func layout() {
+        super.layout()
+        bloomLayer.frame = bounds
+        bloomMask.frame = bloomLayer.bounds
+        lineLayer.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 1.5)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        setActive(isActive, appearance: effectiveAppearance)
+    }
+}
+
+/// Chrome toolbar toggle button displaying a soft bottom neon glow instead of flat blue tinting.
+@MainActor
+final class ChromeNeonToggleButton: NSButton {
+    private let glow = MiniNeonUnderglow()
+    private var isOn = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        isBordered = false
+        bezelStyle = .toolbar
+        symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+        contentTintColor = FmgrTheme.secondaryInk
+        translatesAutoresizingMaskIntoConstraints = false
+        glow.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(glow)
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: 28),
+            heightAnchor.constraint(equalToConstant: 28),
+            glow.centerXAnchor.constraint(equalTo: centerXAnchor),
+            glow.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1),
+            glow.widthAnchor.constraint(equalToConstant: 18),
+            glow.heightAnchor.constraint(equalToConstant: 9),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is unavailable")
+    }
+
+    func setActive(_ active: Bool) {
+        isOn = active
+        contentTintColor = active ? FmgrTheme.accentText : FmgrTheme.secondaryInk
+        glow.setActive(active, appearance: effectiveAppearance)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        glow.setActive(isOn, appearance: effectiveAppearance)
+    }
+}
+
+/// Subtle translucent List/Column switch replacing the bright blue NSSegmentedControl fill.
+@MainActor
+final class NeonViewModeSwitch: NSView {
+    private let listButton = NSButton()
+    private let columnButton = NSButton()
+    private let listGlow = MiniNeonUnderglow()
+    private let columnGlow = MiniNeonUnderglow()
+    private var mode: ViewMode = .list
+    var onSelectMode: ((ViewMode) -> Void)?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        translatesAutoresizingMaskIntoConstraints = false
+        toolTip = "List (⌥⌘2) / Columns (⌥⌘3)"
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        setupSegment(listButton, glow: listGlow, symbol: "list.bullet", label: "List View", action: #selector(listClicked))
+        setupSegment(columnButton, glow: columnGlow, symbol: "rectangle.split.3x1", label: "Column View", action: #selector(columnClicked))
+
+        let stack = NSStackView(views: [listButton, columnButton])
+        stack.orientation = .horizontal
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 28),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        setMode(.list)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is unavailable")
+    }
+
+    func setMode(_ newMode: ViewMode) {
+        mode = newMode
+        let isList = newMode == .list
+        listButton.contentTintColor = isList ? FmgrTheme.accentText : FmgrTheme.secondaryInk
+        columnButton.contentTintColor = isList ? FmgrTheme.secondaryInk : FmgrTheme.accentText
+        listGlow.setActive(isList, appearance: effectiveAppearance)
+        columnGlow.setActive(!isList, appearance: effectiveAppearance)
+    }
+
+    private func setupSegment(_ button: NSButton, glow: MiniNeonUnderglow, symbol: String, label: String, action: Selector) {
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        button.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
+        button.isBordered = false
+        button.target = self
+        button.action = action
+        button.translatesAutoresizingMaskIntoConstraints = false
+        glow.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(glow)
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: 28),
+            button.heightAnchor.constraint(equalToConstant: 24),
+            glow.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+            glow.bottomAnchor.constraint(equalTo: button.bottomAnchor),
+            glow.widthAnchor.constraint(equalToConstant: 18),
+            glow.heightAnchor.constraint(equalToConstant: 9),
+        ])
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        let appearance = effectiveAppearance
+        layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.wellFill, for: appearance)
+        FmgrTheme.applyHairlineBorder(layer, cornerRadius: 7, color: FmgrTheme.hairline, borderWidth: 0.5, appearance: appearance)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        setMode(mode)
+    }
+
+    @objc private func listClicked() { onSelectMode?(.list) }
+    @objc private func columnClicked() { onSelectMode?(.column) }
+}
