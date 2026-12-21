@@ -15,6 +15,10 @@
 
 <p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
 
+<p align="center">
+  <img src="docs/images/hero.png" width="860" alt="fmgr in Dark Mode: Chrome-style tabs with pinned Docs and active Design tab, floating auto-nested Bookmarks and Cloud section sidebar, 4-column file browser, and File Info Inspector showing hero-cover.png">
+</p>
+
 `fmgr` is a lightweight standalone macOS file manager written in pure Swift 6 and
 AppKit with zero third-party Swift packages. It keeps your working context
 intact across named workspaces, pinned tabs, dual panes, and sessions, while
@@ -59,6 +63,10 @@ so the session flushes first). `make install-cli` symlinks `~/.local/bin/fmgr`
 to the app binary so CLI commands run instantaneously without booting AppKit.
 
 ## Features
+
+<p align="center">
+  <img src="docs/images/dual-pane.png" width="860" alt="fmgr dual-pane split view comparing Design and Releases side by side with a cobalt neon active-pane indicator">
+</p>
 
 - **Chrome-style 2-row top frame & workspaces:** Top tab strip aligned with the
   window traffic lights (`[▾]` open-tab menu, horizontal drag reorder, pinned

@@ -8,6 +8,9 @@ public struct SessionStore: Sendable {
     }
 
     public static func defaultFileURL() -> URL {
+        if let override = ProcessInfo.processInfo.environment["FMGR_SESSION_PATH"], !override.isEmpty {
+            return URL(fileURLWithPath: DirectoryHistory.normalize(override))
+        }
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support", isDirectory: true)
         return support

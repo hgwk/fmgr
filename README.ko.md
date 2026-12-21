@@ -15,6 +15,10 @@
 
 <p align="center"><a href="README.md">English</a> · <b>한국어</b></p>
 
+<p align="center">
+  <img src="docs/images/hero.png" width="860" alt="다크 모드 fmgr 화면: 고정 Docs 탭과 활성 Design 탭, 자동 중첩 북마크·Cloud 섹션 플로팅 사이드바, 4단 컬럼 뷰, hero-cover.png 미리보기가 표시된 우측 인스펙터">
+</p>
+
 `fmgr`는 외부 Swift 패키지 없이 순수 Swift 6와 AppKit만으로 만든 macOS용
 독립 파일 관리자입니다. 워크스페이스, 고정 탭, 듀얼 패인, 세션 복원으로 작업
 맥락을 그대로 유지하며, 단일 라이터 CLI와 하단 `RX` 활동 LED로 터미널 및 AI
@@ -59,6 +63,10 @@ open /Applications/fmgr.app
 있게 합니다.
 
 ## 주요 기능
+
+<p align="center">
+  <img src="docs/images/dual-pane.png" width="860" alt="Design과 Releases 폴더를 나란히 비교하는 fmgr 듀얼 패인 분할 화면(활성 패인 코발트 네온 표시)">
+</p>
 
 - **Chrome 스타일 2행 상단 프레임 & 워크스페이스:** 신호등 옆 상단 탭 스트립(오픈 탭
   목록 `▾`, 가로 드래그 순서 변경, 고정 탭 홈 경로 추적 및 `↩` 복귀, 탭으로 파일
