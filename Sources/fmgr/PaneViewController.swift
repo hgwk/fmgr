@@ -44,6 +44,7 @@ final class PaneViewController: NSViewController {
     var onMoveToOtherPane: (([URL]) -> Void)?
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
+    var onActivityLEDClick: ((AgentActivityLED) -> Void)?
 
     private let sizeFormatter: ByteCountFormatter = {
         let fmt = ByteCountFormatter(); fmt.countStyle = .file; return fmt
@@ -69,6 +70,9 @@ final class PaneViewController: NSViewController {
         view = root
         buildLayout()
         wireCallbacks()
+        activityLED.onClick = { [weak self] led in
+            self?.onActivityLEDClick?(led)
+        }
         watcher = DirectoryWatcher { [weak self] in
             self?.reloadCurrentDirectory(force: true)
         }

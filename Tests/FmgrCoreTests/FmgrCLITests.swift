@@ -6,8 +6,8 @@ struct FmgrCLITests {
     @Test func parsesCoreCommandsAndRejectsUnknownFlags() throws {
         #expect(try FmgrCLICommand.parse(arguments: ["--help"]) == .help)
         #expect(try FmgrCLICommand.parse(arguments: ["--version"]) == .version)
-        #expect(try FmgrCLICommand.parse(arguments: ["."], currentDirectory: "/tmp/cwd") == .open(path: "/tmp/cwd", newTab: false, split: false))
-        #expect(try FmgrCLICommand.parse(arguments: ["-s", "-n", "/tmp/a"]) == .open(path: "/tmp/a", newTab: true, split: true))
+        #expect(try FmgrCLICommand.parse(arguments: ["."], currentDirectory: "/tmp/cwd") == .open(path: "/tmp/cwd", newTab: false, split: false, from: nil, note: nil))
+        #expect(try FmgrCLICommand.parse(arguments: ["-s", "-n", "/tmp/a"]) == .open(path: "/tmp/a", newTab: true, split: true, from: nil, note: nil))
         #expect(try FmgrCLICommand.parse(arguments: ["j", "proj", "--list", "-n", "5"]) == .jump(query: "proj", list: true, open: false, limit: 5))
         #expect(try FmgrCLICommand.parse(arguments: ["recent", "--json", "-n", "3"]) == .recent(limit: 3, json: true))
         #expect(try FmgrCLICommand.parse(arguments: ["tabs", "--all", "--json"]) == .tabs(all: true, json: true))

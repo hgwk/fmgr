@@ -106,8 +106,8 @@ extension PaneViewController {
             } else if self.isFiltering {
                 self.statusLabel.stringValue = "\(matched) of \(total) items"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
-            } else if let tab = self.session.activeTab(in: self.side) {
-                self.statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
+            } else {
+                self.statusLabel.stringValue = "\(matched) \(matched == 1 ? "item" : "items")"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
             }
         }

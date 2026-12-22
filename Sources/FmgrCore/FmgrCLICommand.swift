@@ -3,7 +3,7 @@ import Foundation
 public enum FmgrCLICommand: Equatable, Sendable {
     case help
     case version
-    case open(path: String, newTab: Bool, split: Bool)
+    case open(path: String, newTab: Bool, split: Bool, from: String? = nil, note: String? = nil)
     case jump(query: String, list: Bool, open: Bool, limit: Int)
     case recent(limit: Int, json: Bool)
     case current(json: Bool)
@@ -24,36 +24,8 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case bookmarkRemove(path: String)
     case skill(FmgrSkillSubcommand)
 
-    public static let versionString = "0.1.0"
-
-    public static let usageText = """
-    fmgr \(versionString) — context-preserving macOS file manager CLI
-
-    Usage:
-      fmgr                                    Launch the GUI app
-      fmgr [open] [path] [-n] [-s]            Open path (-n new tab, -s other pane)
-      fmgr jump|j <query> [--list|--open] [-n N]
-                                              Top frecency/bookmark match (e.g. cd "$(fmgr j work)")
-      fmgr ws|workspaces [list] [--json]      List workspaces
-      fmgr ws switch <target>                 Switch workspace by index, badge, or name
-      fmgr switch <target>                    Shorthand for 'fmgr ws switch'
-      fmgr ws new <name> [--badge <emoji>]    Create a workspace
-      fmgr ws rename <target> <new-name>      Rename a workspace
-      fmgr ws badge <target> <emoji|clear>    Set or clear a workspace badge
-      fmgr ws rm <target>                     Delete a workspace
-      fmgr bm|bookmarks [list] [--json]       List bookmarks in active workspace
-      fmgr bm add|rm [path]                   Add or remove a bookmark (default: .)
-      fmgr tabs [--all] [--json]              List open tabs (--all includes all workspaces)
-      fmgr tab close [index]                  Close active tab (or 1-based tab index)
-      fmgr tab pin                            Toggle pin on active tab
-      fmgr tab reset                          Return pinned active tab to its home folder
-      fmgr reopen                             Reopen last closed tab
-      fmgr recent [-n N] [--json]             List recent visited folders
-      fmgr current [--json]                   Show active GUI workspace, panes, and selection
-      fmgr selection|sel [--null|-0|--json]   Print currently selected paths in GUI
-      fmgr skill <setup|status|remove|show>   Set up AI agents to use fmgr
-      fmgr --help | --version                 Show help or version
-    """
+    public static let versionString = FmgrCLIUsage.versionString
+    public static let usageText = FmgrCLIUsage.text
 
     public static func resolvePath(_ raw: String, relativeTo cwd: String) -> String {
         if raw.hasPrefix("~") || raw.hasPrefix("/") {
@@ -91,7 +63,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
         case "bookmarks", "bm": return try parseBookmarks(rest, cwd: currentDirectory)
         case "skill": return try parseSkill(rest)
         default:
-            if first == "-n" || first == "--new-tab" || first == "-s" || first == "--split" {
+            if first == "-n" || first == "--new-tab" || first == "-s" || first == "--split" || first == "--from" || first == "--note" {
                 return try parseOpen(arguments, cwd: currentDirectory)
             }
             if first.hasPrefix("-") { throw FmgrCLIError.invalidArguments("Unknown option: \(first)") }
@@ -100,18 +72,31 @@ public enum FmgrCLICommand: Equatable, Sendable {
     }
 
     private static func parseOpen(_ args: [String], cwd: String) throws -> FmgrCLICommand {
-        var newTab = false, split = false, pathArg: String?
-        for arg in args {
+        var newTab = false, split = false, pathArg: String?, from: String?, note: String?
+        var idx = 0
+        while idx < args.count {
+            let arg = args[idx]
             switch arg {
             case "-n", "--new-tab": newTab = true
             case "-s", "--split": split = true
+            case "--from":
+                idx += 1
+                guard idx < args.count else { throw FmgrCLIError.missingValue("--from") }
+                let trimmed = args[idx].trimmingCharacters(in: .whitespacesAndNewlines)
+                from = trimmed.isEmpty ? nil : trimmed
+            case "--note":
+                idx += 1
+                guard idx < args.count else { throw FmgrCLIError.missingValue("--note") }
+                let trimmed = args[idx].trimmingCharacters(in: .whitespacesAndNewlines)
+                note = trimmed.isEmpty ? nil : trimmed
             default:
                 if arg.hasPrefix("-") { throw FmgrCLIError.invalidArguments("Unknown option: \(arg)") }
                 if pathArg != nil { throw FmgrCLIError.invalidArguments("Too many path arguments for 'open'") }
                 pathArg = arg
             }
+            idx += 1
         }
-        return .open(path: resolvePath(pathArg ?? ".", relativeTo: cwd), newTab: newTab, split: split)
+        return .open(path: resolvePath(pathArg ?? ".", relativeTo: cwd), newTab: newTab, split: split, from: from, note: note)
     }
 
     private static func parseJump(_ args: [String]) throws -> FmgrCLICommand {

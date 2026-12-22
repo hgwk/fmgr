@@ -1,0 +1,35 @@
+import Foundation
+
+enum FmgrCLIUsage {
+    static let versionString = "0.1.0"
+
+    static let text = """
+    fmgr \(versionString) — context-preserving macOS file manager CLI
+
+    Usage:
+      fmgr                                    Launch the GUI app
+      fmgr [open] [path] [-n] [-s] [--from S] [--note M]
+                                              Open path (-n new tab, -s other pane, optional inbox metadata)
+      fmgr jump|j <query> [--list|--open] [-n N]
+                                              Top frecency/bookmark match (e.g. cd "$(fmgr j work)")
+      fmgr ws|workspaces [list] [--json]      List workspaces
+      fmgr ws switch <target>                 Switch workspace by index, badge, or name
+      fmgr switch <target>                    Shorthand for 'fmgr ws switch'
+      fmgr ws new <name> [--badge <emoji>]    Create a workspace
+      fmgr ws rename <target> <new-name>      Rename a workspace
+      fmgr ws badge <target> <emoji|clear>    Set or clear a workspace badge
+      fmgr ws rm <target>                     Delete a workspace
+      fmgr bm|bookmarks [list] [--json]       List bookmarks in active workspace
+      fmgr bm add|rm [path]                   Add or remove a bookmark (default: .)
+      fmgr tabs [--all] [--json]              List open tabs (--all includes all workspaces)
+      fmgr tab close [index]                  Close active tab (or 1-based tab index)
+      fmgr tab pin                            Toggle pin on active tab
+      fmgr tab reset                          Return pinned active tab to its home folder
+      fmgr reopen                             Reopen last closed tab
+      fmgr recent [-n N] [--json]             List recent visited folders
+      fmgr current [--json]                   Show active GUI workspace, panes, and selection
+      fmgr selection|sel [--null|-0|--json]   Print currently selected paths in GUI
+      fmgr skill <setup|status|remove|show>   Set up AI agents to use fmgr
+      fmgr --help | --version                 Show help or version
+    """
+}

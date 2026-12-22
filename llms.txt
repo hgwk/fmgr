@@ -28,7 +28,7 @@
 The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are passed, without booting AppKit:
 
 - `fmgr` — launch GUI app
-- `fmgr [open] [path] [-n|--new-tab] [-s|--split]` — open directory, or open file's parent directory with the file pre-selected (`selectPath`)
+- `fmgr [open] [path] [-n|--new-tab] [-s|--split] [--from <sender>] [--note <memo>]` — open directory (or file's parent directory with `selectPath`), optionally recording sender/memo metadata in the clickable RX LED inbox popover (max 10)
 - `fmgr jump|j <query> [--list|--open] [-n N]` — top frecency/bookmark fuzzy match (supports `cd "$(fmgr j work)"`)
 - `fmgr ws|workspaces [list] [--json]` — list workspaces
 - `fmgr ws switch <target>` / `fmgr switch <target>` — switch by 1-based index, emoji badge, or name

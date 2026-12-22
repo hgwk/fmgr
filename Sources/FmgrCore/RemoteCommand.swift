@@ -51,6 +51,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     public let badge: String?
     public let index: Int?
     public let summary: String?
+    public let from: String?
+    public let note: String?
 
     public init(
         action: Action,
@@ -62,7 +64,9 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         name: String? = nil,
         badge: String? = nil,
         index: Int? = nil,
-        summary: String? = nil
+        summary: String? = nil,
+        from: String? = nil,
+        note: String? = nil
     ) {
         self.action = action
         self.path = path
@@ -74,25 +78,35 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         self.badge = badge
         self.index = index
         self.summary = summary
+        self.from = from
+        self.note = note
     }
 
     public var descriptionSummary: String {
         if let summary, !summary.isEmpty { return summary }
         let leaf = (selectPath ?? path).map(DirectoryHistory.displayTitle(for:))
+        var base: String
         switch action {
-        case .open: return "open \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
-        case .addBookmark: return "bm add \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
-        case .removeBookmark: return "bm rm \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
-        case .reopen: return "reopen"
-        case .switchWorkspace: return "ws switch \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
-        case .newWorkspace: return "ws new \(name ?? "")".trimmingCharacters(in: .whitespaces)
-        case .renameWorkspace: return "ws rename \(name ?? "")".trimmingCharacters(in: .whitespaces)
-        case .setWorkspaceBadge: return "ws badge \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
-        case .deleteWorkspace: return "ws rm \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
-        case .closeTab: return index.map { "tab close \($0)" } ?? "tab close"
-        case .pinTab: return "tab pin"
-        case .resetTab: return "tab reset"
-        case .activityPing: return "query"
+        case .open: base = "open \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .addBookmark: base = "bm add \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .removeBookmark: base = "bm rm \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .reopen: base = "reopen"
+        case .switchWorkspace: base = "ws switch \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .newWorkspace: base = "ws new \(name ?? "")".trimmingCharacters(in: .whitespaces)
+        case .renameWorkspace: base = "ws rename \(name ?? "")".trimmingCharacters(in: .whitespaces)
+        case .setWorkspaceBadge: base = "ws badge \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .deleteWorkspace: base = "ws rm \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
+        case .closeTab: base = index.map { "tab close \($0)" } ?? "tab close"
+        case .pinTab: base = "tab pin"
+        case .resetTab: base = "tab reset"
+        case .activityPing: base = "query"
         }
+        if let from = from?.trimmingCharacters(in: .whitespacesAndNewlines), !from.isEmpty {
+            base += " · \(from)"
+        }
+        if let note = note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+            base += " — \(note)"
+        }
+        return base
     }
 }

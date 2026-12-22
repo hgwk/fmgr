@@ -12,9 +12,9 @@ Planned improvements and ideas, roughly ordered by priority.
   - Keeps single-writer `DistributedNotificationCenter` IPC while atomically publishing `live-state.json` (`pid`, active workspace/badge, left/right pane paths, active pane, selected paths, `updatedAt`) for read-only CLI inspection and `xargs -0` pipelines.
 - [ ] **Send Selection to Terminal Agent Pane**
   - Optional popover listing open terminal agent panes (when installed) and injecting selected paths directly into the chosen pane's input line.
-- [ ] **`RX` LED Inbox / Recent Agent Drops**
-  - Optional metadata flags (`--from`, `--note`) on `fmgr -n` / `fmgr drop` (backward-compatible with existing CLI invocations).
-  - Clicking the bottom `RX` LED opens a stream of recent agent-delivered items for quick jump and `Space` Quick Look review.
+- [x] **`RX` LED Inbox / Recent Agent Drops** *(implemented `--from` / `--note` on `fmgr [open]` + clickable `RX` LED inbox popover)*
+  - Optional metadata flags (`--from`, `--note`) on `fmgr [open]` (backward-compatible with existing CLI invocations; dedicated `fmgr drop` alias still optional).
+  - Clicking the bottom `RX` LED opens a transient stream of the last 10 recent agent-delivered items (timestamp, sender pill, memo, quick jump).
   - ~~Agent smart path copy (`⇧⌥⌘C`)~~: implemented (NFC-normalized, newline-joined).
 - [ ] **60s Highlight for Recently Changed Files**
   - Reuse the `O_EVTONLY` directory watcher to subtly highlight newly created/modified files for 60 seconds with one-key jump + Quick Look review.
@@ -45,8 +45,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## P3 — Polish & Refactoring
 
-- [ ] **Column View Initial Item Count**: ensure the status bar shows item count immediately on directory entry rather than just the folder name.
-- [ ] **List View `Date Modified` Format**: unify with Inspector's compact `yyyy-MM-dd HH:mm` format to prevent truncation.
+- [x] **Column View Initial Item Count**: ensure the status bar shows item count immediately on directory entry rather than just the folder name.
+- [x] **List View `Date Modified` Format**: unify with Inspector's compact `yyyy-MM-dd HH:mm` format to prevent truncation.
 - [x] **Sidebar Selection Pill Spacing**: inset disclosure chevron and icon cleanly inside the rounded selection pill.
 - [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option**
   - Optional pinned preview of the 5 most recent items in `~/Downloads`, and an option to open in a terminal multiplexer pane instead of Terminal.app.

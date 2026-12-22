@@ -104,7 +104,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   `DistributedNotificationCenter` plus atomic `live-state.json` publishing so
   scripts and AI agents can query or steer the running window. A quiet `6×6pt`
   LED at the bottom-right corner blinks once (ice-blue) on read queries and
-  three times (cobalt) on actions, with zero timers when idle.
+  three times (cobalt) on actions, with zero timers when idle; clicking it opens
+  a compact **Agent Inbox** popover showing the last 10 delivered paths with
+  optional `--from` sender badges and `--note` memos.
 
 ## CLI
 
@@ -114,7 +116,8 @@ binary (no AppKit startup). When the GUI is running, mutations are routed via
 
 ```sh
 fmgr .                                 # Open current directory (-n new tab, -s other pane)
-fmgr -n /path/to/report.pdf            # Open parent folder with report.pdf pre-selected
+fmgr -n /path/to/report.pdf --from agent --note "final draft"
+                                       # Open parent folder, pre-select file, attach inbox metadata
 fmgr -s ~/Downloads                    # Open in the other split pane
 cd "$(fmgr j work)"                    # Jump via frecency/bookmark fuzzy match (--list, --open, -n N)
 

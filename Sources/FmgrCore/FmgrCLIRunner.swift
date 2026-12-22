@@ -56,8 +56,8 @@ public enum FmgrCLIRunner {
             return FmgrCLIResult(exitCode: 0, stdout: FmgrCLICommand.usageText + "\n")
         case .version:
             return FmgrCLIResult(exitCode: 0, stdout: "fmgr \(FmgrCLICommand.versionString)\n")
-        case let .open(path, newTab, split):
-            return try dispatchOpen(path: path, newTab: newTab, split: split, env: env)
+        case let .open(path, newTab, split, from, note):
+            return try dispatchOpen(path: path, newTab: newTab, split: split, from: from, note: note, env: env)
         case let .jump(query, list, open, limit):
             return try handleJump(query: query, list: list, open: open, limit: limit, env: env)
         case let .recent(limit, json):
@@ -130,10 +130,25 @@ public enum FmgrCLIRunner {
         return (parent, normalized)
     }
 
-    private static func dispatchOpen(path: String, newTab: Bool, split: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+    private static func dispatchOpen(
+        path: String,
+        newTab: Bool,
+        split: Bool,
+        from: String? = nil,
+        note: String? = nil,
+        env: FmgrCLIEnvironment
+    ) throws -> FmgrCLIResult {
         let target = try resolveTarget(path)
         if env.isGUIRunning() {
-            let cmd = RemoteCommand(action: .open, path: target.directory, selectPath: target.selectFile, newTab: newTab, split: split)
+            let cmd = RemoteCommand(
+                action: .open,
+                path: target.directory,
+                selectPath: target.selectFile,
+                newTab: newTab,
+                split: split,
+                from: from,
+                note: note
+            )
             return env.sendRemote(cmd)
                 ? FmgrCLIResult(exitCode: 0, stdout: (target.selectFile ?? target.directory) + "\n")
                 : FmgrCLIResult(exitCode: 1, stderr: "fmgr: failed to deliver command to running app\n")

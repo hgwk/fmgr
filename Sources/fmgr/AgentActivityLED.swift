@@ -9,7 +9,13 @@ final class AgentActivityLED: NSView {
         case action
     }
 
+    private let hoverLayer = CALayer()
     private let dotLayer = CALayer()
+    private var trackingArea: NSTrackingArea?
+    var onClick: ((AgentActivityLED) -> Void)?
+
+    private static let dotSize: CGFloat = 6
+    private static let hitSize: CGFloat = 14
     private static let timeFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.dateFormat = "HH:mm:ss"
@@ -22,19 +28,23 @@ final class AgentActivityLED: NSView {
         layer?.masksToBounds = false
         translatesAutoresizingMaskIntoConstraints = false
 
-        dotLayer.cornerRadius = 3
+        hoverLayer.cornerRadius = Self.hitSize / 2
+        hoverLayer.opacity = 0
+        layer?.addSublayer(hoverLayer)
+
+        dotLayer.cornerRadius = Self.dotSize / 2
         dotLayer.masksToBounds = false
         dotLayer.shadowOffset = .zero
         dotLayer.shadowOpacity = 0
         dotLayer.shadowRadius = 0
         layer?.addSublayer(dotLayer)
 
-        toolTip = "CLI / Agent Activity (idle)"
+        toolTip = "CLI / Agent Activity (idle) — click for inbox"
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 6),
-            heightAnchor.constraint(equalToConstant: 6),
+            widthAnchor.constraint(equalToConstant: Self.hitSize),
+            heightAnchor.constraint(equalToConstant: Self.hitSize),
         ])
     }
 
@@ -45,8 +55,46 @@ final class AgentActivityLED: NSView {
 
     override func layout() {
         super.layout()
-        dotLayer.frame = bounds
-        dotLayer.cornerRadius = min(bounds.width, bounds.height) / 2
+        hoverLayer.frame = bounds
+        hoverLayer.cornerRadius = min(bounds.width, bounds.height) / 2
+        dotLayer.frame = CGRect(
+            x: (bounds.width - Self.dotSize) / 2,
+            y: (bounds.height - Self.dotSize) / 2,
+            width: Self.dotSize,
+            height: Self.dotSize
+        )
+        dotLayer.cornerRadius = Self.dotSize / 2
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let trackingArea { removeTrackingArea(trackingArea) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingArea = area
+    }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hoverLayer.backgroundColor = hoverColor(for: effectiveAppearance)
+        hoverLayer.opacity = 1
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hoverLayer.opacity = 0
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onClick?(self)
     }
 
     override var wantsUpdateLayer: Bool { true }
@@ -54,16 +102,18 @@ final class AgentActivityLED: NSView {
     override func updateLayer() {
         let idle = idleColor(for: effectiveAppearance)
         dotLayer.backgroundColor = idle
+        hoverLayer.backgroundColor = hoverColor(for: effectiveAppearance)
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         dotLayer.backgroundColor = idleColor(for: effectiveAppearance)
+        hoverLayer.backgroundColor = hoverColor(for: effectiveAppearance)
     }
 
     func pulse(kind: Kind, summary: String) {
         let stamp = Self.timeFormatter.string(from: Date())
-        toolTip = "CLI Activity — Last: \(summary) (\(stamp))"
+        toolTip = "CLI Activity — Last: \(summary) (\(stamp)) — click for inbox"
 
         let appearance = effectiveAppearance
         let idle = idleColor(for: appearance)
@@ -115,5 +165,11 @@ final class AgentActivityLED: NSView {
         let match = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
         let isDark = match == .darkAqua || match == .vibrantDark
         return NSColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.16 : 0.15).cgColor
+    }
+
+    private func hoverColor(for appearance: NSAppearance) -> CGColor {
+        let match = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
+        let isDark = match == .darkAqua || match == .vibrantDark
+        return NSColor(white: isDark ? 1.0 : 0.0, alpha: isDark ? 0.12 : 0.09).cgColor
     }
 }

@@ -6,10 +6,24 @@ final class RemoteCommandListener {
     private weak var session: SessionController?
     private weak var windowController: MainWindowController?
     private var observer: (any NSObjectProtocol)?
+    private var dropHistory = AgentDropHistory()
+    private let inboxPopover = AgentInboxPopoverController()
 
     init(session: SessionController, windowController: MainWindowController) {
         self.session = session
         self.windowController = windowController
+        inboxPopover.onSelectRecord = { [weak self] record in
+            self?.jumpToRecord(record)
+        }
+        inboxPopover.onClear = { [weak self] in
+            self?.dropHistory.clear()
+        }
+        let openInbox: (AgentActivityLED) -> Void = { [weak self] led in
+            guard let self else { return }
+            self.inboxPopover.toggle(relativeTo: led, records: self.dropHistory.records)
+        }
+        windowController.dualPaneVC.leftPaneVC.onActivityLEDClick = openInbox
+        windowController.dualPaneVC.rightPaneVC.onActivityLEDClick = openInbox
         observer = DistributedNotificationCenter.default().addObserver(
             forName: NSNotification.Name(RemoteCommand.notificationName),
             object: nil,
@@ -37,6 +51,17 @@ final class RemoteCommandListener {
         guard let session else { return }
         let kind: AgentActivityLED.Kind = command.action == .activityPing ? .read : .action
         windowController?.dualPaneVC.activePaneVC.pulseAgentActivity(kind: kind, summary: command.descriptionSummary)
+
+        if let recordPath = command.selectPath ?? command.path,
+           command.action == .open || command.action == .addBookmark || command.action == .removeBookmark {
+            dropHistory.record(
+                path: recordPath,
+                sender: command.from,
+                note: command.note,
+                actionSummary: command.descriptionSummary
+            )
+            inboxPopover.update(records: dropHistory.records)
+        }
 
         switch command.action {
         case .activityPing:
@@ -103,5 +128,23 @@ final class RemoteCommandListener {
         windowController?.showWindow(nil)
         windowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func jumpToRecord(_ record: AgentDropRecord) {
+        guard let session else { return }
+        let normalized = DirectoryHistory.normalize(record.path)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: normalized) else {
+            windowController?.dualPaneVC.activePaneVC.showTransientStatus("Path not found: \(record.displayName)")
+            return
+        }
+        if LocalFileSystemEngine().directoryExists(at: URL(fileURLWithPath: normalized)) {
+            session.openLocationFromShortcut(path: normalized, in: session.activePaneSide)
+        } else {
+            let parent = DirectoryHistory.parentPath(of: normalized) ?? "/"
+            session.openLocationFromShortcut(path: parent, in: session.activePaneSide)
+            session.setSelectedPath(normalized, in: session.activePaneSide)
+        }
+        activateWindow()
     }
 }

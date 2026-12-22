@@ -16,7 +16,10 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
-        let fmt = DateFormatter(); fmt.dateStyle = .medium; fmt.timeStyle = .short; return fmt
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "yyyy-MM-dd HH:mm"
+        return fmt
     }()
 
     private let sizeFormatter: ByteCountFormatter = {
@@ -66,7 +69,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.draggingDestinationFeedbackStyle = .regular
 
         addColumn(id: Self.nameColID, title: "Name", width: 320, minWidth: 160, sortKey: "name")
-        addColumn(id: Self.dateColID, title: "Date Modified", width: 155, minWidth: 120, sortKey: "modifiedDate")
+        addColumn(id: Self.dateColID, title: "Date Modified", width: 140, minWidth: 126, sortKey: "modifiedDate")
         addColumn(id: Self.sizeColID, title: "Size", width: 88, minWidth: 68, sortKey: "size")
         addColumn(id: Self.kindColID, title: "Kind", width: 140, minWidth: 90, sortKey: "kind")
 

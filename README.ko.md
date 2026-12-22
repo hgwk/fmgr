@@ -98,7 +98,8 @@ open /Applications/fmgr.app
   IPC와 원자적 `live-state.json` 발행을 통해 스크립트와 AI 에이전트가 실행 중인
   창 상태를 조회하거나 제어할 수 있습니다. 우측 하단 `6×6pt` LED는 조회 시
   아이스 블루 1회, 작업 시 코발트 3회 깜빡이며 대기 중에는 타이머 오버헤드가
-  없습니다.
+  없습니다. 클릭하면 최근 수신한 10개 경로(`--from` 보낸이 배지, `--note` 메모
+  포함)를 보여주는 **Agent Inbox** 팝오버가 열립니다.
 
 ## CLI
 
@@ -108,7 +109,8 @@ open /Applications/fmgr.app
 
 ```sh
 fmgr .                                 # 현재 폴더 열기 (-n 새 탭, -s 반대 패인)
-fmgr -n /path/to/report.pdf            # 파일 경로 전달 시 상위 폴더에서 해당 파일 바로 선택
+fmgr -n /path/to/report.pdf --from agent --note "final draft"
+                                       # 파일 선택 열기 + 수신함(--from/--note) 메타데이터 기록
 fmgr -s ~/Downloads                    # 반대 패인에 열기
 cd "$(fmgr j work)"                    # frecency/북마크 퍼지 점프 (--list, --open, -n N)
 

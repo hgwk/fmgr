@@ -27,7 +27,7 @@ No third-party Swift packages are used.
   - `DirectoryHistory`, `TabState`, `WorkspaceModel`, `BookmarkSections`, `BookmarkTree`: navigation stack, tab/pane/workspace/session snapshot models, 1-level bookmark sections, and non-destructive auto-nesting tree view over flat `pinnedFolders`.
   - `FuzzyMatcher`, `FolderEntryFilter`, `VisitHistory`, `FileDropValidator`, `PathCopyFormatter`: fuzzy path scoring, in-folder filtering, frecency visit history, drag-and-drop safety validation, and NFC agent path formatting.
   - `SplitResizeCalculator`: pure window-frame resizing math for dual-pane split open/close.
-  - `SessionStore`, `LiveStateStore`, `SessionController`, `SessionTabActions`, `SessionTabReordering`, `RemoteCommand`, `FmgrCLICommand`, `FmgrCLIRunner`, `FmgrCLIOfflineActions`, `FmgrCLILiveStateActions`, `FmgrSkillInstaller`, `FmgrCLISkillActions`: atomic JSON session/live-state persistence, `@MainActor` state controller, tab/bookmark reordering, single-writer CLI context management, and self-updating AI agent skill setup.
+  - `SessionStore`, `LiveStateStore`, `AgentDropHistory`, `SessionController`, `SessionTabActions`, `SessionTabReordering`, `RemoteCommand`, `FmgrCLICommand`, `FmgrCLIUsage`, `FmgrCLIRunner`, `FmgrCLIOfflineActions`, `FmgrCLILiveStateActions`, `FmgrSkillInstaller`, `FmgrCLISkillActions`: atomic JSON session/live-state persistence, bounded RX agent-drop ring buffer, `@MainActor` state controller, tab/bookmark reordering, single-writer CLI context management, and self-updating AI agent skill setup.
   - `DirectoryWatcher`: single-directory `DispatchSource` (`O_EVTONLY`) watcher with debounce.
 - `Sources/fmgr/` (AppKit):
   - `main`, `AppDelegate`, `RemoteCommandListener`, `MainMenu`, `MainWindowController`, `MainWindowLiveState`, `MainWindowTabWiring`, `MainWindowWorkspacePrompts`, `MainWindowSplitResize`: CLI/GUI entry, live-state publisher, distributed-notification single-writer listener, lifecycle, SIGTERM/SIGINT flush, menus, split resizing, shortcuts.
@@ -36,7 +36,7 @@ No third-party Swift packages are used.
   - `DualPaneViewController`, `PaneViewController`, `PaneLayoutAndActions`, `PaneWiring`, `PaneFindActions`, `PaneClipboardActions`, `ClipboardFileTransfer`, `FindBarView`: rounded pane canvas, dual-pane mini header, in-folder find bar, Finder-compatible clipboard copy/paste/move, daily file actions.
   - `ListViewController`, `ListViewDragDrop`, `ColumnViewController`, `DirectoryColumnView`, `ColumnPreviewView`: list & multi-column views with bidirectional Finder drag & drop.
   - `QuickJumpPanelController`: floating `⌘K` / `⌘P` / `⇧⌘G` panel.
-  - `FloatingPanelView`, `FileDropHandler`, `FmgrTheme`, `IconCache`, `QuickLookCoordinator`, `FileActionPrompts`, `ContextMenuBuilder`.
+  - `FloatingPanelView`, `AgentActivityLED`, `AgentInboxPopoverController`, `FileDropHandler`, `FmgrTheme`, `IconCache`, `QuickLookCoordinator`, `FileActionPrompts`, `ContextMenuBuilder`.
 - `Tests/FmgrCoreTests/`: swift-testing unit tests for `FmgrCore`.
 - `scripts/render-icon.swift`: generates `Resources/AppIcon.icns` (`make icon`).
 
