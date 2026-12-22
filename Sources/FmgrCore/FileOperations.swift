@@ -72,6 +72,23 @@ public enum FileOperations {
         try sources.map { try engine.moveItem(at: $0, toDirectory: destination) }
     }
 
+    public static func moveItemsWithRecords(
+        _ sources: [URL],
+        toDirectory destination: URL,
+        using engine: any FileSystemEngine = LocalFileSystemEngine()
+    ) throws -> (urls: [URL], records: [FileMoveRecord]) {
+        var urls: [URL] = []
+        var records: [FileMoveRecord] = []
+        for source in sources {
+            let dest = try engine.moveItem(at: source, toDirectory: destination)
+            urls.append(dest)
+            if DirectoryHistory.normalize(source.path) != DirectoryHistory.normalize(dest.path) {
+                records.append(FileMoveRecord(from: source, to: dest))
+            }
+        }
+        return (urls, records)
+    }
+
     public static func trashItems(
         _ sources: [URL],
         using engine: any FileSystemEngine = LocalFileSystemEngine()
@@ -79,5 +96,18 @@ public enum FileOperations {
         for url in sources {
             _ = try engine.trashItem(at: url)
         }
+    }
+
+    public static func trashItemsWithRecords(
+        _ sources: [URL],
+        using engine: any FileSystemEngine = LocalFileSystemEngine()
+    ) throws -> [FileMoveRecord] {
+        var records: [FileMoveRecord] = []
+        for url in sources {
+            if let trashed = try engine.trashItem(at: url) {
+                records.append(FileMoveRecord(from: url, to: trashed))
+            }
+        }
+        return records
     }
 }

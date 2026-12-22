@@ -61,11 +61,18 @@ extension PaneViewController: NSMenuItemValidation {
 
         Task.detached(priority: .userInitiated) {
             do {
-                let result = move
-                    ? try FileOperations.moveItems(sources, toDirectory: destURL)
-                    : try FileOperations.copyItems(sources, toDirectory: destURL)
+                let result: [URL]
+                let moveRecords: [FileMoveRecord]
+                if move {
+                    let moved = try FileOperations.moveItemsWithRecords(sources, toDirectory: destURL)
+                    result = moved.urls; moveRecords = moved.records
+                } else {
+                    result = try FileOperations.copyItems(sources, toDirectory: destURL)
+                    moveRecords = []
+                }
                 await MainActor.run { [weak self] in
                     guard let self else { return }
+                    if !moveRecords.isEmpty { FileUndoRuntime.record(.move(items: moveRecords)) }
                     if let first = result.first {
                         self.session.setSelectedPath(first.path, in: self.side)
                     }

@@ -92,7 +92,8 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`.
 - **List (`⌥⌘2`) & Column (`⌥⌘3`) views:** Omnibox-styled rounded List View
   header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
-  (`⌘C` / `⌘V` / `⌥⌘V`), bidirectional drag-and-drop with Finder and external
+  (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
+  move, and trash), bidirectional drag-and-drop with Finder and external
   apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
   Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;
@@ -194,6 +195,7 @@ guide automatically with no stale skill copy.
 | New folder / Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Quick Look | `Space` |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
+| Undo / Redo file operation (rename, move, trash) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
 

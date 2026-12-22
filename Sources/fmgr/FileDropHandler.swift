@@ -47,10 +47,19 @@ enum FileDropHandler {
 
         Task.detached(priority: .userInitiated) {
             do {
-                let result = action == .move
-                    ? try FileOperations.moveItems(sources, toDirectory: destinationURL)
-                    : try FileOperations.copyItems(sources, toDirectory: destinationURL)
-                await MainActor.run { onComplete(.success(result)) }
+                let result: [URL]
+                let moveRecords: [FileMoveRecord]
+                if action == .move {
+                    let moved = try FileOperations.moveItemsWithRecords(sources, toDirectory: destinationURL)
+                    result = moved.urls; moveRecords = moved.records
+                } else {
+                    result = try FileOperations.copyItems(sources, toDirectory: destinationURL)
+                    moveRecords = []
+                }
+                await MainActor.run {
+                    if !moveRecords.isEmpty { FileUndoRuntime.record(.move(items: moveRecords)) }
+                    onComplete(.success(result))
+                }
             } catch {
                 await MainActor.run { onComplete(.failure(error)) }
             }

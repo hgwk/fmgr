@@ -25,8 +25,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## P2 — Mid-Term Features
 
-- [ ] **File Operation Undo (`⌘Z` / `⇧⌘Z`)**
-  - `UndoManager` support for move, rename, and trash operations.
+- [x] **File Operation Undo (`⌘Z` / `⇧⌘Z`)**
+  - Pure-Foundation collision-safe `FileUndoStack` (depth 50) for rename, move (clipboard, drag-and-drop, other pane, Stash), and trash operations with exact-move validation and dynamic `Undo`/`Redo` menu titles.
 - [ ] **Dual-Pane Diff & `fmgr diff A B`**
   - Compare panes by filename/timestamp/SHA-256 (`=`, `↑`, `↓`, `+`) with an optional "differences only" filter and archive-before-overwrite sync.
 - [ ] **Multi-Selection Batch Rename (`F2`)**

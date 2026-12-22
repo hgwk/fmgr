@@ -94,13 +94,21 @@ extension MainWindowController {
         Task.detached(priority: .userInitiated) {
             let engine = LocalFileSystemEngine()
             var movedPaths: [String] = []
+            var moveRecords: [FileMoveRecord] = []
             var firstError: Error?
             for url in sources {
-                do { _ = try engine.moveItem(at: url, toDirectory: destURL); movedPaths.append(url.path) }
+                do {
+                    let dest = try engine.moveItem(at: url, toDirectory: destURL)
+                    movedPaths.append(url.path)
+                    if DirectoryHistory.normalize(url.path) != DirectoryHistory.normalize(dest.path) {
+                        moveRecords.append(FileMoveRecord(from: url, to: dest))
+                    }
+                }
                 catch { if firstError == nil { firstError = error } }
             }
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                if !moveRecords.isEmpty { FileUndoRuntime.record(.move(items: moveRecords)) }
                 StashRuntime.state.remove(movedPaths)
                 self.refreshStashUI()
                 self.dualPaneVC.reloadAllVisiblePanes()

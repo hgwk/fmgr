@@ -192,8 +192,9 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         }
         guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
         do {
-            let moved = try FileOperations.moveItems(urls, toDirectory: URL(fileURLWithPath: destPath))
-            if let first = moved.first {
+            let moved = try FileOperations.moveItemsWithRecords(urls, toDirectory: URL(fileURLWithPath: destPath))
+            if !moved.records.isEmpty { FileUndoRuntime.record(.move(items: moved.records)) }
+            if let first = moved.urls.first {
                 session.setSelectedPath(first.path, in: targetSide)
             }
             paneVC(for: fromSide).reloadCurrentDirectory(force: true)
