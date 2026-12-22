@@ -102,6 +102,9 @@ extension PaneViewController {
             guard let self else { return }
             self.loadError = error
             if error == nil, let tab = self.session.activeTab(in: self.side) {
+                self.foldedSidecarCount = self.session.isFoldingSidecars
+                    ? SidecarAndLockFilter.hiddenSidecarCount(in: self.columnVC.activeColumnAllEntries)
+                    : 0
                 self.applyRecentChanges(
                     directory: tab.currentPath,
                     entries: self.columnVC.activeColumnAllEntries,
@@ -120,7 +123,8 @@ extension PaneViewController {
                 self.statusLabel.stringValue = "\(matched) of \(total) items"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
             } else {
-                self.statusLabel.stringValue = "\(matched) \(matched == 1 ? "item" : "items")"
+                let foldedNote = self.foldedSidecarCount > 0 ? " (\(self.foldedSidecarCount) folded)" : ""
+                self.statusLabel.stringValue = "\(matched) \(matched == 1 ? "item" : "items")\(foldedNote)"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
             }
         }

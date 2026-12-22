@@ -55,7 +55,11 @@ extension PaneViewController {
     func applyCurrentFilter(preferredSelection: String? = nil) {
         guard let tab = session.activeTab(in: side) else { return }
         if tab.viewMode == .list {
-            let filtered = FolderEntryFilter.filter(entries, query: findQuery)
+            let lockedKeys = SidecarAndLockFilter.officeLockedKeys(in: entries)
+            let fold = session.isFoldingSidecars
+            let base = SidecarAndLockFilter.filter(entries, foldSidecars: fold)
+            foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: entries) : 0
+            let filtered = FolderEntryFilter.filter(base, query: findQuery)
             displayedEntries = filtered
             let selected = preferredSelection ?? listVC.selectedEntries().first?.path
             let nextSelected: String?
@@ -67,6 +71,7 @@ extension PaneViewController {
                 nextSelected = nil
             }
             let emptyMessage = isFiltering ? "No matching items" : "Empty folder"
+            listVC.setOfficeLockedKeys(lockedKeys)
             listVC.update(
                 entries: filtered,
                 sortKey: tab.sortKey,
@@ -74,18 +79,20 @@ extension PaneViewController {
                 selectedPath: nextSelected,
                 emptyMessage: emptyMessage
             )
-            findBar.updateCount(matched: filtered.count, total: entries.count, hasQuery: isFiltering)
+            findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
             updateStatusBar(entries: filtered, selected: listVC.selectedEntries())
         } else {
+            let fold = session.isFoldingSidecars
+            foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: columnVC.activeColumnAllEntries) : 0
             let counts = columnVC.applyFilter(query: findQuery, preferredSelection: preferredSelection)
             findBar.updateCount(matched: counts.matched, total: counts.total, hasQuery: isFiltering)
             if isFiltering {
                 statusLabel.stringValue = "\(counts.matched) of \(counts.total) items"
-                statusLabel.textColor = .secondaryLabelColor
             } else {
-                statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
-                statusLabel.textColor = .secondaryLabelColor
+                let foldedNote = foldedSidecarCount > 0 ? " (\(foldedSidecarCount) folded)" : ""
+                statusLabel.stringValue = "\(counts.matched) \(counts.matched == 1 ? "item" : "items")\(foldedNote)"
             }
+            statusLabel.textColor = FmgrTheme.secondaryInk
         }
     }
 

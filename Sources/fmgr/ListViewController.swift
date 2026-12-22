@@ -14,6 +14,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     var entries: [FileEntry] = []
     var currentDirectoryPath: String = NSHomeDirectory()
     private var recentChangeKeys: Set<String> = []
+    private var officeLockedKeys: Set<String> = []
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
@@ -132,6 +133,13 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
 
+    func setOfficeLockedKeys(_ keys: Set<String>) {
+        guard officeLockedKeys != keys else { return }
+        officeLockedKeys = keys
+        guard !entries.isEmpty else { return }
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
     func selectAndReveal(path: String) -> Bool {
         let targetKey = RecentChangeTracker.canonicalKey(path)
         guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else {
@@ -174,7 +182,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
             let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NameCellView)
                 ?? NameCellView(identifier: colID)
             let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
-            cell.configure(entry: entry, isRecentlyChanged: isRecent)
+            let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name))
+            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked)
             return cell
         }
         let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NSTableCellView)

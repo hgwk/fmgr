@@ -163,6 +163,7 @@ final class InspectorView: NSView {
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
+        scrollView.scrollerStyle = .overlay
         scrollView.drawsBackground = false
         scrollView.backgroundColor = .clear
         scrollView.contentView.drawsBackground = false
@@ -197,12 +198,12 @@ final class InspectorView: NSView {
 
         rowsStack.orientation = .vertical
         rowsStack.alignment = .leading
-        rowsStack.spacing = 8
+        rowsStack.spacing = 6
         rowsStack.translatesAutoresizingMaskIntoConstraints = false
 
         let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, richInfoView])
-        contentStack.orientation = .vertical; contentStack.alignment = .centerX; contentStack.spacing = 11
-        contentStack.edgeInsets = NSEdgeInsets(top: 22, left: 14, bottom: 18, right: 14)
+        contentStack.orientation = .vertical; contentStack.alignment = .centerX; contentStack.spacing = 9
+        contentStack.edgeInsets = NSEdgeInsets(top: 16, left: 14, bottom: 16, right: 14)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         docView.addSubview(contentStack)
 
@@ -212,16 +213,9 @@ final class InspectorView: NSView {
         ] { btn.target = self; btn.action = sel }
 
         let topButtons = NSStackView(views: [quickLookButton, revealButton])
-        topButtons.orientation = .horizontal
-        topButtons.distribution = .fillEqually
-        topButtons.spacing = 8
-        topButtons.translatesAutoresizingMaskIntoConstraints = false
-
+        topButtons.orientation = .horizontal; topButtons.distribution = .fillEqually; topButtons.spacing = 8; topButtons.translatesAutoresizingMaskIntoConstraints = false
         let bottomButtons = NSStackView(views: [terminalButton, copyPathButton])
-        bottomButtons.orientation = .horizontal
-        bottomButtons.distribution = .fillEqually
-        bottomButtons.spacing = 8
-        bottomButtons.translatesAutoresizingMaskIntoConstraints = false
+        bottomButtons.orientation = .horizontal; bottomButtons.distribution = .fillEqually; bottomButtons.spacing = 8; bottomButtons.translatesAutoresizingMaskIntoConstraints = false
 
         for btn in [quickLookButton, revealButton, terminalButton, copyPathButton] {
             btn.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -251,14 +245,16 @@ final class InspectorView: NSView {
             scrollView.topAnchor.constraint(equalTo: effect.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: actionsSeparator.topAnchor),
 
-            docView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
+            docView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
+            docView.leadingAnchor.constraint(equalTo: scrollView.contentView.leadingAnchor),
+            docView.topAnchor.constraint(equalTo: scrollView.contentView.topAnchor),
             contentStack.leadingAnchor.constraint(equalTo: docView.leadingAnchor),
             contentStack.trailingAnchor.constraint(equalTo: docView.trailingAnchor),
             contentStack.topAnchor.constraint(equalTo: docView.topAnchor),
             contentStack.bottomAnchor.constraint(equalTo: docView.bottomAnchor),
 
-            previewContainer.widthAnchor.constraint(equalToConstant: 132),
-            previewContainer.heightAnchor.constraint(equalToConstant: 132),
+            previewContainer.widthAnchor.constraint(equalToConstant: 112),
+            previewContainer.heightAnchor.constraint(equalToConstant: 112),
             previewImageView.leadingAnchor.constraint(equalTo: previewContainer.leadingAnchor, constant: 12),
             previewImageView.trailingAnchor.constraint(equalTo: previewContainer.trailingAnchor, constant: -12),
             previewImageView.topAnchor.constraint(equalTo: previewContainer.topAnchor, constant: 12),

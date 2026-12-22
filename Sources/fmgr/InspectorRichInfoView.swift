@@ -33,21 +33,28 @@ final class InspectorRichInfoView: NSView {
         snippetContainer.translatesAutoresizingMaskIntoConstraints = false
         snippetScroll.hasVerticalScroller = true
         snippetScroll.autohidesScrollers = true
+        snippetScroll.scrollerStyle = .overlay
         snippetScroll.borderType = .noBorder
         snippetScroll.drawsBackground = false
         snippetScroll.translatesAutoresizingMaskIntoConstraints = false
 
         snippetTextView.isEditable = false
         snippetTextView.isSelectable = true
+        snippetTextView.isVerticallyResizable = true
+        snippetTextView.isHorizontallyResizable = false
+        snippetTextView.autoresizingMask = [.width]
+        snippetTextView.minSize = NSSize(width: 0, height: 0)
+        snippetTextView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         snippetTextView.drawsBackground = false
         snippetTextView.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         snippetTextView.textColor = .secondaryLabelColor
         snippetTextView.textContainerInset = NSSize(width: 6, height: 6)
-        snippetTextView.isHorizontallyResizable = false
         snippetTextView.textContainer?.widthTracksTextView = true
         snippetScroll.documentView = snippetTextView
         snippetContainer.addSubview(snippetScroll)
+        snippetContainer.setContentCompressionResistancePriority(.required, for: .vertical)
         snippetHeightConstraint = snippetContainer.heightAnchor.constraint(equalToConstant: 0)
+        snippetHeightConstraint.priority = .required
 
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -107,6 +114,10 @@ final class InspectorRichInfoView: NSView {
             snippetTextView.string = snippet
             snippetContainer.isHidden = false
             snippetHeightConstraint.constant = 116
+            snippetTextView.sizeToFit()
+            snippetTextView.scrollRangeToVisible(NSRange(location: 0, length: 0))
+            snippetContainer.needsLayout = true
+            snippetScroll.needsLayout = true
         } else {
             snippetTextView.string = ""
             snippetContainer.isHidden = true

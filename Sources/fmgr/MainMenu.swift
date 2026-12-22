@@ -100,6 +100,7 @@ enum MainMenu {
         menu.addItem(item("Toggle Inspector", action: #selector(MainWindowController.toggleInspectorAction(_:)), key: "i", mods: [.command, .option], target: target))
         menu.addItem(item("Toggle Stash Shelf", action: #selector(MainWindowController.toggleStashAction(_:)), key: "b", mods: [.command, .shift], target: target))
         menu.addItem(item("Toggle Hidden Files", action: #selector(MainWindowController.toggleHiddenAction(_:)), key: ".", mods: [.command, .shift], target: target))
+        menu.addItem(item("Fold Sidecars & Lock Files", action: #selector(MainWindowController.toggleFoldSidecarsAction(_:)), key: "m", mods: [.control, .command], target: target))
         menu.addItem(.separator())
         menu.addItem(item("Pin / Unpin Tab", action: #selector(MainWindowController.togglePinTabAction(_:)), key: "p", mods: [.control, .command], target: target))
         menu.addItem(item("Bookmark / Unbookmark Folder", action: #selector(MainWindowController.togglePinFolderAction(_:)), key: "d", mods: [.command], target: target))

@@ -34,6 +34,10 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.title = "Redo"
             return false
         }
+        if menuItem.action == #selector(MainWindowController.toggleFoldSidecarsAction(_:)) {
+            menuItem.state = session.isFoldingSidecars ? .on : .off
+            return true
+        }
         return true
     }
 

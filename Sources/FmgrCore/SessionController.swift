@@ -268,6 +268,15 @@ public final class SessionController {
         didMutate()
     }
 
+    public var isFoldingSidecars: Bool {
+        snapshot.foldSidecars ?? false
+    }
+
+    public func toggleFoldSidecars() {
+        snapshot.foldSidecars = !isFoldingSidecars
+        didMutate()
+    }
+
     public func setWindowFrame(_ frame: WindowFrameRecord) {
         snapshot.windowFrame = frame
         scheduleSave()

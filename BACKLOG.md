@@ -35,8 +35,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Async `FileRichMetadata` (skips dataless/cloud-only files): 8-char SHA-256 prefix (`<= 64 MB`), PDF page count (`PDFKit`), text line count/heading/12-line snippet, Office lock detection (`~$*`), and 1-line Git status summary (1.5s timeout, `GIT_OPTIONAL_LOCKS=0`).
 - [ ] **Version Stack Folding**
   - Group sibling `_v01`, `_v02`, `_v03` files under the latest version (`v03 (+2 ▾)`) to avoid opening stale drafts.
-- [ ] **Office Lock Badges & Sidecar Folding (`⌃⌘M`)**
-  - Highlight open Office documents when a matching `~$` lock file exists and optionally fold/dim auto-generated sidecar files (`.transcript.json`, etc.).
+- [x] **Office Lock Badges & Sidecar Folding (`⌃⌘M`)**
+  - Computes Office `~$*` lock status in `O(n)` before folding so locked `.docx`/`.xlsx`/`.pptx` files keep an orange `lock.fill` badge even when `~$*` is hidden; dims visible `~$*` lock files and toggles folding of `~$*` + `.transcript.json`/`.reviews.json`/`.release-reuse.json`/`.meta.json` sidecars with status-bar folded counts (`(N folded)`).
 - [ ] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
   - Search filename, extension, and modification date strictly below the current folder with Quick Look and jump-to-parent support.
 - [ ] **Thumbnail Grid View (`⌥⌘4`) & Image Resize Copy**

@@ -10,6 +10,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     let directoryPath: String
     private var entries: [FileEntry]
     var recentChangeKeys: Set<String> = []
+    var officeLockedKeys: Set<String> = []
     private var widthConstraint: NSLayoutConstraint!
     private let scrollView = NSScrollView()
     private let tableView = FileTableView()
@@ -195,7 +196,8 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         let cell = (tableView.makeView(withIdentifier: Self.cellID, owner: self) as? ColumnEntryCellView)
             ?? ColumnEntryCellView(identifier: Self.cellID)
         let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
-        cell.configure(entry: entries[row], isRecentlyChanged: isRecent)
+        let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entries[row].name))
+        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked)
         return cell
     }
 

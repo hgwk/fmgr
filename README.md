@@ -188,6 +188,7 @@ guide automatically with no stale skill copy.
 | Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
 | Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
+| Fold sidecars & Office lock files | `⌃⌘M` |
 | Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |

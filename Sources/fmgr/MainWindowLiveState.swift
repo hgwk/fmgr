@@ -49,6 +49,10 @@ extension MainWindowController {
         }
     }
 
+    @objc func toggleFoldSidecarsAction(_ sender: Any?) {
+        session.toggleFoldSidecars()
+    }
+
     @objc func setupAgentSkillAction(_ sender: Any?) {
         let alert = NSAlert()
         alert.alertStyle = .informational

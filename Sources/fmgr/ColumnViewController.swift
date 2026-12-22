@@ -13,6 +13,7 @@ final class ColumnViewController: NSViewController {
     private(set) var activeColumnAllEntries: [FileEntry] = []
     private var recentChangeKeys: Set<String> = []
     private var activeFilterQuery = ""
+    var foldSidecars = false
     private var loadGeneration = 0
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
@@ -111,7 +112,8 @@ final class ColumnViewController: NSViewController {
         activeFilterQuery = query
         guard let activeColumn = columns.last else { return (0, 0) }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = FolderEntryFilter.filter(activeColumnAllEntries, query: query)
+        let base = SidecarAndLockFilter.filter(activeColumnAllEntries, foldSidecars: foldSidecars)
+        let filtered = FolderEntryFilter.filter(base, query: query)
         let currentSelected = preferredSelection ?? selectedEntries().first?.path
         let targetSelection: String?
         if let currentSelected, filtered.contains(where: { $0.path == currentSelected }) {
@@ -194,10 +196,11 @@ final class ColumnViewController: NSViewController {
         var activeCounts: (Int, Int, String?)?
         for (idx, item) in loadedColumns.enumerated() {
             let isCurrent = idx == loadedColumns.count - 1
-            if isCurrent { activeColumnAllEntries = item.entries }
-            let displayed = isCurrent ? FolderEntryFilter.filter(item.entries, query: activeFilterQuery) : item.entries
-            if isCurrent { activeCounts = (displayed.count, item.entries.count, item.error); activeColumnCount = displayed.count }
+            let base = SidecarAndLockFilter.filter(item.entries, foldSidecars: foldSidecars)
+            let displayed = isCurrent ? FolderEntryFilter.filter(base, query: activeFilterQuery) : base
+            if isCurrent { activeColumnAllEntries = item.entries; activeCounts = (displayed.count, base.count, item.error); activeColumnCount = displayed.count }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
+            col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
             if isCurrent { col.recentChangeKeys = recentChangeKeys }
             col.onActivate = { [weak self] in self?.onActivatePane?() }
             col.onSelectEntries = { [weak self] items in self?.handleSelection(entries: items, inColumnAt: idx, isCurrentColumn: isCurrent) }

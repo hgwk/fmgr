@@ -53,9 +53,12 @@ final class NameCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
     private let recentDotView = NSView()
+    private let lockBadgeView = NSImageView()
     private let cloudBadgeView = NSImageView()
     private var dotWidthConstraint: NSLayoutConstraint!
     private var dotGapConstraint: NSLayoutConstraint!
+    private var lockWidthConstraint: NSLayoutConstraint!
+    private var lockGapConstraint: NSLayoutConstraint!
     private var cloudBadgeWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
@@ -72,6 +75,14 @@ final class NameCellView: NSTableCellView {
         recentDotView.toolTip = "Changed recently"
         recentDotView.isHidden = true
         recentDotView.translatesAutoresizingMaskIntoConstraints = false
+        lockBadgeView.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Open in Office")
+        lockBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .semibold)
+        lockBadgeView.contentTintColor = .systemOrange
+        lockBadgeView.toolTip = "Open in Office (lock file present)"
+        lockBadgeView.setContentHuggingPriority(.required, for: .horizontal)
+        lockBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lockBadgeView.isHidden = true
+        lockBadgeView.translatesAutoresizingMaskIntoConstraints = false
         cloudBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
         cloudBadgeView.imageScaling = .scaleProportionallyDown
         cloudBadgeView.setContentHuggingPriority(.required, for: .horizontal)
@@ -80,29 +91,26 @@ final class NameCellView: NSTableCellView {
         cloudBadgeView.translatesAutoresizingMaskIntoConstraints = false
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
+        lockWidthConstraint = lockBadgeView.widthAnchor.constraint(equalToConstant: 0)
+        lockGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
         cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
-        addSubview(iconView)
-        addSubview(nameField)
-        addSubview(recentDotView)
-        addSubview(cloudBadgeView)
-        imageView = iconView
-        textField = nameField
+        for sub in [iconView, nameField, recentDotView, lockBadgeView, cloudBadgeView] { addSubview(sub) }
+        imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
             iconView.widthAnchor.constraint(equalToConstant: 16),
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
-            dotGapConstraint,
-            nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            recentDotView.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
-            recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            dotWidthConstraint,
-            recentDotView.heightAnchor.constraint(equalToConstant: 5),
+            dotGapConstraint, nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            lockGapConstraint, recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            dotWidthConstraint, recentDotView.heightAnchor.constraint(equalToConstant: 5),
+            lockBadgeView.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
+            lockBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            lockWidthConstraint, lockBadgeView.heightAnchor.constraint(equalToConstant: 12),
             cloudBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             cloudBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            cloudBadgeWidthConstraint,
-            cloudBadgeView.heightAnchor.constraint(equalToConstant: 14),
+            cloudBadgeWidthConstraint, cloudBadgeView.heightAnchor.constraint(equalToConstant: 14),
         ])
     }
 
@@ -116,15 +124,19 @@ final class NameCellView: NSTableCellView {
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
     }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false) {
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false) {
+        let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
-        iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
+        iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
         nameField.stringValue = entry.name
-        nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
+        nameField.textColor = isLockFile ? .tertiaryLabelColor : (entry.isHidden ? .secondaryLabelColor : .labelColor)
         recentDotView.isHidden = !isRecentlyChanged
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
         dotWidthConstraint.constant = isRecentlyChanged ? 5 : 0
         dotGapConstraint.constant = isRecentlyChanged ? -4 : 0
+        lockBadgeView.isHidden = !isOfficeLocked
+        lockWidthConstraint.constant = isOfficeLocked ? 12 : 0
+        lockGapConstraint.constant = isOfficeLocked ? -4 : 0
         switch entry.cloudStatus {
         case .cloudOnly:
             cloudBadgeView.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")
