@@ -11,6 +11,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     private var entries: [FileEntry]
     var recentChangeKeys: Set<String> = []
     var officeLockedKeys: Set<String> = []
+    var diffBadges: [String: DiffBadge] = [:]
     private var widthConstraint: NSLayoutConstraint!
     private let scrollView = NSScrollView()
     private let tableView = FileTableView()
@@ -78,6 +79,13 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     func setRecentChangeKeys(_ keys: Set<String>) {
         guard recentChangeKeys != keys else { return }
         recentChangeKeys = keys
+        guard !entries.isEmpty else { return }
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
+    func setDiffBadges(_ badges: [String: DiffBadge]) {
+        guard diffBadges != badges else { return }
+        diffBadges = badges
         guard !entries.isEmpty else { return }
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
@@ -197,7 +205,8 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
             ?? ColumnEntryCellView(identifier: Self.cellID)
         let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
         let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entries[row].name))
-        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked)
+        let badge = diffBadges[DirectoryDiff.canonicalKey(entries[row].name)]
+        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge)
         return cell
     }
 

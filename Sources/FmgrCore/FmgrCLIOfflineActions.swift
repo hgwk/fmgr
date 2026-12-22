@@ -23,6 +23,21 @@ enum FmgrCLIOfflineActions {
         return selectPath ?? path
     }
 
+    static func openSplit(leftPath: String, rightPath: String, store: SessionStore) throws {
+        var snap = FmgrCLIRunner.loadSnapshot(store)
+        let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
+        snap.workspaces[wsIdx].splitEnabled = true
+        var leftPane = snap.workspaces[wsIdx].leftPane
+        if let idx = leftPane.activeTabIndex { leftPane.tabs[idx].history.visit(leftPath); leftPane.tabs[idx].selectedPath = nil }
+        var rightPane = snap.workspaces[wsIdx].rightPane
+        if let idx = rightPane.activeTabIndex { rightPane.tabs[idx].history.visit(rightPath); rightPane.tabs[idx].selectedPath = nil }
+        snap.workspaces[wsIdx].leftPane = leftPane
+        snap.workspaces[wsIdx].rightPane = rightPane
+        snap.visitHistory.recordVisit(path: leftPath)
+        snap.visitHistory.recordVisit(path: rightPath)
+        try store.save(snap)
+    }
+
     static func addBookmark(path: String, store: SessionStore) throws -> String {
         var snap = FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)

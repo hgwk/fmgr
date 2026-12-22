@@ -110,6 +110,7 @@ extension PaneViewController {
                     entries: self.columnVC.activeColumnAllEntries,
                     fromWatcher: self.lastReloadWasFromWatcher
                 )
+                self.onEntriesLoaded?()
             }
             self.findBar.updateCount(matched: matched, total: total, hasQuery: self.isFiltering)
             let selected = self.columnVC.selectedEntries()

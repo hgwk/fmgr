@@ -116,6 +116,14 @@ final class RemoteCommandListener {
             session.togglePinTab(); session.saveNow()
         case .resetTab:
             session.resetPinnedTab(); session.saveNow()
+        case .diff:
+            guard let left = command.path, let right = command.secondaryPath else { return }
+            session.setSplitEnabled(true)
+            session.navigate(to: left, in: .left)
+            session.navigate(to: right, in: .right)
+            session.saveNow()
+            windowController?.enableCompareMode()
+            activateWindow()
         }
     }
 

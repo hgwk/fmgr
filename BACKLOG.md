@@ -27,8 +27,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [x] **File Operation Undo (`⌘Z` / `⇧⌘Z`)**
   - Pure-Foundation collision-safe `FileUndoStack` (depth 50) for rename, move (clipboard, drag-and-drop, other pane, Stash), and trash operations with exact-move validation and dynamic `Undo`/`Redo` menu titles.
-- [ ] **Dual-Pane Diff & `fmgr diff A B`**
-  - Compare panes by filename/timestamp/SHA-256 (`=`, `↑`, `↓`, `+`) with an optional "differences only" filter and archive-before-overwrite sync.
+- [x] **Dual-Pane Diff & `fmgr diff A B`** *(archive-before-overwrite sync remains optional future follow-up)*
+  - Pure-Foundation `DirectoryDiff` comparing panes by canonical NFC filename, size, mtime, and chunked SHA-256 (`=`, `↑`, `↓`, `≠`, `+`), skipping cloud-only/dataless files; Compare mode (`⌃⌘D`), Differences Only (`⌃⌥⌘D`), and `fmgr diff <dirA> <dirB> [--json]`.
 - [x] **Multi-Selection Batch Rename (`F2`)**
   - Two-phase safe rename sheet with live Before → After preview supporting literal/regex find & replace, prefix/suffix (before extension), zero-padded sequence numbering, version bump (`_v01` → `_v02`), `YYYYMMDD_` date token, APFS case-insensitive collision detection, and single-step `FileUndoStack` integration.
 - [x] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status** *(core done; `.pptx`/`.xlsx` XML header parsing remains optional)*

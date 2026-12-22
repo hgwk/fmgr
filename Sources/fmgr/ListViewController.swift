@@ -15,6 +15,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     var currentDirectoryPath: String = NSHomeDirectory()
     private var recentChangeKeys: Set<String> = []
     private var officeLockedKeys: Set<String> = []
+    private var diffBadges: [String: DiffBadge] = [:]
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
@@ -140,6 +141,13 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
 
+    func setDiffBadges(_ badges: [String: DiffBadge]) {
+        guard diffBadges != badges else { return }
+        diffBadges = badges
+        guard !entries.isEmpty else { return }
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
     func selectAndReveal(path: String) -> Bool {
         let targetKey = RecentChangeTracker.canonicalKey(path)
         guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else {
@@ -183,7 +191,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
                 ?? NameCellView(identifier: colID)
             let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
             let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name))
-            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked)
+            let badge = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
+            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge)
             return cell
         }
         let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NSTableCellView)

@@ -14,6 +14,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
 
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
+    var onPaneEntriesLoaded: (() -> Void)?
 
     init(session: SessionController) {
         self.session = session
@@ -82,6 +83,9 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
             pane.onSelectionUpdated = { [weak self] urls in
                 guard let self, self.session.activePaneSide == pane.side else { return }
                 self.onSelectionUpdated?(urls)
+            }
+            pane.onEntriesLoaded = { [weak self] in
+                self?.onPaneEntriesLoaded?()
             }
         }
     }

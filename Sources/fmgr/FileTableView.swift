@@ -55,11 +55,13 @@ final class NameCellView: NSTableCellView {
     private let recentDotView = NSView()
     private let lockBadgeView = NSImageView()
     private let cloudBadgeView = NSImageView()
+    private let diffLabel = NSTextField(labelWithString: "")
     private var dotWidthConstraint: NSLayoutConstraint!
     private var dotGapConstraint: NSLayoutConstraint!
     private var lockWidthConstraint: NSLayoutConstraint!
     private var lockGapConstraint: NSLayoutConstraint!
     private var cloudBadgeWidthConstraint: NSLayoutConstraint!
+    private var diffWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
@@ -89,12 +91,17 @@ final class NameCellView: NSTableCellView {
         cloudBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
         cloudBadgeView.isHidden = true
         cloudBadgeView.translatesAutoresizingMaskIntoConstraints = false
+        diffLabel.font = .monospacedSystemFont(ofSize: 11, weight: .semibold)
+        diffLabel.alignment = .center
+        diffLabel.isHidden = true
+        diffLabel.translatesAutoresizingMaskIntoConstraints = false
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         lockWidthConstraint = lockBadgeView.widthAnchor.constraint(equalToConstant: 0)
         lockGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
         cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, recentDotView, lockBadgeView, cloudBadgeView] { addSubview(sub) }
+        diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
+        for sub in [iconView, nameField, recentDotView, lockBadgeView, cloudBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -108,9 +115,12 @@ final class NameCellView: NSTableCellView {
             lockBadgeView.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
             lockBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             lockWidthConstraint, lockBadgeView.heightAnchor.constraint(equalToConstant: 12),
-            cloudBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            cloudBadgeView.trailingAnchor.constraint(equalTo: diffLabel.leadingAnchor, constant: -4),
             cloudBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             cloudBadgeWidthConstraint, cloudBadgeView.heightAnchor.constraint(equalToConstant: 14),
+            diffLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            diffLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            diffWidthConstraint,
         ])
     }
 
@@ -124,7 +134,7 @@ final class NameCellView: NSTableCellView {
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
     }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false) {
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil) {
         let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
@@ -155,6 +165,27 @@ final class NameCellView: NSTableCellView {
             cloudBadgeView.toolTip = nil
             cloudBadgeView.isHidden = true
             cloudBadgeWidthConstraint.constant = 0
+        }
+        if let diffBadge {
+            diffLabel.stringValue = diffBadge.symbol
+            diffLabel.toolTip = diffBadge.tooltip
+            diffLabel.textColor = Self.color(for: diffBadge)
+            diffLabel.isHidden = false
+            diffWidthConstraint.constant = 13
+        } else {
+            diffLabel.stringValue = ""
+            diffLabel.toolTip = nil
+            diffLabel.isHidden = true
+            diffWidthConstraint.constant = 0
+        }
+    }
+
+    static func color(for badge: DiffBadge) -> NSColor {
+        switch badge {
+        case .identical: return .tertiaryLabelColor
+        case .newerHere: return FmgrTheme.cobalt
+        case .olderHere: return FmgrTheme.secondaryInk
+        case .different, .onlyHere: return .systemOrange
         }
     }
 }

@@ -5,7 +5,7 @@ import FmgrCore
 final class ColumnViewController: NSViewController {
     private let scrollView = NSScrollView()
     private let columnsStack = NSStackView()
-    private var columns: [DirectoryColumnView] = []
+    var columns: [DirectoryColumnView] = []
     private var previewView: ColumnPreviewView?
     private var previewDivider: NSView?
     private var currentPath: String = NSHomeDirectory()

@@ -38,6 +38,14 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = session.isFoldingSidecars ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.toggleCompareModeAction(_:)) {
+            menuItem.state = CompareRuntime.isEnabled ? .on : .off
+            return true
+        }
+        if menuItem.action == #selector(MainWindowController.toggleDifferencesOnlyAction(_:)) {
+            menuItem.state = (CompareRuntime.isEnabled && CompareRuntime.differencesOnly) ? .on : .off
+            return true
+        }
         return true
     }
 

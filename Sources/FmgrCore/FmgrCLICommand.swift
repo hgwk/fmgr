@@ -22,6 +22,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case bookmarksList(json: Bool)
     case bookmarkAdd(path: String)
     case bookmarkRemove(path: String)
+    case diff(leftPath: String, rightPath: String, json: Bool)
     case skill(FmgrSkillSubcommand)
 
     public static let versionString = FmgrCLIUsage.versionString
@@ -61,6 +62,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
             return .workspaceSwitch(query: query)
         case "workspaces", "ws": return try parseWorkspaces(rest)
         case "bookmarks", "bm": return try parseBookmarks(rest, cwd: currentDirectory)
+        case "diff": return try parseDiff(rest, cwd: currentDirectory)
         case "skill": return try parseSkill(rest)
         default:
             if first == "-n" || first == "--new-tab" || first == "-s" || first == "--split" || first == "--from" || first == "--note" {
@@ -262,6 +264,19 @@ public enum FmgrCLICommand: Equatable, Sendable {
         default:
             throw FmgrCLIError.invalidArguments("Unknown bookmarks subcommand: \(sub)")
         }
+    }
+
+    private static func parseDiff(_ args: [String], cwd: String) throws -> FmgrCLICommand {
+        var json = false, paths: [String] = []
+        for arg in args {
+            if arg == "--json" { json = true }
+            else if arg.hasPrefix("-") { throw FmgrCLIError.invalidArguments("Unknown option: \(arg)") }
+            else { paths.append(arg) }
+        }
+        guard paths.count == 2 else {
+            throw FmgrCLIError.invalidArguments("Usage: fmgr diff <dirA> <dirB> [--json]")
+        }
+        return .diff(leftPath: resolvePath(paths[0], relativeTo: cwd), rightPath: resolvePath(paths[1], relativeTo: cwd), json: json)
     }
 
     private static func parseSkill(_ args: [String]) throws -> FmgrCLICommand {

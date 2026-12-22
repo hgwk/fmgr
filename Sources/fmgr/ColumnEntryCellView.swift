@@ -8,28 +8,27 @@ final class ColumnEntryCellView: NSTableCellView {
     private let recentDotView = NSView()
     private let lockBadgeView = NSImageView()
     private let trailingBadgeView = NSImageView()
+    private let diffLabel = NSTextField(labelWithString: "")
     private var dotWidthConstraint: NSLayoutConstraint!
     private var dotGapConstraint: NSLayoutConstraint!
     private var lockWidthConstraint: NSLayoutConstraint!
     private var lockGapConstraint: NSLayoutConstraint!
     private var trailingWidthConstraint: NSLayoutConstraint!
+    private var diffWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
         self.identifier = identifier
-
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.setContentHuggingPriority(.required, for: .horizontal)
         iconView.setContentCompressionResistancePriority(.required, for: .horizontal)
         iconView.translatesAutoresizingMaskIntoConstraints = false
-
         nameField.font = .systemFont(ofSize: 12.5)
         nameField.lineBreakMode = .byTruncatingMiddle
         nameField.maximumNumberOfLines = 1
         nameField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
-
         recentDotView.wantsLayer = true
         recentDotView.layer?.cornerRadius = 2.5
         recentDotView.toolTip = "Changed recently"
@@ -37,7 +36,6 @@ final class ColumnEntryCellView: NSTableCellView {
         recentDotView.translatesAutoresizingMaskIntoConstraints = false
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
-
         lockBadgeView.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Open in Office")
         lockBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .semibold)
         lockBadgeView.contentTintColor = .systemOrange
@@ -48,16 +46,18 @@ final class ColumnEntryCellView: NSTableCellView {
         lockBadgeView.translatesAutoresizingMaskIntoConstraints = false
         lockWidthConstraint = lockBadgeView.widthAnchor.constraint(equalToConstant: 0)
         lockGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
-
         trailingBadgeView.imageScaling = .scaleProportionallyDown
         trailingBadgeView.setContentHuggingPriority(.required, for: .horizontal)
         trailingBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
         trailingBadgeView.translatesAutoresizingMaskIntoConstraints = false
         trailingWidthConstraint = trailingBadgeView.widthAnchor.constraint(equalToConstant: 10)
-
-        for sub in [iconView, nameField, recentDotView, lockBadgeView, trailingBadgeView] { addSubview(sub) }
+        diffLabel.font = .monospacedSystemFont(ofSize: 11, weight: .semibold)
+        diffLabel.alignment = .center
+        diffLabel.isHidden = true
+        diffLabel.translatesAutoresizingMaskIntoConstraints = false
+        diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
+        for sub in [iconView, nameField, recentDotView, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
-
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -71,9 +71,12 @@ final class ColumnEntryCellView: NSTableCellView {
             lockBadgeView.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -4),
             lockBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             lockWidthConstraint, lockBadgeView.heightAnchor.constraint(equalToConstant: 12),
-            trailingBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            trailingBadgeView.trailingAnchor.constraint(equalTo: diffLabel.leadingAnchor, constant: -4),
             trailingBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             trailingWidthConstraint, trailingBadgeView.heightAnchor.constraint(equalToConstant: 14),
+            diffLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            diffLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            diffWidthConstraint,
         ])
     }
 
@@ -87,7 +90,7 @@ final class ColumnEntryCellView: NSTableCellView {
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
     }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false) {
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil) {
         let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
@@ -126,6 +129,18 @@ final class ColumnEntryCellView: NSTableCellView {
             trailingBadgeView.toolTip = nil
             trailingBadgeView.isHidden = true
             trailingWidthConstraint.constant = 0
+        }
+        if let diffBadge {
+            diffLabel.stringValue = diffBadge.symbol
+            diffLabel.toolTip = diffBadge.tooltip
+            diffLabel.textColor = NameCellView.color(for: diffBadge)
+            diffLabel.isHidden = false
+            diffWidthConstraint.constant = 13
+        } else {
+            diffLabel.stringValue = ""
+            diffLabel.toolTip = nil
+            diffLabel.isHidden = true
+            diffWidthConstraint.constant = 0
         }
     }
 }

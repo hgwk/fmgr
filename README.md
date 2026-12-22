@@ -152,6 +152,7 @@ fmgr reopen                            # Reopen last closed tab
 fmgr recent -n 10 --json               # List recent visited folders
 
 fmgr current --json                    # Live GUI workspace, pane paths, and selection (never launches GUI)
+fmgr diff dirA dirB --json             # Compare two directories (JSON summary, or omit --json for GUI diff)
 fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
 ```
 
@@ -192,6 +193,7 @@ guide automatically with no stale skill copy.
 | Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
+| Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
 | List view / Column view | `⌥⌘2` / `⌥⌘3` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
 | Select All / Deselect All | `⌘A` / `⌥⌘A` |

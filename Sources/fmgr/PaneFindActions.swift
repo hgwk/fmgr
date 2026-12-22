@@ -57,7 +57,10 @@ extension PaneViewController {
         if tab.viewMode == .list {
             let lockedKeys = SidecarAndLockFilter.officeLockedKeys(in: entries)
             let fold = session.isFoldingSidecars
-            let base = SidecarAndLockFilter.filter(entries, foldSidecars: fold)
+            let sidecarFiltered = SidecarAndLockFilter.filter(entries, foldSidecars: fold)
+            let base = hideIdenticalInCompare
+                ? sidecarFiltered.filter { diffBadges[DirectoryDiff.canonicalKey($0.name)] != .identical }
+                : sidecarFiltered
             foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: entries) : 0
             let filtered = FolderEntryFilter.filter(base, query: findQuery)
             displayedEntries = filtered

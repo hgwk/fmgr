@@ -29,6 +29,7 @@ enum FmgrCLIUsage {
       fmgr recent [-n N] [--json]             List recent visited folders
       fmgr current [--json]                   Show active GUI workspace, panes, and selection
       fmgr selection|sel [--null|-0|--json]   Print currently selected paths in GUI
+      fmgr diff <dirA> <dirB> [--json]        Compare two directories (GUI diff or JSON)
       fmgr skill <setup|status|remove|show>   Set up AI agents to use fmgr
       fmgr --help | --version                 Show help or version
     """

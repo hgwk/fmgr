@@ -39,10 +39,12 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case pinTab
         case resetTab
         case activityPing
+        case diff
     }
 
     public let action: Action
     public let path: String?
+    public let secondaryPath: String?
     public let selectPath: String?
     public let newTab: Bool
     public let split: Bool
@@ -57,6 +59,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     public init(
         action: Action,
         path: String? = nil,
+        secondaryPath: String? = nil,
         selectPath: String? = nil,
         newTab: Bool = false,
         split: Bool = false,
@@ -70,6 +73,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     ) {
         self.action = action
         self.path = path
+        self.secondaryPath = secondaryPath
         self.selectPath = selectPath
         self.newTab = newTab
         self.split = split
@@ -100,6 +104,9 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case .pinTab: base = "tab pin"
         case .resetTab: base = "tab reset"
         case .activityPing: base = "query"
+        case .diff:
+            let right = secondaryPath.map(DirectoryHistory.displayTitle(for:)) ?? ""
+            base = "diff \(leaf ?? "") ↔ \(right)".trimmingCharacters(in: .whitespaces)
         }
         if let from = from?.trimmingCharacters(in: .whitespacesAndNewlines), !from.isEmpty {
             base += " · \(from)"

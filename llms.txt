@@ -43,6 +43,7 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr reopen` — reopen last closed tab (stack cap 50)
 - `fmgr recent [-n N] [--json]` — list recent visited folders by frecency
 - `fmgr current [--json]` — read-only live GUI workspace, pane paths, and selection (never launches GUI; exits 1 if not running)
+- `fmgr diff <dirA> <dirB> [--json]` — compare two directories by canonical name/size/mtime/SHA-256 (`--json` outputs `DiffSummary` without launching GUI)
 - `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
 - `fmgr --help | --version` — help or version (`0.1.0`)

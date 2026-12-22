@@ -34,6 +34,8 @@ final class PaneViewController: NSViewController {
     var changeExpiryWork: DispatchWorkItem?
     var lastReloadWasFromWatcher = false
     var foldedSidecarCount = 0
+    var diffBadges: [String: DiffBadge] = [:]
+    var hideIdenticalInCompare = false
     private var lastLoadedFoldSidecars: Bool?
     private var lastLoadedPath: String?
     private var lastLoadedShowHidden: Bool?
@@ -48,6 +50,7 @@ final class PaneViewController: NSViewController {
     var onCopyToOtherPane: (([URL]) -> Void)?
     var onMoveToOtherPane: (([URL]) -> Void)?
     var onAddToStash: (([URL]) -> Void)?
+    var onEntriesLoaded: (() -> Void)?
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
     var onActivityLEDClick: ((AgentActivityLED) -> Void)?
@@ -176,6 +179,7 @@ final class PaneViewController: NSViewController {
                     self.loadError = nil
                     self.applyCurrentFilter(preferredSelection: selectedPath)
                     self.applyRecentChanges(directory: dirPath, entries: sorted, fromWatcher: fromWatcher)
+                    self.onEntriesLoaded?()
                     let selected = self.listVC.selectedEntries()
                     if !selected.isEmpty { self.onSelectionUpdated?(selected.map(\.url)) }
                 }
