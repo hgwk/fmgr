@@ -37,6 +37,7 @@ enum ContextMenuBuilder {
         let moveFilesHere: @MainActor () -> Void
         let copyToOtherPane: @MainActor () -> Void
         let moveToOtherPane: @MainActor () -> Void
+        let addToStash: @MainActor () -> Void
         let rename: @MainActor () -> Void
         let trash: @MainActor () -> Void
         let togglePinFolder: @MainActor (String) -> Void
@@ -69,6 +70,7 @@ enum ContextMenuBuilder {
                 title: pinned ? "Unpin Folder from Workspace" : "Pin Folder to Workspace",
                 handler: { actions.togglePinFolder(actions.currentDirectoryPath) }
             ))
+            menu.addItem(MenuActionItem(title: "Add to Stash", handler: actions.addToStash))
             menu.addItem(MenuActionItem(title: "Copy Path", handler: actions.copyPath))
             menu.addItem(MenuActionItem(title: "Copy Agent Paths (NFC)", handler: actions.copyAgentPaths))
             menu.addItem(MenuActionItem(title: "Open in Terminal", handler: actions.openInTerminal))
@@ -98,6 +100,7 @@ enum ContextMenuBuilder {
         }
         menu.addItem(MenuActionItem(title: "Copy to Other Pane", handler: actions.copyToOtherPane))
         menu.addItem(MenuActionItem(title: "Move to Other Pane", handler: actions.moveToOtherPane))
+        menu.addItem(MenuActionItem(title: "Add to Stash", handler: actions.addToStash))
         menu.addItem(.separator())
         if single != nil {
             menu.addItem(MenuActionItem(title: "Rename…", handler: actions.rename))

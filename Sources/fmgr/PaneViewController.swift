@@ -42,6 +42,7 @@ final class PaneViewController: NSViewController {
     var onOpenInOtherPane: ((URL) -> Void)?
     var onCopyToOtherPane: (([URL]) -> Void)?
     var onMoveToOtherPane: (([URL]) -> Void)?
+    var onAddToStash: (([URL]) -> Void)?
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
     var onActivityLEDClick: ((AgentActivityLED) -> Void)?

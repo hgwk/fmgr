@@ -6,8 +6,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [x] **Sidebar Bookmark Auto-Nesting Tree (`Auto-Nest Subfolders`)**
   - Preserves flat `pinnedFolders` storage while visually nesting subdirectories under their nearest bookmarked ancestor within each section (NFC-normalized `/` boundary matching, expand/collapse disclosure buttons, toggleable per workspace).
-- [ ] **Drop Stack / Temporary Stash (`STASH`)**
-  - Collapsible shelf (Yoink-style) for holding file references across folders before batch dragging, copying/moving, zipping, or handing off to an agent.
+- [x] **Drop Stack / Temporary Stash (`STASH`, `⇧⌘B` toggle, `⌘E` add selection)**
+  - Collapsible floating shelf holding unique file/folder references (NFC-normalized dedup) for drag-out (`Drag All` or individual chips), `Copy Here`, `Move Here`, `Zip Here…` (symlink staging, duplicate basename safe), and `Copy Paths` (NFC).
 - [x] **Bidirectional Agent Context (`fmgr current --json`, `fmgr selection` / `sel --json`)**
   - Keeps single-writer `DistributedNotificationCenter` IPC while atomically publishing `live-state.json` (`pid`, active workspace/badge, left/right pane paths, active pane, selected paths, `updatedAt`) for read-only CLI inspection and `xargs -0` pipelines.
 - [ ] **Send Selection to Terminal Agent Pane**

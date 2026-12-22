@@ -21,6 +21,11 @@ extension PaneViewController {
             moveFilesHere: { [weak self] in self?.pasteFilesFromClipboard(move: true) },
             copyToOtherPane: { [weak self] in self?.onCopyToOtherPane?(targets.map(\.url)) },
             moveToOtherPane: { [weak self] in self?.onMoveToOtherPane?(targets.map(\.url)) },
+            addToStash: { [weak self] in
+                guard let self else { return }
+                let urls = targets.isEmpty ? [URL(fileURLWithPath: currentPath)] : targets.map(\.url)
+                self.onAddToStash?(urls)
+            },
             rename: { [weak self] in self?.renameSelected() },
             trash: { [weak self] in self?.trashSelected() },
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },

@@ -84,9 +84,12 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   image dimensions (`ImageIO`), POSIX permissions, symlink targets, directory
   counts matched to hidden-file state, multi-selection summaries, and equal-width
   `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
-- **Dual-pane split (`⌘\`):** Adjustable split view with automatic window width
-  expansion and restoration clamped to screen bounds, active-pane LED highlight,
-  and context actions to open, copy, or move items to the other pane.
+- **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
+  view with automatic window width expansion and restoration clamped to screen
+  bounds, active-pane LED highlight, and context actions to open, copy, or move
+  items to the other pane. The collapsible **`STASH`** shelf holds references
+  across folders (NFC-deduplicated) for single/batch drag-out, `Copy Here`,
+  `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`.
 - **List (`⌥⌘2`) & Column (`⌥⌘3`) views:** Omnibox-styled rounded List View
   header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), bidirectional drag-and-drop with Finder and external
@@ -179,6 +182,7 @@ guide automatically with no stale skill copy.
 | Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
 | Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
+| Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
 | List view / Column view | `⌥⌘2` / `⌥⌘3` |

@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = SessionStore()
         session = SessionController(store: store)
         windowController = MainWindowController(session: session)
+        windowController.wireStash()
         remoteListener = RemoteCommandListener(session: session, windowController: windowController)
         NSApp.mainMenu = MainMenu.build(target: windowController)
         MainMenu.updateWorkspaces(session: session, target: windowController)

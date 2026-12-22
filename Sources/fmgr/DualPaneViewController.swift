@@ -7,6 +7,8 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     private let splitView = SplitGutterView()
     let leftPaneVC: PaneViewController
     let rightPaneVC: PaneViewController
+    let stashTray = StashTrayView()
+    private var stashHeightConstraint: NSLayoutConstraint!
     private var isApplyingSplitState = false
     private var lastSplitEnabled: Bool?
 
@@ -36,7 +38,24 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         if session.activeWorkspace.splitEnabled {
             splitView.addArrangedSubview(rightPaneVC.view)
         }
-        view = splitView
+        splitView.translatesAutoresizingMaskIntoConstraints = false
+        stashTray.isHidden = true
+        stashHeightConstraint = stashTray.heightAnchor.constraint(equalToConstant: 0)
+
+        let host = NSView()
+        host.addSubview(splitView)
+        host.addSubview(stashTray)
+        NSLayoutConstraint.activate([
+            splitView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            splitView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            splitView.topAnchor.constraint(equalTo: host.topAnchor),
+            splitView.bottomAnchor.constraint(equalTo: stashTray.topAnchor),
+            stashTray.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            stashTray.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            stashTray.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            stashHeightConstraint,
+        ])
+        view = host
 
         for pane in [leftPaneVC, rightPaneVC] {
             pane.onActivatePane = { [weak self] side in
@@ -89,6 +108,13 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     func setShowInlineColumnPreview(_ show: Bool) {
         leftPaneVC.setShowInlineColumnPreview(show)
         rightPaneVC.setShowInlineColumnPreview(show)
+    }
+
+    var isStashVisible: Bool { !stashTray.isHidden }
+
+    func setStashVisible(_ visible: Bool) {
+        stashTray.isHidden = !visible
+        stashHeightConstraint.constant = visible ? StashTrayView.expandedHeight : 0
     }
 
     func syncFromSession(forceReload: Bool = false) {

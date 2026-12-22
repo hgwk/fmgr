@@ -1,0 +1,160 @@
+import AppKit
+import FmgrCore
+
+@MainActor
+private enum StashRuntime {
+    static var state = StashState()
+}
+
+extension MainWindowController {
+    func wireStash() {
+        let tray = dualPaneVC.stashTray
+        tray.onAddURLs = { [weak self] urls in
+            self?.addURLsToStash(urls, revealTray: true)
+        }
+        tray.onRemovePath = { [weak self] path in
+            StashRuntime.state.remove(path: path)
+            self?.refreshStashUI()
+        }
+        tray.onCopyHere = { [weak self] in self?.copyStashHere() }
+        tray.onMoveHere = { [weak self] in self?.moveStashHere() }
+        tray.onZipHere = { [weak self] in self?.zipStashHere() }
+        tray.onCopyPaths = { [weak self] in self?.copyStashPaths() }
+        tray.onClear = { [weak self] in
+            StashRuntime.state.clear()
+            self?.refreshStashUI()
+            self?.dualPaneVC.activePaneVC.showTransientStatus("Cleared Stash")
+        }
+        tray.onClose = { [weak self] in
+            self?.dualPaneVC.setStashVisible(false)
+        }
+        let addHandler: ([URL]) -> Void = { [weak self] urls in
+            self?.addURLsToStash(urls, revealTray: true)
+        }
+        dualPaneVC.leftPaneVC.onAddToStash = addHandler
+        dualPaneVC.rightPaneVC.onAddToStash = addHandler
+        refreshStashUI()
+    }
+
+    @objc func toggleStashAction(_ sender: Any?) {
+        dualPaneVC.setStashVisible(!dualPaneVC.isStashVisible)
+        refreshStashUI()
+    }
+
+    @objc func addToStashAction(_ sender: Any?) {
+        let urls = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory()
+        addURLsToStash(urls, revealTray: true)
+    }
+
+    func addURLsToStash(_ urls: [URL], revealTray: Bool = true) {
+        guard !urls.isEmpty else { return }
+        let added = StashRuntime.state.add(urls.map(\.path))
+        if revealTray && !dualPaneVC.isStashVisible {
+            dualPaneVC.setStashVisible(true)
+        }
+        refreshStashUI()
+        let msg = added > 0
+            ? "Stashed \(added) \(added == 1 ? "item" : "items")"
+            : "Already in Stash"
+        dualPaneVC.activePaneVC.showTransientStatus(msg)
+    }
+
+    func copyStashHere() {
+        guard let destPath = session.activeTab()?.currentPath else { return }
+        let destURL = URL(fileURLWithPath: destPath)
+        let sources = StashRuntime.state.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
+        guard !sources.isEmpty else { return }
+        dualPaneVC.activePaneVC.showTransientStatus("Copying \(sources.count) from Stash…", autoClear: false)
+        Task.detached(priority: .userInitiated) {
+            let engine = LocalFileSystemEngine()
+            var copied = 0
+            var firstError: Error?
+            for url in sources {
+                do { _ = try engine.copyItem(at: url, toDirectory: destURL); copied += 1 }
+                catch { if firstError == nil { firstError = error } }
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.dualPaneVC.reloadAllVisiblePanes()
+                if let firstError {
+                    self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied); error: \(firstError.localizedDescription)", duration: 3.5)
+                } else {
+                    self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied) \(copied == 1 ? "item" : "items") from Stash")
+                }
+            }
+        }
+    }
+
+    func moveStashHere() {
+        guard let destPath = session.activeTab()?.currentPath else { return }
+        let destURL = URL(fileURLWithPath: destPath)
+        let sources = StashRuntime.state.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
+        guard !sources.isEmpty else { return }
+        dualPaneVC.activePaneVC.showTransientStatus("Moving \(sources.count) from Stash…", autoClear: false)
+        Task.detached(priority: .userInitiated) {
+            let engine = LocalFileSystemEngine()
+            var movedPaths: [String] = []
+            var firstError: Error?
+            for url in sources {
+                do { _ = try engine.moveItem(at: url, toDirectory: destURL); movedPaths.append(url.path) }
+                catch { if firstError == nil { firstError = error } }
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                StashRuntime.state.remove(movedPaths)
+                self.refreshStashUI()
+                self.dualPaneVC.reloadAllVisiblePanes()
+                let count = movedPaths.count
+                if let firstError {
+                    self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count); error: \(firstError.localizedDescription)", duration: 3.5)
+                } else {
+                    self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count) \(count == 1 ? "item" : "items") from Stash")
+                }
+            }
+        }
+    }
+
+    func zipStashHere() {
+        guard let destPath = session.activeTab()?.currentPath else { return }
+        let destDir = URL(fileURLWithPath: destPath)
+        let archiveURL = StashState.archiveURL(in: destDir)
+        let sourcePaths = StashRuntime.state.paths
+        guard !sourcePaths.isEmpty else { return }
+        dualPaneVC.activePaneVC.showTransientStatus("Creating \(archiveURL.lastPathComponent)…", autoClear: false)
+        Task.detached(priority: .userInitiated) {
+            let result: Result<URL, Error>
+            do {
+                try StashState.createZip(from: sourcePaths, to: archiveURL)
+                result = .success(archiveURL)
+            } catch {
+                result = .failure(error)
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                switch result {
+                case let .success(url):
+                    if DirectoryHistory.normalize(destDir.path) == self.session.activeTab()?.currentPath {
+                        self.session.setSelectedPath(url.path, in: self.session.activePaneSide)
+                    }
+                    self.dualPaneVC.reloadAllVisiblePanes()
+                    self.dualPaneVC.activePaneVC.showTransientStatus("Created \(url.lastPathComponent)")
+                case let .failure(error):
+                    FileActionPrompts.showError(title: "Zip Failed", message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func copyStashPaths() {
+        let urls = StashRuntime.state.paths.map { URL(fileURLWithPath: $0) }
+        guard !urls.isEmpty else { return }
+        let text = PathCopyFormatter.agentPathsText(for: urls)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        dualPaneVC.activePaneVC.showTransientStatus("Copied \(urls.count) \(urls.count == 1 ? "path" : "paths") (NFC)")
+    }
+
+    private func refreshStashUI() {
+        dualPaneVC.stashTray.update(entries: StashRuntime.state.entries())
+    }
+}
