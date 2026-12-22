@@ -45,6 +45,8 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         .fileSizeKey,
         .contentModificationDateKey,
         .localizedTypeDescriptionKey,
+        .ubiquitousItemDownloadingStatusKey,
+        .ubiquitousItemIsDownloadingKey,
     ]
 
     public init() {}
@@ -203,6 +205,16 @@ public struct LocalFileSystemEngine: FileSystemEngine {
             let ext = resourceURL.pathExtension.uppercased()
             kind = ext.isEmpty ? "Document" : "\(ext) File"
         }
+        let cloudStatus: CloudItemStatus
+        if isDirectory && !isPackage {
+            cloudStatus = .local
+        } else {
+            cloudStatus = CloudItemStatus.detect(
+                downloadingStatus: values?.ubiquitousItemDownloadingStatus,
+                isDownloading: values?.ubiquitousItemIsDownloading ?? false,
+                isDataless: CloudItemStatus.isDataless(path: resourceURL.path)
+            )
+        }
         return FileEntry(
             url: logicalURL,
             name: name,
@@ -212,7 +224,8 @@ public struct LocalFileSystemEngine: FileSystemEngine {
             isSymlink: isSymlink,
             size: size,
             modifiedAt: values?.contentModificationDate,
-            kind: kind
+            kind: kind,
+            cloudStatus: cloudStatus
         )
     }
 }

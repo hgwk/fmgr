@@ -95,11 +95,15 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   bookmark fuzzy jumper (`⇧⌘G` prefills the current folder; `↩` active tab,
   `⌘↩` new tab, `⌥↩` other pane) and instant per-pane in-memory filtering with
   match counts.
-- **CloudStorage & symlinked directories:** Enumerates symlinked mounts such
-  as `~/Google Drive`, counts their children accurately in Inspector, and
+- **CloudStorage, dataless badges & `LOCATIONS`:** Enumerates symlinked mounts
+  such as `~/Google Drive`, counts their children accurately in Inspector, and
   watches the resolved target inode via `O_EVTONLY` kqueue while preserving
-  logical paths for breadcrumbs and bookmarks. Unreadable folders report inline
-  errors in both List and Column views.
+  logical paths for breadcrumbs and bookmarks. Cloud-only files show a subtle
+  trailing download badge (`SF_DATALESS` / `ubiquitousItemDownloadingStatusKey`)
+  with a **Download Now** context-menu action, and a collapsible **`LOCATIONS`**
+  sidebar section lists CloudStorage mounts (account suffixes stripped) and
+  mounted volumes. Unreadable folders report inline errors in both List and
+  Column views.
 - **Agent CLI & `RX` activity LED:** Single-writer IPC over
   `DistributedNotificationCenter` plus atomic `live-state.json` publishing so
   scripts and AI agents can query or steer the running window. A quiet `6×6pt`

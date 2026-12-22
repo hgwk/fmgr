@@ -52,6 +52,8 @@ final class ClearTableRowView: NSTableRowView {
 final class NameCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let cloudBadgeView = NSImageView()
+    private var cloudBadgeWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
@@ -60,9 +62,18 @@ final class NameCellView: NSTableCellView {
         iconView.translatesAutoresizingMaskIntoConstraints = false
         nameField.font = .systemFont(ofSize: 12.5, weight: .regular)
         nameField.lineBreakMode = .byTruncatingMiddle
+        nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
+        cloudBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
+        cloudBadgeView.imageScaling = .scaleProportionallyDown
+        cloudBadgeView.setContentHuggingPriority(.required, for: .horizontal)
+        cloudBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        cloudBadgeView.isHidden = true
+        cloudBadgeView.translatesAutoresizingMaskIntoConstraints = false
+        cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
         addSubview(iconView)
         addSubview(nameField)
+        addSubview(cloudBadgeView)
         imageView = iconView
         textField = nameField
         NSLayoutConstraint.activate([
@@ -71,8 +82,12 @@ final class NameCellView: NSTableCellView {
             iconView.widthAnchor.constraint(equalToConstant: 16),
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
-            nameField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            nameField.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            cloudBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            cloudBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            cloudBadgeWidthConstraint,
+            cloudBadgeView.heightAnchor.constraint(equalToConstant: 14),
         ])
     }
 
@@ -86,5 +101,24 @@ final class NameCellView: NSTableCellView {
         iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
         nameField.stringValue = entry.name
         nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
+        switch entry.cloudStatus {
+        case .cloudOnly:
+            cloudBadgeView.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")
+            cloudBadgeView.contentTintColor = FmgrTheme.secondaryInk
+            cloudBadgeView.toolTip = "Cloud only — download to open offline"
+            cloudBadgeView.isHidden = false
+            cloudBadgeWidthConstraint.constant = 14
+        case .downloading:
+            cloudBadgeView.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading")
+            cloudBadgeView.contentTintColor = FmgrTheme.cobalt
+            cloudBadgeView.toolTip = "Downloading…"
+            cloudBadgeView.isHidden = false
+            cloudBadgeWidthConstraint.constant = 14
+        case .local, .downloaded:
+            cloudBadgeView.image = nil
+            cloudBadgeView.toolTip = nil
+            cloudBadgeView.isHidden = true
+            cloudBadgeWidthConstraint.constant = 0
+        }
     }
 }

@@ -29,6 +29,7 @@ enum ContextMenuBuilder {
         let canPasteFiles: Bool
         let open: @MainActor () -> Void
         let quickLook: @MainActor () -> Void
+        let downloadCloudItems: @MainActor () -> Void
         let openInNewTab: @MainActor (FileEntry) -> Void
         let openInOtherPane: @MainActor (FileEntry) -> Void
         let copyFiles: @MainActor () -> Void
@@ -78,6 +79,9 @@ enum ContextMenuBuilder {
         let single = actions.entries.count == 1 ? actions.entries[0] : nil
         menu.addItem(MenuActionItem(title: "Open", handler: actions.open))
         menu.addItem(MenuActionItem(title: "Quick Look", handler: actions.quickLook))
+        if actions.entries.contains(where: { $0.cloudStatus == .cloudOnly }) {
+            menu.addItem(MenuActionItem(title: "Download Now", handler: actions.downloadCloudItems))
+        }
         if let entry = single, entry.isTraversableDirectory {
             menu.addItem(MenuActionItem(title: "Open in New Tab", handler: { actions.openInNewTab(entry) }))
             menu.addItem(MenuActionItem(title: "Open in Other Pane", handler: { actions.openInOtherPane(entry) }))

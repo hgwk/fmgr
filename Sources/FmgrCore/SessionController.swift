@@ -259,6 +259,15 @@ public final class SessionController {
         didMutate()
     }
 
+    public var isLocationsCollapsed: Bool {
+        snapshot.isLocationsCollapsed ?? false
+    }
+
+    public func toggleLocationsCollapsed() {
+        snapshot.isLocationsCollapsed = !isLocationsCollapsed
+        didMutate()
+    }
+
     public func setWindowFrame(_ frame: WindowFrameRecord) {
         snapshot.windowFrame = frame
         scheduleSave()

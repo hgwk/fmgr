@@ -1,6 +1,6 @@
 # fmgr
 
-> fmgr is a fast, context-preserving macOS 14.2+ Apple Silicon file manager built with pure Swift 6 and AppKit (zero third-party packages), featuring floating glass sidebars, dual panes, a hardware-style RX activity LED, and a CLI designed for AI agents. MIT licensed. Built from source.
+> fmgr is a fast, context-preserving macOS 14.2+ Apple Silicon file manager built with pure Swift 6 and AppKit (zero third-party packages), featuring floating glass sidebars, dual panes, CloudStorage/dataless badges, a collapsible LOCATIONS sidebar section, a hardware-style RX activity LED, and a CLI designed for AI agents. MIT licensed. Built from source.
 
 ## Install
 

@@ -115,6 +115,15 @@ extension SidebarViewController {
             let pinned = session.isFolderPinned(path)
             menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
             return menu
+        case let .location(_, path, _, _):
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(MenuActionItem(title: "Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
+            menu.addItem(.separator())
+            let pinned = session.isFolderPinned(path)
+            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
+            return menu
         default: return nil
         }
     }

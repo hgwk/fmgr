@@ -31,6 +31,7 @@ public struct FileEntry: Equatable, Hashable, Sendable {
     public let size: Int64?
     public let modifiedAt: Date?
     public let kind: String
+    public let cloudStatus: CloudItemStatus
 
     public init(
         url: URL,
@@ -41,7 +42,8 @@ public struct FileEntry: Equatable, Hashable, Sendable {
         isSymlink: Bool = false,
         size: Int64? = nil,
         modifiedAt: Date? = nil,
-        kind: String = "Document"
+        kind: String = "Document",
+        cloudStatus: CloudItemStatus = .local
     ) {
         self.url = url
         self.name = name
@@ -52,6 +54,7 @@ public struct FileEntry: Equatable, Hashable, Sendable {
         self.size = size
         self.modifiedAt = modifiedAt
         self.kind = kind
+        self.cloudStatus = cloudStatus
     }
 
     public var isTraversableDirectory: Bool {

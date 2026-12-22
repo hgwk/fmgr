@@ -64,6 +64,24 @@ final class SidebarActionRowView: NSTableCellView {
                     addButton.widthAnchor.constraint(equalToConstant: 18),
                     addButton.heightAnchor.constraint(equalToConstant: 18),
                 ])
+            } else if onToggleCollapse != nil {
+                disclosureButton.image = NSImage(
+                    systemSymbolName: isCollapsed ? "chevron.right" : "chevron.down",
+                    accessibilityDescription: isCollapsed ? "Expand" : "Collapse"
+                )
+                disclosureButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold)
+                disclosureButton.isBordered = false
+                disclosureButton.contentTintColor = FmgrTheme.secondaryInk
+                disclosureButton.target = self
+                disclosureButton.action = #selector(disclosureClicked)
+                disclosureButton.translatesAutoresizingMaskIntoConstraints = false
+                addSubview(disclosureButton)
+                constraints.append(contentsOf: [
+                    disclosureButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+                    disclosureButton.centerYAnchor.constraint(equalTo: label.centerYAnchor),
+                    disclosureButton.widthAnchor.constraint(equalToConstant: 18),
+                    disclosureButton.heightAnchor.constraint(equalToConstant: 18),
+                ])
             }
             NSLayoutConstraint.activate(constraints)
         } else {

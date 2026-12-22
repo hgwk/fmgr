@@ -5,7 +5,8 @@ import FmgrCore
 final class ColumnEntryCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
-    private let arrowView = NSImageView()
+    private let trailingBadgeView = NSImageView()
+    private var trailingWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
@@ -23,17 +24,15 @@ final class ColumnEntryCellView: NSTableCellView {
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
 
-        arrowView.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
-        arrowView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold)
-        arrowView.imageScaling = .scaleProportionallyDown
-        arrowView.contentTintColor = .tertiaryLabelColor
-        arrowView.setContentHuggingPriority(.required, for: .horizontal)
-        arrowView.setContentCompressionResistancePriority(.required, for: .horizontal)
-        arrowView.translatesAutoresizingMaskIntoConstraints = false
+        trailingBadgeView.imageScaling = .scaleProportionallyDown
+        trailingBadgeView.setContentHuggingPriority(.required, for: .horizontal)
+        trailingBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        trailingBadgeView.translatesAutoresizingMaskIntoConstraints = false
+        trailingWidthConstraint = trailingBadgeView.widthAnchor.constraint(equalToConstant: 10)
 
         addSubview(iconView)
         addSubview(nameField)
-        addSubview(arrowView)
+        addSubview(trailingBadgeView)
         imageView = iconView
         textField = nameField
 
@@ -45,12 +44,12 @@ final class ColumnEntryCellView: NSTableCellView {
 
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            nameField.trailingAnchor.constraint(equalTo: arrowView.leadingAnchor, constant: -6),
+            nameField.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -6),
 
-            arrowView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            arrowView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            arrowView.widthAnchor.constraint(equalToConstant: 10),
-            arrowView.heightAnchor.constraint(equalToConstant: 10),
+            trailingBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            trailingBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            trailingWidthConstraint,
+            trailingBadgeView.heightAnchor.constraint(equalToConstant: 14),
         ])
     }
 
@@ -64,6 +63,32 @@ final class ColumnEntryCellView: NSTableCellView {
         iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
         nameField.stringValue = entry.name
         nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
-        arrowView.isHidden = !entry.isTraversableDirectory
+        if entry.isTraversableDirectory {
+            trailingBadgeView.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
+            trailingBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold)
+            trailingBadgeView.contentTintColor = .tertiaryLabelColor
+            trailingBadgeView.toolTip = nil
+            trailingBadgeView.isHidden = false
+            trailingWidthConstraint.constant = 10
+        } else if entry.cloudStatus == .cloudOnly {
+            trailingBadgeView.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")
+            trailingBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
+            trailingBadgeView.contentTintColor = FmgrTheme.secondaryInk
+            trailingBadgeView.toolTip = "Cloud only — download to open offline"
+            trailingBadgeView.isHidden = false
+            trailingWidthConstraint.constant = 14
+        } else if entry.cloudStatus == .downloading {
+            trailingBadgeView.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading")
+            trailingBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
+            trailingBadgeView.contentTintColor = FmgrTheme.cobalt
+            trailingBadgeView.toolTip = "Downloading…"
+            trailingBadgeView.isHidden = false
+            trailingWidthConstraint.constant = 14
+        } else {
+            trailingBadgeView.image = nil
+            trailingBadgeView.toolTip = nil
+            trailingBadgeView.isHidden = true
+            trailingWidthConstraint.constant = 0
+        }
     }
 }

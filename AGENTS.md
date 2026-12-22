@@ -23,8 +23,8 @@ No third-party Swift packages are used.
 ## Layout
 
 - `Sources/FmgrCore/` (pure Foundation, no AppKit/SwiftUI):
-  - `FileEntry`, `FileMetadata`, `FileSystemEngine`, `FileOperations`: model, metadata loader, FS protocol/local implementation, collision-safe naming & validation.
-  - `DirectoryHistory`, `TabState`, `WorkspaceModel`, `BookmarkSections`, `BookmarkTree`: navigation stack, tab/pane/workspace/session snapshot models, 1-level bookmark sections, and non-destructive auto-nesting tree view over flat `pinnedFolders`.
+  - `FileEntry`, `CloudItemStatus`, `FileMetadata`, `FileSystemEngine`, `FileOperations`: model, FileProvider/dataless cloud status & download trigger, metadata loader, FS protocol/local implementation, collision-safe naming & validation.
+  - `DirectoryHistory`, `TabState`, `WorkspaceModel`, `BookmarkSections`, `BookmarkTree`, `SystemLocations`: navigation stack, tab/pane/workspace/session snapshot models, 1-level bookmark sections, non-destructive auto-nesting tree view over flat `pinnedFolders`, and CloudStorage/volume location discovery.
   - `FuzzyMatcher`, `FolderEntryFilter`, `VisitHistory`, `FileDropValidator`, `PathCopyFormatter`: fuzzy path scoring, in-folder filtering, frecency visit history, drag-and-drop safety validation, and NFC agent path formatting.
   - `SplitResizeCalculator`: pure window-frame resizing math for dual-pane split open/close.
   - `SessionStore`, `LiveStateStore`, `AgentDropHistory`, `SessionController`, `SessionTabActions`, `SessionTabReordering`, `RemoteCommand`, `FmgrCLICommand`, `FmgrCLIUsage`, `FmgrCLIRunner`, `FmgrCLIOfflineActions`, `FmgrCLILiveStateActions`, `FmgrSkillInstaller`, `FmgrCLISkillActions`: atomic JSON session/live-state persistence, bounded RX agent-drop ring buffer, `@MainActor` state controller, tab/bookmark reordering, single-writer CLI context management, and self-updating AI agent skill setup.

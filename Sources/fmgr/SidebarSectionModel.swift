@@ -18,6 +18,8 @@ enum SidebarSectionModel {
         )
         case recentHeader
         case recent(path: String)
+        case locationsHeader(isCollapsed: Bool)
+        case location(title: String, path: String, symbol: String, isCurrent: Bool)
     }
 
     struct DropDestination {
@@ -27,7 +29,7 @@ enum SidebarSectionModel {
         let highlightOperation: NSTableView.DropOperation
     }
 
-    static func buildRows(session: SessionController) -> [Row] {
+    static func buildRows(session: SessionController, locations: [SystemLocation] = SystemLocations.discover()) -> [Row] {
         let currentPath = session.activeTab().map { BookmarkTree.canonicalKey($0.currentPath) }
         let groups = session.activeWorkspace.groupedBookmarks()
         let autoNest = session.autoNestBookmarksEnabled
@@ -66,6 +68,16 @@ enum SidebarSectionModel {
                 built.append(.recent(path: entry.path))
             }
         }
+        if !locations.isEmpty {
+            let collapsed = session.isLocationsCollapsed
+            built.append(.locationsHeader(isCollapsed: collapsed))
+            if !collapsed {
+                for loc in locations {
+                    let isCurrent = BookmarkTree.canonicalKey(loc.path) == currentPath
+                    built.append(.location(title: loc.title, path: loc.path, symbol: loc.symbol, isCurrent: isCurrent))
+                }
+            }
+        }
         return built
     }
 
@@ -98,7 +110,7 @@ enum SidebarSectionModel {
         case .recentHeader:
             guard dropOperation == .above, let last = groups.last else { return nil }
             return DropDestination(section: last.title, indexInSection: last.paths.count, highlightRow: row, highlightOperation: .above)
-        case .recent:
+        case .recent, .locationsHeader, .location:
             return nil
         }
     }

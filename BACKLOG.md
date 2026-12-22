@@ -18,10 +18,10 @@ Planned improvements and ideas, roughly ordered by priority.
   - ~~Agent smart path copy (`⇧⌥⌘C`)~~: implemented (NFC-normalized, newline-joined).
 - [ ] **60s Highlight for Recently Changed Files**
   - Reuse the `O_EVTONLY` directory watcher to subtly highlight newly created/modified files for 60 seconds with one-key jump + Quick Look review.
-- [ ] **Foundation Cloud Status (`dataless` / `☁️`) & Collapsible `LOCATIONS`**
-  - Show cloud-only badges via `URLResourceKey.ubiquitousItemDownloadingStatusKey` with context-menu download trigger (`startDownloadingUbiquitousItem(at:)`).
-  - Resolve symlinked cloud mounts (e.g., `~/Google Drive`) before querying resource keys.
-  - Collapsible `LOCATIONS` section (`Google Drive`, `iCloud Drive`, `/Volumes`).
+- [x] **Foundation Cloud Status (`dataless` / `☁️`) & Collapsible `LOCATIONS`**
+  - Shows cloud-only (`icloud.and.arrow.down`) and downloading (`arrow.down.circle`) badges via `URLResourceKey.ubiquitousItemDownloadingStatusKey`, `ubiquitousItemIsDownloadingKey`, and `SF_DATALESS`, with a `"Download Now"` context-menu action (`startDownloadingUbiquitousItem(at:)`).
+  - Resolves symlinked cloud mounts (e.g., `~/Google Drive`) before querying resource keys.
+  - Collapsible sidebar `LOCATIONS` section below `RECENT` (`Google Drive`, `iCloud Drive`, mounted `/Volumes`, persisted collapse state).
 
 ## P2 — Mid-Term Features
 

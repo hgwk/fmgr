@@ -10,6 +10,7 @@ extension PaneViewController {
             canPasteFiles: ClipboardFileTransfer.hasFileURLs(),
             open: { [weak self] in self?.openEntries(targets) },
             quickLook: { [weak self] in self?.onQuickLook?(targets.map(\.url)) },
+            downloadCloudItems: { [weak self] in self?.downloadCloudEntries(targets) },
             openInNewTab: { [weak self] entry in
                 guard let self else { return }
                 self.session.openTab(path: entry.path, in: self.side)
@@ -116,6 +117,29 @@ extension PaneViewController {
             self?.performFileDrop(sources: sources, destination: destination, action: action)
         }
         columnVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
+    }
+
+    private func downloadCloudEntries(_ targets: [FileEntry]) {
+        let urls = targets.filter { $0.cloudStatus == .cloudOnly }.map(\.url)
+        guard !urls.isEmpty else { return }
+        showTransientStatus("Downloading \(urls.count) \(urls.count == 1 ? "item" : "items")…", autoClear: false)
+        Task.detached(priority: .userInitiated) {
+            var firstError: Error?
+            for url in urls {
+                do { try CloudItemStatus.startDownload(at: url) }
+                catch { if firstError == nil { firstError = error } }
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                if let firstError {
+                    self.statusLabel.stringValue = "Download failed: \(firstError.localizedDescription)"
+                    self.statusLabel.textColor = .systemOrange
+                } else {
+                    self.reloadCurrentDirectory(force: true)
+                    self.showTransientStatus("Requested download for \(urls.count) \(urls.count == 1 ? "item" : "items")")
+                }
+            }
+        }
     }
 
     private func performFileDrop(sources: [URL], destination: URL, action: DropAction) {

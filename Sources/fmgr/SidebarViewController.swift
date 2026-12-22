@@ -9,6 +9,8 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     let session: SessionController
     private let scrollView = NSScrollView()
     private let tableView = SidebarTableView()
+    private var cachedLocations: [SystemLocation] = []
+    private var lastLocationsRefresh: Date?
     var rows: [Row] = []
 
     var onOpenFolder: ((String) -> Void)?
@@ -87,11 +89,19 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     func reload() {
-        rows = SidebarSectionModel.buildRows(session: session)
+        let now = Date()
+        if lastLocationsRefresh.map({ now.timeIntervalSince($0) > 5 }) ?? true {
+            cachedLocations = SystemLocations.discover()
+            lastLocationsRefresh = now
+        }
+        rows = SidebarSectionModel.buildRows(session: session, locations: cachedLocations)
         tableView.reloadData()
         tableView.sizeLastColumnToFit()
         if let activeRow = rows.firstIndex(where: {
             if case let .bookmark(_, _, _, isCurrent, _, _, _) = $0 { return isCurrent }
+            return false
+        }) ?? rows.firstIndex(where: {
+            if case let .location(_, _, _, isCurrent) = $0 { return isCurrent }
             return false
         }) {
             tableView.selectRowIndexes(IndexSet(integer: activeRow), byExtendingSelection: false)
@@ -108,14 +118,14 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
 
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
         switch rows[row] {
-        case .bookmark, .recent: return true
-        case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader: return false
+        case .bookmark, .recent, .location: return true
+        case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader, .locationsHeader: return false
         }
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
         switch rows[row] {
-        case .bookmarksHeader, .recentHeader: return 26
+        case .bookmarksHeader, .recentHeader, .locationsHeader: return 26
         case .sectionHeader: return 28
         case .bookmarksEmptyHint: return 28
         default: return 30
@@ -150,6 +160,17 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
             return SidebarActionRowView(title: "RECENT", symbol: "clock", tooltip: "Recent Folders", isHeader: true)
         case let .recent(path):
             return SidebarActionRowView(title: DirectoryHistory.displayTitle(for: path), symbol: "clock", tooltip: path)
+        case let .locationsHeader(isCollapsed):
+            return SidebarActionRowView(
+                title: "LOCATIONS",
+                symbol: "internaldrive",
+                tooltip: "Cloud Drives and Volumes",
+                isHeader: true,
+                isCollapsed: isCollapsed,
+                onToggleCollapse: { [weak self] in self?.session.toggleLocationsCollapsed() }
+            )
+        case let .location(title, path, symbol, isCurrent):
+            return SidebarActionRowView(title: title, symbol: symbol, tooltip: path, isCurrent: isCurrent)
         }
     }
 
@@ -158,8 +179,10 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         guard rows.indices.contains(row) else { return }
         let openInNewTab = NSApp.currentEvent?.modifierFlags.contains(.command) == true
         switch rows[row] {
-        case let .bookmark(path, _, _, _, _, _, _), let .recent(path):
+        case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _):
             if openInNewTab { onOpenFolderNewTab?(path) } else { onOpenFolder?(path) }
+        case .locationsHeader:
+            session.toggleLocationsCollapsed()
         case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader: break
         }
     }
@@ -167,7 +190,7 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     private func handleMiddleClick(_ row: Int) {
         guard rows.indices.contains(row) else { return }
         switch rows[row] {
-        case let .bookmark(path, _, _, _, _, _, _), let .recent(path): onOpenFolderNewTab?(path)
+        case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _): onOpenFolderNewTab?(path)
         default: break
         }
     }

@@ -90,10 +90,13 @@ open /Applications/fmgr.app
 - **Quick Jump(`⌘K` / `⌘P`) & 폴더 내 필터(`⌘F`):** frecency + 북마크 퍼지 검색
   (`⇧⌘G`는 현재 경로로 프리필; `↩` 현재 탭, `⌘↩` 새 탭, `⌥↩` 반대 패인)과 패인별
   즉시 메모리 내 필터 바.
-- **CloudStorage & 심볼릭 링크 폴더:** `~/Google Drive` 같은 심볼릭 링크 폴더도
-  논리 경로(브레드크럼·북마크)를 유지한 채 정상 열거하며, 인스펙터 항목 수 계산과
-  `O_EVTONLY` 감시는 실제 대상 경로 기준으로 동작합니다. 읽기 오류는 리스트/컬럼
-  뷰 상태바에 바로 표시합니다.
+- **CloudStorage, dataless 배지 & `LOCATIONS`:** `~/Google Drive` 같은 심볼릭
+  링크 폴더도 논리 경로(브레드크럼·북마크)를 유지한 채 정상 열거하며, 인스펙터
+  항목 수 계산과 `O_EVTONLY` 감시는 실제 대상 경로 기준으로 동작합니다.
+  클라우드 전용 파일에는 `SF_DATALESS` / `ubiquitousItemDownloadingStatusKey`
+  기반 다운로드 배지와 **Download Now** 우클릭 메뉴를 표시하며, 사이드바 하단의
+  접이식 **`LOCATIONS`** 섹션에서 CloudStorage 마운트(계정 접미사 제거)와 외장
+  볼륨을 바로 열 수 있습니다. 읽기 오류는 리스트/컬럼 뷰 상태바에 표시합니다.
 - **에이전트 CLI & `RX` 활동 LED:** `DistributedNotificationCenter` 단일 라이터
   IPC와 원자적 `live-state.json` 발행을 통해 스크립트와 AI 에이전트가 실행 중인
   창 상태를 조회하거나 제어할 수 있습니다. 우측 하단 `6×6pt` LED는 조회 시
