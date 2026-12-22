@@ -156,18 +156,53 @@ public struct FileUndoStack: Equatable, Sendable {
     }
 
     private func validateMoves(_ moves: [FileMoveRecord], using ops: any FileUndoExecutor) throws {
+        let vacating = Set(moves.map { DirectoryHistory.normalize($0.from.path) })
         for move in moves {
             guard ops.itemExists(at: move.from) else {
                 throw FileUndoError.sourceMissing(move.from.lastPathComponent)
             }
-            let same = DirectoryHistory.normalize(move.from.path) == DirectoryHistory.normalize(move.to.path)
-            if !same && ops.itemExists(at: move.to) {
+            let destNorm = DirectoryHistory.normalize(move.to.path)
+            let same = DirectoryHistory.normalize(move.from.path) == destNorm
+            if !same && !vacating.contains(destNorm) && ops.itemExists(at: move.to) {
                 throw FileUndoError.destinationExists(move.to.lastPathComponent)
             }
         }
     }
 
     private func executeMoves(_ moves: [FileMoveRecord], using ops: any FileUndoExecutor) throws {
+        let vacating = Set(moves.map { DirectoryHistory.normalize($0.from.path) })
+        let hasOverlap = moves.contains { move in
+            let dest = DirectoryHistory.normalize(move.to.path)
+            return dest != DirectoryHistory.normalize(move.from.path) && vacating.contains(dest)
+        }
+        if hasOverlap {
+            var staged: [(source: URL, temp: URL, dest: URL)] = []
+            do {
+                for move in moves {
+                    let temp = move.from.deletingLastPathComponent()
+                        .appendingPathComponent(".fmgr-undo-\(UUID().uuidString)")
+                    try ops.moveExact(from: move.from, to: temp)
+                    staged.append((move.from, temp, move.to))
+                }
+            } catch {
+                for done in staged.reversed() { try? ops.moveExact(from: done.temp, to: done.source) }
+                throw error
+            }
+            var finished = 0
+            do {
+                for item in staged {
+                    try ops.moveExact(from: item.temp, to: item.dest)
+                    finished += 1
+                }
+            } catch {
+                for idx in stride(from: finished - 1, through: 0, by: -1) {
+                    try? ops.moveExact(from: staged[idx].dest, to: staged[idx].temp)
+                }
+                for item in staged.reversed() { try? ops.moveExact(from: item.temp, to: item.source) }
+                throw error
+            }
+            return
+        }
         var completed: [FileMoveRecord] = []
         do {
             for move in moves {

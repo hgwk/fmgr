@@ -23,7 +23,7 @@ No third-party Swift packages are used.
 ## Layout
 
 - `Sources/FmgrCore/` (pure Foundation, no AppKit/SwiftUI):
-  - `FileEntry`, `CloudItemStatus`, `FileMetadata`, `FileSystemEngine`, `FileOperations`, `FileUndoStack`: model, FileProvider/dataless cloud status & download trigger, metadata loader, FS protocol/local implementation, collision-safe naming/validation, and collision-safe file Undo/Redo stack.
+  - `FileEntry`, `CloudItemStatus`, `FileMetadata`, `FileSystemEngine`, `FileOperations`, `FileUndoStack`, `BatchRenamePlanner`: model, FileProvider/dataless cloud status & download trigger, metadata loader, FS protocol/local implementation, collision-safe naming/validation, collision-safe file Undo/Redo stack, and two-phase batch rename planner.
   - `DirectoryHistory`, `TabState`, `WorkspaceModel`, `BookmarkSections`, `BookmarkTree`, `SystemLocations`, `StashStore`: navigation stack, tab/pane/workspace/session snapshot models, 1-level bookmark sections, non-destructive auto-nesting tree view over flat `pinnedFolders`, CloudStorage/volume location discovery, and temporary Stash reference store + zip staging.
   - `FuzzyMatcher`, `FolderEntryFilter`, `VisitHistory`, `RecentChangeTracker`, `FileDropValidator`, `PathCopyFormatter`: fuzzy path scoring, in-folder filtering, frecency visit history, watcher-driven 60s change tracking, drag-and-drop safety validation, and NFC agent path formatting.
   - `SplitResizeCalculator`: pure window-frame resizing math for dual-pane split open/close.
@@ -36,7 +36,7 @@ No third-party Swift packages are used.
   - `DualPaneViewController`, `PaneViewController`, `PaneLayoutAndActions`, `PaneWiring`, `PaneFindActions`, `PaneChangeTracking`, `PaneClipboardActions`, `ClipboardFileTransfer`, `FindBarView`: rounded pane canvas, dual-pane mini header, in-folder find bar, 60s recent-change dot & `⇧⌘J` selection, Finder-compatible clipboard copy/paste/move, daily file actions.
   - `ListViewController`, `ListViewDragDrop`, `ColumnViewController`, `DirectoryColumnView`, `ColumnPreviewView`: list & multi-column views with bidirectional Finder drag & drop.
   - `QuickJumpPanelController`: floating `⌘K` / `⌘P` / `⇧⌘G` panel.
-  - `FloatingPanelView`, `StashTrayView`, `StashChipView`, `AgentActivityLED`, `AgentInboxPopoverController`, `FileDropHandler`, `FmgrTheme`, `IconCache`, `QuickLookCoordinator`, `FileActionPrompts`, `ContextMenuBuilder`.
+  - `FloatingPanelView`, `StashTrayView`, `StashChipView`, `AgentActivityLED`, `AgentInboxPopoverController`, `BatchRenameSheetController`, `FileDropHandler`, `FmgrTheme`, `IconCache`, `QuickLookCoordinator`, `FileActionPrompts`, `ContextMenuBuilder`.
 - `Tests/FmgrCoreTests/`: swift-testing unit tests for `FmgrCore`.
 - `scripts/render-icon.swift`: generates `Resources/AppIcon.icns` (`make icon`).
 

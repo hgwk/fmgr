@@ -102,9 +102,8 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: "Move to Other Pane", handler: actions.moveToOtherPane))
         menu.addItem(MenuActionItem(title: "Add to Stash", handler: actions.addToStash))
         menu.addItem(.separator())
-        if single != nil {
-            menu.addItem(MenuActionItem(title: "Rename…", handler: actions.rename))
-        }
+        let renameTitle = single != nil ? "Rename…" : "Rename \(actions.entries.count) Items…"
+        menu.addItem(MenuActionItem(title: renameTitle, handler: actions.rename))
         menu.addItem(MenuActionItem(title: "Move to Trash", handler: actions.trash))
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Copy Path", handler: actions.copyPath))

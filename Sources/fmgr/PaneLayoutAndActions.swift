@@ -143,7 +143,8 @@ extension PaneViewController {
 
     func renameSelected() {
         let selected = selectedEntries()
-        guard let item = selected.first, selected.count == 1 else { return }
+        if selected.count > 1 { presentBatchRename(for: selected); return }
+        guard let item = selected.first else { return }
         guard let newName = FileActionPrompts.promptForText(window: view.window, title: "Rename", message: "Enter a new name for \"\(item.name)\".", initialValue: item.name, confirmTitle: "Rename", selectStemOnly: !item.isTraversableDirectory) else { return }
         guard newName != item.name else { return }
         do {

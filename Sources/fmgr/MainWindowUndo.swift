@@ -4,10 +4,15 @@ import FmgrCore
 @MainActor
 enum FileUndoRuntime {
     static var stack = FileUndoStack()
+    static var pendingActions: [FileUndoAction] = []
     static var isBusy = false
 
     static func record(_ action: FileUndoAction) {
-        stack.push(action)
+        if isBusy {
+            pendingActions.append(action)
+        } else {
+            stack.push(action)
+        }
     }
 }
 
@@ -63,6 +68,11 @@ extension MainWindowController: NSMenuItemValidation {
             await MainActor.run { [weak self] in
                 FileUndoRuntime.stack = updatedStack
                 FileUndoRuntime.isBusy = false
+                if !FileUndoRuntime.pendingActions.isEmpty {
+                    let buffered = FileUndoRuntime.pendingActions
+                    FileUndoRuntime.pendingActions.removeAll()
+                    for action in buffered { FileUndoRuntime.stack.push(action) }
+                }
                 guard let self else { return }
                 self.dualPaneVC.reloadAllVisiblePanes()
                 switch result {

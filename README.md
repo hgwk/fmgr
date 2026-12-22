@@ -192,7 +192,7 @@ guide automatically with no stale skill copy.
 | List view / Column view | `⌥⌘2` / `⌥⌘3` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
 | Select All / Deselect All | `⌘A` / `⌥⌘A` |
-| New folder / Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
+| New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Quick Look | `Space` |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
 | Undo / Redo file operation (rename, move, trash) | `⌘Z` / `⇧⌘Z` |

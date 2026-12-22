@@ -29,8 +29,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure-Foundation collision-safe `FileUndoStack` (depth 50) for rename, move (clipboard, drag-and-drop, other pane, Stash), and trash operations with exact-move validation and dynamic `Undo`/`Redo` menu titles.
 - [ ] **Dual-Pane Diff & `fmgr diff A B`**
   - Compare panes by filename/timestamp/SHA-256 (`=`, `↑`, `↓`, `+`) with an optional "differences only" filter and archive-before-overwrite sync.
-- [ ] **Multi-Selection Batch Rename (`F2`)**
-  - Find/replace (with regex option), prefix/suffix, sequential numbering, version bump (`_v01` → `_v02`), and date tokens with live preview and collision warnings.
+- [x] **Multi-Selection Batch Rename (`F2`)**
+  - Two-phase safe rename sheet with live Before → After preview supporting literal/regex find & replace, prefix/suffix (before extension), zero-padded sequence numbering, version bump (`_v01` → `_v02`), `YYYYMMDD_` date token, APFS case-insensitive collision detection, and single-step `FileUndoStack` integration.
 - [ ] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status**
   - Lightweight `.pptx` slide count, `.xlsx` sheet list, `.md`/code head preview, PDF page count (`PDFKit`), short SHA-256 prefix, Office lock detection (`~$*`), and async single-line Git status.
 - [ ] **Version Stack Folding**
