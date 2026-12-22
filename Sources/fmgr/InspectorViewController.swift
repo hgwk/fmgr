@@ -1,6 +1,7 @@
 import AppKit
 import FmgrCore
 import ImageIO
+import PDFKit
 @preconcurrency import QuickLookThumbnailing
 
 @MainActor
@@ -11,6 +12,7 @@ final class InspectorViewController: NSViewController {
     private var lastMetadata: FileMetadata?
     private var lastDimensions: (width: Int, height: Int)?
     private var loadGeneration = 0
+    private var richLoadGeneration = 0
     private var activeThumbnailRequest: QLThumbnailGenerator.Request?
 
     var onQuickLook: (([URL]) -> Void)?
@@ -55,7 +57,10 @@ final class InspectorViewController: NSViewController {
         lastMetadata = nil
         lastDimensions = nil
         loadGeneration += 1
+        richLoadGeneration += 1
         let generation = loadGeneration
+        let richGen = richLoadGeneration
+        inspectorView.updateRichInfo(nil, pdfPageCount: nil)
 
         guard !normalized.isEmpty else {
             inspectorView.showEmptyState()
@@ -98,6 +103,23 @@ final class InspectorViewController: NSViewController {
                 if !metadata.isTraversableDirectory {
                     self.requestThumbnail(for: targetURL, generation: generation)
                 }
+                self.loadRichMetadata(for: targetURL, isDirectory: metadata.isTraversableDirectory, generation: richGen)
+            }
+        }
+    }
+
+    private func loadRichMetadata(for url: URL, isDirectory: Bool, generation: Int) {
+        Task.detached(priority: .utility) {
+            let rich = FileRichMetadata.load(for: url, isDirectory: isDirectory)
+            let pdfPages: Int?
+            if !isDirectory, url.pathExtension.lowercased() == "pdf", !CloudItemStatus.isDataless(path: url.path) {
+                pdfPages = PDFDocument(url: url)?.pageCount
+            } else {
+                pdfPages = nil
+            }
+            await MainActor.run { [weak self] in
+                guard let self, self.richLoadGeneration == generation else { return }
+                self.inspectorView.updateRichInfo(rich, pdfPageCount: pdfPages)
             }
         }
     }

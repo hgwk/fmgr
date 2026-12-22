@@ -82,8 +82,10 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   (`Auto-Nest Subfolders` with NFC-normalized `/` boundary matching and
   expand/collapse chevrons). Inspector shows `QLThumbnailGenerator` previews,
   image dimensions (`ImageIO`), POSIX permissions, symlink targets, directory
-  counts matched to hidden-file state, multi-selection summaries, and equal-width
-  `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
+  counts matched to hidden-file state, multi-selection summaries, async rich
+  metadata (8-char SHA-256, PDF page count, text line count/heading/snippet,
+  Office `~$` lock hint, and 1-line Git status — skipping cloud-only files), and
+  equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
   bounds, active-pane LED highlight, and context actions to open, copy, or move

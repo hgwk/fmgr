@@ -10,6 +10,7 @@ final class InspectorView: NSView {
     private let nameLabel = NSTextField(labelWithString: "")
     private let kindLabel = NSTextField(labelWithString: "")
     private let rowsStack = NSStackView()
+    private let richInfoView = InspectorRichInfoView()
     private let actionsSeparator = FmgrTheme.hairlineView(horizontal: true)
     private let actionBar = NSStackView()
 
@@ -36,6 +37,8 @@ final class InspectorView: NSView {
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is unavailable")
     }
+
+    func updateRichInfo(_ metadata: FileRichMetadata?, pdfPageCount: Int?) { richInfoView.render(metadata, pdfPageCount: pdfPageCount) }
 
     func setPreviewImage(_ image: NSImage, isThumbnail: Bool) {
         previewImageView.image = image
@@ -197,7 +200,7 @@ final class InspectorView: NSView {
         rowsStack.spacing = 8
         rowsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack])
+        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, richInfoView])
         contentStack.orientation = .vertical; contentStack.alignment = .centerX; contentStack.spacing = 11
         contentStack.edgeInsets = NSEdgeInsets(top: 22, left: 14, bottom: 18, right: 14)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
@@ -265,6 +268,7 @@ final class InspectorView: NSView {
             kindLabel.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             headerSep.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             rowsStack.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
+            richInfoView.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
 
             actionsSeparator.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
             actionsSeparator.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
