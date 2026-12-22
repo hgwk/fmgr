@@ -30,6 +30,9 @@ final class PaneViewController: NSViewController {
     var findQuery = ""
     var preFindSelectedPath: String?
     var transientStatusWork: DispatchWorkItem?
+    var changeTracker = RecentChangeTracker()
+    var changeExpiryWork: DispatchWorkItem?
+    var lastReloadWasFromWatcher = false
     private var lastLoadedPath: String?
     private var lastLoadedShowHidden: Bool?
     private var lastLoadedViewMode: ViewMode?
@@ -75,7 +78,7 @@ final class PaneViewController: NSViewController {
             self?.onActivityLEDClick?(led)
         }
         watcher = DirectoryWatcher { [weak self] in
-            self?.reloadCurrentDirectory(force: true)
+            self?.reloadCurrentDirectory(force: true, fromWatcher: true)
         }
     }
 
@@ -134,12 +137,13 @@ final class PaneViewController: NSViewController {
         }
     }
 
-    func reloadCurrentDirectory(force: Bool = false) {
+    func reloadCurrentDirectory(force: Bool = false, fromWatcher: Bool = false) {
         guard let tab = session.activeTab(in: side) else { return }
         if !force && lastLoadedPath == tab.currentPath && lastLoadedShowHidden == tab.showHidden { return }
         lastLoadedPath = tab.currentPath
         lastLoadedShowHidden = tab.showHidden
         lastLoadedViewMode = tab.viewMode
+        lastReloadWasFromWatcher = fromWatcher
         loadError = nil
 
         if tab.viewMode == .column {
@@ -153,6 +157,7 @@ final class PaneViewController: NSViewController {
         let generation = loadGeneration
         let targetURL = URL(fileURLWithPath: tab.currentPath)
         let includeHidden = tab.showHidden, sortKey = tab.sortKey, ascending = tab.sortAscending, selectedPath = tab.selectedPath
+        let dirPath = tab.currentPath
 
         Task.detached(priority: .userInitiated) {
             do {
@@ -163,6 +168,7 @@ final class PaneViewController: NSViewController {
                     self.entries = sorted
                     self.loadError = nil
                     self.applyCurrentFilter(preferredSelection: selectedPath)
+                    self.applyRecentChanges(directory: dirPath, entries: sorted, fromWatcher: fromWatcher)
                     let selected = self.listVC.selectedEntries()
                     if !selected.isEmpty { self.onSelectionUpdated?(selected.map(\.url)) }
                 }

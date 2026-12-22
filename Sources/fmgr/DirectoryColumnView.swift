@@ -9,6 +9,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
 
     let directoryPath: String
     private var entries: [FileEntry]
+    var recentChangeKeys: Set<String> = []
     private var widthConstraint: NSLayoutConstraint!
     private let scrollView = NSScrollView()
     private let tableView = FileTableView()
@@ -71,6 +72,26 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
             tableView.deselectAll(nil)
         }
         suppressSelection = false
+    }
+
+    func setRecentChangeKeys(_ keys: Set<String>) {
+        guard recentChangeKeys != keys else { return }
+        recentChangeKeys = keys
+        guard !entries.isEmpty else { return }
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
+    func selectAndReveal(path: String) -> Bool {
+        let key = RecentChangeTracker.canonicalKey(path)
+        guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == key }) else {
+            return false
+        }
+        suppressSelection = true
+        tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
+        tableView.scrollRowToVisible(idx)
+        suppressSelection = false
+        onSelectEntries?(selectedEntries)
+        return true
     }
 
     func moveSelection(delta: Int) {
@@ -173,7 +194,8 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         guard entries.indices.contains(row) else { return nil }
         let cell = (tableView.makeView(withIdentifier: Self.cellID, owner: self) as? ColumnEntryCellView)
             ?? ColumnEntryCellView(identifier: Self.cellID)
-        cell.configure(entry: entries[row])
+        let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
+        cell.configure(entry: entries[row], isRecentlyChanged: isRecent)
         return cell
     }
 

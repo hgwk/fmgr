@@ -101,6 +101,13 @@ extension PaneViewController {
         columnVC.onActiveColumnLoaded = { [weak self] matched, total, error in
             guard let self else { return }
             self.loadError = error
+            if error == nil, let tab = self.session.activeTab(in: self.side) {
+                self.applyRecentChanges(
+                    directory: tab.currentPath,
+                    entries: self.columnVC.activeColumnAllEntries,
+                    fromWatcher: self.lastReloadWasFromWatcher
+                )
+            }
             self.findBar.updateCount(matched: matched, total: total, hasQuery: self.isFiltering)
             let selected = self.columnVC.selectedEntries()
             if let error {

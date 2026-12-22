@@ -5,7 +5,10 @@ import FmgrCore
 final class ColumnEntryCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let recentDotView = NSView()
     private let trailingBadgeView = NSImageView()
+    private var dotWidthConstraint: NSLayoutConstraint!
+    private var dotGapConstraint: NSLayoutConstraint!
     private var trailingWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
@@ -24,6 +27,14 @@ final class ColumnEntryCellView: NSTableCellView {
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
 
+        recentDotView.wantsLayer = true
+        recentDotView.layer?.cornerRadius = 2.5
+        recentDotView.toolTip = "Changed recently"
+        recentDotView.isHidden = true
+        recentDotView.translatesAutoresizingMaskIntoConstraints = false
+        dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
+        dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
+
         trailingBadgeView.imageScaling = .scaleProportionallyDown
         trailingBadgeView.setContentHuggingPriority(.required, for: .horizontal)
         trailingBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -32,6 +43,7 @@ final class ColumnEntryCellView: NSTableCellView {
 
         addSubview(iconView)
         addSubview(nameField)
+        addSubview(recentDotView)
         addSubview(trailingBadgeView)
         imageView = iconView
         textField = nameField
@@ -44,7 +56,12 @@ final class ColumnEntryCellView: NSTableCellView {
 
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            nameField.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -6),
+            dotGapConstraint,
+
+            recentDotView.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -4),
+            recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            dotWidthConstraint,
+            recentDotView.heightAnchor.constraint(equalToConstant: 5),
 
             trailingBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             trailingBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -58,11 +75,20 @@ final class ColumnEntryCellView: NSTableCellView {
         fatalError("init(coder:) is unavailable")
     }
 
-    func configure(entry: FileEntry) {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
+    }
+
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false) {
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
         nameField.stringValue = entry.name
         nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
+        recentDotView.isHidden = !isRecentlyChanged
+        recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
+        dotWidthConstraint.constant = isRecentlyChanged ? 5 : 0
+        dotGapConstraint.constant = isRecentlyChanged ? -4 : 0
         if entry.isTraversableDirectory {
             trailingBadgeView.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
             trailingBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold)

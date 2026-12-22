@@ -16,8 +16,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Optional metadata flags (`--from`, `--note`) on `fmgr [open]` (backward-compatible with existing CLI invocations; dedicated `fmgr drop` alias still optional).
   - Clicking the bottom `RX` LED opens a transient stream of the last 10 recent agent-delivered items (timestamp, sender pill, memo, quick jump).
   - ~~Agent smart path copy (`⇧⌥⌘C`)~~: implemented (NFC-normalized, newline-joined).
-- [ ] **60s Highlight for Recently Changed Files**
-  - Reuse the `O_EVTONLY` directory watcher to subtly highlight newly created/modified files for 60 seconds with one-key jump + Quick Look review.
+- [x] **60s Highlight for Recently Changed Files (`⇧⌘J` Select Latest Change)**
+  - Reuses the `O_EVTONLY` directory watcher with a 60s TTL `RecentChangeTracker` to show a subtle `5×5pt` cobalt dot on newly created/modified entries (zero idle timers) and `⇧⌘J` to select/reveal the latest change (falling back to most recently modified file) for instant `Space` Quick Look.
 - [x] **Foundation Cloud Status (`dataless` / `☁️`) & Collapsible `LOCATIONS`**
   - Shows cloud-only (`icloud.and.arrow.down`) and downloading (`arrow.down.circle`) badges via `URLResourceKey.ubiquitousItemDownloadingStatusKey`, `ubiquitousItemIsDownloadingKey`, and `SF_DATALESS`, with a `"Download Now"` context-menu action (`startDownloadingUbiquitousItem(at:)`).
   - Resolves symlinked cloud mounts (e.g., `~/Google Drive`) before querying resource keys.

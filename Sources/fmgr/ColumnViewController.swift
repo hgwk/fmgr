@@ -10,7 +10,8 @@ final class ColumnViewController: NSViewController {
     private var previewDivider: NSView?
     private var currentPath: String = NSHomeDirectory()
     private var selectedFile: FileEntry?
-    private var activeColumnAllEntries: [FileEntry] = []
+    private(set) var activeColumnAllEntries: [FileEntry] = []
+    private var recentChangeKeys: Set<String> = []
     private var activeFilterQuery = ""
     private var loadGeneration = 0
     private var sortKey: FileSortKey = .name
@@ -134,6 +135,8 @@ final class ColumnViewController: NSViewController {
     func moveSelection(delta: Int) { columns.last?.moveSelection(delta: delta) }
     func openSelected() { columns.last?.openSelected() }
     func clearFilterState() { activeFilterQuery = "" }
+    func setRecentChangeKeys(_ keys: Set<String>) { recentChangeKeys = keys; columns.last?.setRecentChangeKeys(keys) }
+    func selectAndReveal(path: String) -> Bool { columns.last?.selectAndReveal(path: path) ?? false }
 
     func reload(
         path: String,
@@ -195,6 +198,7 @@ final class ColumnViewController: NSViewController {
             let displayed = isCurrent ? FolderEntryFilter.filter(item.entries, query: activeFilterQuery) : item.entries
             if isCurrent { activeCounts = (displayed.count, item.entries.count, item.error); activeColumnCount = displayed.count }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
+            if isCurrent { col.recentChangeKeys = recentChangeKeys }
             col.onActivate = { [weak self] in self?.onActivatePane?() }
             col.onSelectEntries = { [weak self] items in self?.handleSelection(entries: items, inColumnAt: idx, isCurrentColumn: isCurrent) }
             col.onDoubleClickEntries = { [weak self] items in self?.onOpenEntries?(items) }

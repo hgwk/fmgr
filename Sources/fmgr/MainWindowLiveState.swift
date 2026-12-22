@@ -43,6 +43,12 @@ extension MainWindowController {
         dualPaneVC.activePaneVC.copyAgentPaths()
     }
 
+    @objc func selectLatestChangeAction(_ sender: Any?) {
+        if dualPaneVC.activePaneVC.selectLatestChange() == nil {
+            dualPaneVC.activePaneVC.showTransientStatus("No items in folder")
+        }
+    }
+
     @objc func setupAgentSkillAction(_ sender: Any?) {
         let alert = NSAlert()
         alert.alertStyle = .informational

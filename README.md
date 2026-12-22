@@ -94,10 +94,12 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), bidirectional drag-and-drop with Finder and external
   apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
-- **Quick Jump (`⌘K` / `⌘P`) & In-Folder Find (`⌘F`):** Floating frecency +
-  bookmark fuzzy jumper (`⇧⌘G` prefills the current folder; `↩` active tab,
-  `⌘↩` new tab, `⌥↩` other pane) and instant per-pane in-memory filtering with
-  match counts.
+- **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
+  Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;
+  `↩` active tab, `⌘↩` new tab, `⌥↩` other pane), instant per-pane in-memory
+  filtering with match counts, and a subtle `5×5pt` cobalt dot highlighting
+  watcher-detected creations/modifications for 60 seconds (`⇧⌘J` selects the
+  latest change, falling back to the most recently modified file).
 - **CloudStorage, dataless badges & `LOCATIONS`:** Enumerates symlinked mounts
   such as `~/Google Drive`, counts their children accurately in Inspector, and
   watches the resolved target inode via `O_EVTONLY` kqueue while preserving
@@ -176,6 +178,7 @@ guide automatically with no stale skill copy.
 | --- | --- |
 | Focus address bar / omnibox | `⌘L` |
 | Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
+| Select latest changed / modified item | `⇧⌘J` |
 | In-folder Find Bar | `⌘F` |
 | Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
 | New tab / Close tab / Reopen closed tab | `⌘T` / `⌘W` / `⇧⌘T` |

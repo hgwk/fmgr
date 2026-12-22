@@ -52,7 +52,10 @@ final class ClearTableRowView: NSTableRowView {
 final class NameCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let recentDotView = NSView()
     private let cloudBadgeView = NSImageView()
+    private var dotWidthConstraint: NSLayoutConstraint!
+    private var dotGapConstraint: NSLayoutConstraint!
     private var cloudBadgeWidthConstraint: NSLayoutConstraint!
 
     init(identifier: NSUserInterfaceItemIdentifier) {
@@ -64,15 +67,23 @@ final class NameCellView: NSTableCellView {
         nameField.lineBreakMode = .byTruncatingMiddle
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
+        recentDotView.wantsLayer = true
+        recentDotView.layer?.cornerRadius = 2.5
+        recentDotView.toolTip = "Changed recently"
+        recentDotView.isHidden = true
+        recentDotView.translatesAutoresizingMaskIntoConstraints = false
         cloudBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
         cloudBadgeView.imageScaling = .scaleProportionallyDown
         cloudBadgeView.setContentHuggingPriority(.required, for: .horizontal)
         cloudBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
         cloudBadgeView.isHidden = true
         cloudBadgeView.translatesAutoresizingMaskIntoConstraints = false
+        dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
+        dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
         addSubview(iconView)
         addSubview(nameField)
+        addSubview(recentDotView)
         addSubview(cloudBadgeView)
         imageView = iconView
         textField = nameField
@@ -82,8 +93,12 @@ final class NameCellView: NSTableCellView {
             iconView.widthAnchor.constraint(equalToConstant: 16),
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
-            nameField.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
+            dotGapConstraint,
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            recentDotView.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
+            recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            dotWidthConstraint,
+            recentDotView.heightAnchor.constraint(equalToConstant: 5),
             cloudBadgeView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             cloudBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             cloudBadgeWidthConstraint,
@@ -96,11 +111,20 @@ final class NameCellView: NSTableCellView {
         fatalError("init(coder:) is unavailable")
     }
 
-    func configure(entry: FileEntry) {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
+    }
+
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false) {
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = entry.isHidden ? 0.55 : 1.0
         nameField.stringValue = entry.name
         nameField.textColor = entry.isHidden ? .secondaryLabelColor : .labelColor
+        recentDotView.isHidden = !isRecentlyChanged
+        recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
+        dotWidthConstraint.constant = isRecentlyChanged ? 5 : 0
+        dotGapConstraint.constant = isRecentlyChanged ? -4 : 0
         switch entry.cloudStatus {
         case .cloudOnly:
             cloudBadgeView.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")

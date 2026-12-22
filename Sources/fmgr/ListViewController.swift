@@ -13,6 +13,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private let emptyStateLabel = NSTextField(labelWithString: "")
     var entries: [FileEntry] = []
     var currentDirectoryPath: String = NSHomeDirectory()
+    private var recentChangeKeys: Set<String> = []
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
@@ -124,6 +125,23 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         isUpdatingSelection = false
     }
 
+    func setRecentChangeKeys(_ keys: Set<String>) {
+        guard recentChangeKeys != keys else { return }
+        recentChangeKeys = keys
+        guard !entries.isEmpty else { return }
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
+    func selectAndReveal(path: String) -> Bool {
+        let targetKey = RecentChangeTracker.canonicalKey(path)
+        guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else {
+            return false
+        }
+        tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
+        tableView.scrollRowToVisible(idx)
+        return true
+    }
+
     func moveSelection(delta: Int) {
         guard !entries.isEmpty else { return }
         let current = tableView.selectedRow
@@ -155,7 +173,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         if colID == Self.nameColID {
             let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NameCellView)
                 ?? NameCellView(identifier: colID)
-            cell.configure(entry: entry)
+            let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
+            cell.configure(entry: entry, isRecentlyChanged: isRecent)
             return cell
         }
         let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NSTableCellView)

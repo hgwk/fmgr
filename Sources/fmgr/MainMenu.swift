@@ -119,6 +119,7 @@ enum MainMenu {
         menu.addItem(item("Focus Address Bar", action: #selector(MainWindowController.focusOmniboxAction(_:)), key: "l", target: target))
         menu.addItem(item("Quick Jump…", action: #selector(MainWindowController.quickJumpAction(_:)), key: "k", target: target))
         menu.addItem(item("Go to Folder…", action: #selector(MainWindowController.goToFolderAction(_:)), key: "g", mods: [.command, .shift], target: target))
+        menu.addItem(item("Select Latest Change", action: #selector(MainWindowController.selectLatestChangeAction(_:)), key: "j", mods: [.command, .shift], target: target))
         menu.addItem(.separator())
         menu.addItem(item("Focus Left Pane", action: #selector(MainWindowController.focusLeftPaneAction(_:)), key: leftArrowKey, mods: [.control, .option], target: target))
         menu.addItem(item("Focus Right Pane", action: #selector(MainWindowController.focusRightPaneAction(_:)), key: rightArrowKey, mods: [.control, .option], target: target))
