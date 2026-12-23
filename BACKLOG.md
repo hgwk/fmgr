@@ -50,4 +50,4 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Sidebar Selection Pill Spacing**: inset disclosure chevron and icon cleanly inside the rounded selection pill.
 - [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option**
   - Optional pinned preview of the 5 most recent items in `~/Downloads`, and an option to open in a terminal multiplexer pane instead of Terminal.app.
-- [ ] **Split Near-300-Line Files**: `SessionTabActions.swift` (300 lines), `MainWindowController.swift` (298 lines), `ColumnViewController.swift` (293 lines).
+- [x] **Split Near-300-Line Files**: split `SessionTabActions` (+ `SessionNavigationActions`), `PaneLayoutAndActions` (+ `PaneChromeViews`), `ColumnViewController` (+ `ColumnViewSelectionAndPreview`), `MainWindowController` (+ `MainWindowActions`), and `InspectorView`/`InspectorPreviewWell` (+ `InspectorViewLayout`, `InspectorActionButton`).
