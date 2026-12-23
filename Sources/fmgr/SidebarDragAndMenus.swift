@@ -3,10 +3,17 @@ import FmgrCore
 
 extension SidebarViewController {
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-        guard rows.indices.contains(row), case let .bookmark(path, _, _, _, _, _, _) = rows[row] else { return nil }
-        let item = NSPasteboardItem()
-        item.setString(path, forType: Self.bookmarkDragType)
-        return item
+        guard rows.indices.contains(row) else { return nil }
+        switch rows[row] {
+        case let .bookmark(path, _, _, _, _, _, _):
+            let item = NSPasteboardItem()
+            item.setString(path, forType: Self.bookmarkDragType)
+            return item
+        case let .download(_, path, _):
+            return URL(fileURLWithPath: path) as NSURL
+        default:
+            return nil
+        }
     }
 
     func tableView(
@@ -123,6 +130,20 @@ extension SidebarViewController {
             menu.addItem(.separator())
             let pinned = session.isFolderPinned(path)
             menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
+            return menu
+        case let .download(_, path, isDirectory):
+            let menu = NSMenu()
+            menu.addItem(MenuActionItem(title: "Open") { [weak self] in
+                if isDirectory { self?.onOpenFolder?(path) } else { self?.onOpenFile?(path, false) }
+            })
+            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in
+                if isDirectory { self?.onOpenFolderNewTab?(path) } else { self?.onOpenFile?(path, true) }
+            })
+            menu.addItem(MenuActionItem(title: "Quick Look") { [weak self] in
+                self?.onQuickLook?([URL(fileURLWithPath: path)])
+            })
+            menu.addItem(.separator())
+            menu.addItem(MenuActionItem(title: "Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
             return menu
         default: return nil
         }

@@ -105,7 +105,8 @@ open /Applications/fmgr.app
   클라우드 전용 파일에는 `SF_DATALESS` / `ubiquitousItemDownloadingStatusKey`
   기반 다운로드 배지와 **Download Now** 우클릭 메뉴를 표시하며, 사이드바 하단의
   접이식 **`LOCATIONS`** 섹션에서 CloudStorage 마운트(계정 접미사 제거)와 외장
-  볼륨을 바로 열 수 있습니다. 읽기 오류는 리스트/컬럼 뷰 상태바에 표시합니다.
+  볼륨을 바로 열 수 있고, 그 아래 기본 접힘 상태인 **`DOWNLOADS`** 미니 섹션에서
+  최근 다운로드 5개 항목을 바로 드래그하거나 열어볼 수 있습니다. 읽기 오류는 리스트/컬럼 뷰 상태바에 표시합니다.
 - **에이전트 CLI & `RX` 활동 LED:** `DistributedNotificationCenter` 단일 라이터
   IPC와 원자적 `live-state.json` 발행을 통해 스크립트와 AI 에이전트가 실행 중인
   창 상태를 조회하거나 제어할 수 있습니다. 우측 하단 `6×6pt` LED는 조회 시
@@ -176,7 +177,7 @@ fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링�
 | Quick Jump / Go to Folder | `⌘K` 또는 `⌘P` / `⇧⌘G` |
 | 전체 방문 히스토리 패널 | `⌘Y` |
 | 최신 변경 / 최근 수정 항목 선택 | `⇧⌘J` |
-| 폴더 내 필터 (Find Bar) | `⌘F` |
+| 폴더 내 필터 (Find Bar) / 하위 폴더 검색 (`NSMetadataQuery`) | `⌘F` / `⇧⌘F` |
 | Quick Jump 실행 (현재 탭 / 새 탭 / 반대 패인) | `↩` / `⌘↩` / `⌥↩` |
 | 새 탭 / 닫기 / 닫은 탭 복구 | `⌘T` / `⌘W` / `⇧⌘T` |
 | 탭 전환 (1–8 / 마지막 탭) | `⌘1`–`⌘8` / `⌘9` |

@@ -153,6 +153,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
     public var isBookmarksBarVisible: Bool?
     public var isSidebarVisible: Bool?
     public var isLocationsCollapsed: Bool?
+    public var isDownloadsCollapsed: Bool?
     public var foldSidecars: Bool?
     public var foldOlderVersions: Bool?
 
@@ -166,6 +167,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         isBookmarksBarVisible: Bool? = nil,
         isSidebarVisible: Bool? = nil,
         isLocationsCollapsed: Bool? = nil,
+        isDownloadsCollapsed: Bool? = nil,
         foldSidecars: Bool? = nil,
         foldOlderVersions: Bool? = nil
     ) {
@@ -181,6 +183,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         self.isBookmarksBarVisible = isBookmarksBarVisible
         self.isSidebarVisible = isSidebarVisible
         self.isLocationsCollapsed = isLocationsCollapsed
+        self.isDownloadsCollapsed = isDownloadsCollapsed
         self.foldSidecars = foldSidecars
         self.foldOlderVersions = foldOlderVersions
     }

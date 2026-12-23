@@ -11,11 +11,15 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     private let tableView = SidebarTableView()
     private var cachedLocations: [SystemLocation] = []
     private var lastLocationsRefresh: Date?
+    private var cachedDownloads: [DownloadItem] = []
+    private var lastDownloadsRefresh: Date?
     var rows: [Row] = []
 
     var onOpenFolder: ((String) -> Void)?
     var onOpenFolderNewTab: ((String) -> Void)?
     var onOpenFolderOtherPane: ((String) -> Void)?
+    var onOpenFile: ((String, Bool) -> Void)?
+    var onQuickLook: (([URL]) -> Void)?
     var onDropFilesToFolder: (([URL], URL, DropAction) -> Void)?
     var onBookmarksAdded: ((Int) -> Void)?
     var onCreateBookmarkSection: (() -> Void)?
@@ -94,7 +98,11 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
             cachedLocations = SystemLocations.discover()
             lastLocationsRefresh = now
         }
-        rows = SidebarSectionModel.buildRows(session: session, locations: cachedLocations)
+        if lastDownloadsRefresh.map({ now.timeIntervalSince($0) > 5 }) ?? true {
+            cachedDownloads = RecentDownloads.list(limit: 5)
+            lastDownloadsRefresh = now
+        }
+        rows = SidebarSectionModel.buildRows(session: session, locations: cachedLocations, downloads: cachedDownloads)
         tableView.reloadData()
         tableView.sizeLastColumnToFit()
         if let activeRow = rows.firstIndex(where: {
@@ -118,14 +126,14 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
 
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
         switch rows[row] {
-        case .bookmark, .recent, .location: return true
-        case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader, .locationsHeader: return false
+        case .bookmark, .recent, .location, .download: return true
+        case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader, .locationsHeader, .downloadsHeader: return false
         }
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
         switch rows[row] {
-        case .bookmarksHeader, .recentHeader, .locationsHeader: return 26
+        case .bookmarksHeader, .recentHeader, .locationsHeader, .downloadsHeader: return 26
         case .sectionHeader: return 28
         case .bookmarksEmptyHint: return 28
         default: return 30
@@ -171,6 +179,17 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
             )
         case let .location(title, path, symbol, isCurrent):
             return SidebarActionRowView(title: title, symbol: symbol, tooltip: path, isCurrent: isCurrent)
+        case let .downloadsHeader(isCollapsed):
+            return SidebarActionRowView(
+                title: "DOWNLOADS",
+                symbol: "arrow.down.circle",
+                tooltip: "Recent Downloads",
+                isHeader: true,
+                isCollapsed: isCollapsed,
+                onToggleCollapse: { [weak self] in self?.session.toggleDownloadsCollapsed() }
+            )
+        case let .download(name, path, isDirectory):
+            return SidebarActionRowView(title: name, symbol: isDirectory ? "folder" : "doc", tooltip: path)
         }
     }
 
@@ -181,8 +200,16 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         switch rows[row] {
         case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _):
             if openInNewTab { onOpenFolderNewTab?(path) } else { onOpenFolder?(path) }
+        case let .download(_, path, isDirectory):
+            if isDirectory {
+                if openInNewTab { onOpenFolderNewTab?(path) } else { onOpenFolder?(path) }
+            } else {
+                onOpenFile?(path, openInNewTab)
+            }
         case .locationsHeader:
             session.toggleLocationsCollapsed()
+        case .downloadsHeader:
+            session.toggleDownloadsCollapsed()
         case .bookmarksHeader, .sectionHeader, .bookmarksEmptyHint, .recentHeader: break
         }
     }
@@ -191,6 +218,8 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         guard rows.indices.contains(row) else { return }
         switch rows[row] {
         case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _): onOpenFolderNewTab?(path)
+        case let .download(_, path, isDirectory):
+            if isDirectory { onOpenFolderNewTab?(path) } else { onOpenFile?(path, true) }
         default: break
         }
     }

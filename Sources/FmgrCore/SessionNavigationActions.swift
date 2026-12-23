@@ -176,4 +176,13 @@ extension SessionController {
             ws.setPane(pane, for: targetSide)
         }
     }
+
+    public var isDownloadsCollapsed: Bool {
+        snapshot.isDownloadsCollapsed ?? true
+    }
+
+    public func toggleDownloadsCollapsed() {
+        mutateSnapshot { $0.isDownloadsCollapsed = !($0.isDownloadsCollapsed ?? true) }
+        didMutate()
+    }
 }

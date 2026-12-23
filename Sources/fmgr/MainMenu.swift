@@ -85,6 +85,7 @@ enum MainMenu {
         menu.addItem(item("Deselect All", action: #selector(PaneViewController.deselectAll(_:)), key: "a", mods: [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item("Find…", action: #selector(MainWindowController.findAction(_:)), key: "f", target: target))
+        menu.addItem(item("Find in Subfolders…", action: #selector(MainWindowController.subtreeSearchAction(_:)), key: "f", mods: [.command, .shift], target: target))
         let root = NSMenuItem()
         root.submenu = menu
         return root

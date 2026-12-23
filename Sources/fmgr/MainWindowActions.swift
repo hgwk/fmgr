@@ -25,6 +25,8 @@ extension MainWindowController {
         sidebarVC.onOpenFolder = { [weak self] path in guard let self else { return }; self.session.openLocationFromShortcut(path: path, in: self.session.activePaneSide) }
         sidebarVC.onOpenFolderNewTab = { [weak self] path in guard let self else { return }; self.session.openTab(path: path, in: self.session.activePaneSide) }
         sidebarVC.onOpenFolderOtherPane = { [weak self] path in self?.dualPaneVC.openInOtherPane(url: URL(fileURLWithPath: path)) }
+        sidebarVC.onOpenFile = { [weak self] path, newTab in self?.openURLWithSelection(URL(fileURLWithPath: path), destination: newTab ? .newTab : .activeTab) }
+        sidebarVC.onQuickLook = { [weak self] urls in self?.quickLook.toggle(urls: urls) }
         sidebarVC.onDropFilesToFolder = { [weak self] sources, dest, action in self?.performExternalDrop(sources: sources, dest: dest, action: action) }
         sidebarVC.onBookmarksAdded = { [weak self] added in self?.dualPaneVC.activePaneVC.showTransientStatus(added > 0 ? "Bookmarked \(added) \(added == 1 ? "folder" : "folders")" : "Already bookmarked") }
         sidebarVC.onCreateBookmarkSection = { [weak self] in self?.promptNewBookmarkSection() }
@@ -106,6 +108,39 @@ extension MainWindowController {
     @objc func switchWorkspaceByTag(_ sender: NSMenuItem) { _ = session.selectWorkspace(atIndex: sender.tag) }
     @objc func quickJumpAction(_ sender: Any?) { showQuickJump(initialQuery: "") }
     @objc func findAction(_ sender: Any?) { dualPaneVC.activePaneVC.presentFindBar() }
+    @objc func subtreeSearchAction(_ sender: Any?) {
+        guard let hostWindow = window else { return }
+        let scopePath = session.activeTab()?.currentPath ?? NSHomeDirectory()
+        let panel = SubtreeSearchPanelController(
+            scopeURL: URL(fileURLWithPath: scopePath),
+            onOpen: { [weak self] url, destination in
+                self?.openURLWithSelection(url, destination: destination)
+            },
+            onQuickLook: { [weak self] urls in self?.quickLook.toggle(urls: urls) }
+        )
+        panel.present(over: hostWindow)
+    }
+
+    func openURLWithSelection(_ url: URL, destination: QuickJumpPanelController.OpenDestination) {
+        let isDirectory = LocalFileSystemEngine().directoryExists(at: url)
+        let folderPath = isDirectory ? url.path : url.deletingLastPathComponent().path
+        let targetSide: PaneSide
+        switch destination {
+        case .activeTab:
+            targetSide = session.activePaneSide
+            session.openLocationFromShortcut(path: folderPath, in: targetSide)
+        case .newTab:
+            targetSide = session.activePaneSide
+            session.openTab(path: folderPath, in: targetSide)
+        case .otherPane:
+            targetSide = session.activePaneSide.other
+            dualPaneVC.openInOtherPane(url: url)
+        }
+        if !isDirectory {
+            session.setSelectedPath(url.path, in: targetSide)
+        }
+        dualPaneVC.activePaneVC.focusContent()
+    }
     @objc func showHistoryAction(_ sender: Any?) {
         guard let hostWindow = window else { return }
         let panel = HistoryPanelController(session: session) { [weak self] path, destination in

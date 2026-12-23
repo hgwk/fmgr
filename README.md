@@ -112,7 +112,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   trailing download badge (`SF_DATALESS` / `ubiquitousItemDownloadingStatusKey`)
   with a **Download Now** context-menu action, and a collapsible **`LOCATIONS`**
   sidebar section lists CloudStorage mounts (account suffixes stripped) and
-  mounted volumes. Unreadable folders report inline errors in both List and
+  mounted volumes, followed by a collapsible **`DOWNLOADS`** mini-section
+  (collapsed by default) showing the 5 most recent items with `.fileURL` drag-out
+  and jump-to-parent selection. Unreadable folders report inline errors in both List and
   Column views.
 - **Agent CLI & `RX` activity LED:** Single-writer IPC over
   `DistributedNotificationCenter` plus atomic `live-state.json` publishing so
@@ -186,7 +188,7 @@ guide automatically with no stale skill copy.
 | Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
 | Full visit history panel | `⌘Y` |
 | Select latest changed / modified item | `⇧⌘J` |
-| In-folder Find Bar | `⌘F` |
+| In-folder Find Bar / Find in Subfolders (`NSMetadataQuery`) | `⌘F` / `⇧⌘F` |
 | Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
 | New tab / Close tab / Reopen closed tab | `⌘T` / `⌘W` / `⇧⌘T` |
 | Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |

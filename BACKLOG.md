@@ -37,8 +37,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure-Foundation `VersionStackGrouper` collapses sibling `_v01`/`-v2`/` v10` files numerically under the latest draft with a compact `+N` badge (NFC/NFD safe, date tie-break, skips standalone `v01`, dirs, and `~$*`).
 - [x] **Office Lock Badges & Sidecar Folding (`⌃⌘M`)**
   - Computes Office `~$*` lock status in `O(n)` before folding so locked `.docx`/`.xlsx`/`.pptx` files keep an orange `lock.fill` badge even when `~$*` is hidden; dims visible `~$*` lock files and toggles folding of `~$*` + `.transcript.json`/`.reviews.json`/`.release-reuse.json`/`.meta.json` sidecars with status-bar folded counts (`(N folded)`).
-- [ ] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
-  - Search filename, extension, and modification date strictly below the current folder with Quick Look and jump-to-parent support.
+- [x] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
+  - Debounced Spotlight query scoped strictly below the active folder with filename, extension, and recency (`Any time` / `24h` / `7 days` / `30 days`) filters, `Space` Quick Look, and jump-to-parent selection (`↩` / `⌘↩` / `⌥↩`).
 - [ ] **Thumbnail Grid View (`⌥⌘4`)** *(1-click `ImageIO` 2048px JPEG web copy done)*
   - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view (`ImageWebExporter` context-menu action already implemented).
 - [x] **Full History View (`⌘Y`) & `<`/`>` Back/Forward Tab History Menu**
@@ -49,6 +49,6 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Column View Initial Item Count**: ensure the status bar shows item count immediately on directory entry rather than just the folder name.
 - [x] **List View `Date Modified` Format**: unify with Inspector's compact `yyyy-MM-dd HH:mm` format to prevent truncation.
 - [x] **Sidebar Selection Pill Spacing**: inset disclosure chevron and icon cleanly inside the rounded selection pill.
-- [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option**
-  - Optional pinned preview of the 5 most recent items in `~/Downloads`, and an option to open in a terminal multiplexer pane instead of Terminal.app.
+- [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option** *(Recent Downloads `DOWNLOADS` collapsible sidebar section done; terminal multiplexer split remains open)*
+  - Collapsible `DOWNLOADS` sidebar section showing the 5 most recent items in `~/Downloads` (collapsed by default, drag-out `.fileURL`, jump-to-parent selection), plus an optional future setting to open in a terminal multiplexer pane instead of Terminal.app.
 - [x] **Split Near-300-Line Files**: split `SessionTabActions` (+ `SessionNavigationActions`), `PaneLayoutAndActions` (+ `PaneChromeViews`), `ColumnViewController` (+ `ColumnViewSelectionAndPreview`), `MainWindowController` (+ `MainWindowActions`), and `InspectorView`/`InspectorPreviewWell` (+ `InspectorViewLayout`, `InspectorActionButton`).
