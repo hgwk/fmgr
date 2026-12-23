@@ -10,8 +10,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Collapsible floating shelf holding unique file/folder references (NFC-normalized dedup) for drag-out (`Drag All` or individual chips), `Copy Here`, `Move Here`, `Zip Here…` (symlink staging, duplicate basename safe), and `Copy Paths` (NFC).
 - [x] **Bidirectional Agent Context (`fmgr current --json`, `fmgr selection` / `sel --json`)**
   - Keeps single-writer `DistributedNotificationCenter` IPC while atomically publishing `live-state.json` (`pid`, active workspace/badge, left/right pane paths, active pane, selected paths, `updatedAt`) for read-only CLI inspection and `xargs -0` pipelines.
-- [ ] **Send Selection to Terminal Agent Pane**
-  - Optional popover listing open terminal agent panes (when installed) and injecting selected paths directly into the chosen pane's input line.
+- [x] **Send Selection to Terminal Agent Pane (`⌃⇧R`)**
+  - Pure-Foundation `TerminalPaneBridge` discovers live terminal shell blocks via optional `rex` CLI (gracefully reports when unavailable), injects NFC-normalized shell-escaped paths (with optional `@` prefix) without sending Enter, and adds an optional `"Open in Terminal Split"` (`rex split -c <dir>`).
 - [x] **`RX` LED Inbox / Recent Agent Drops** *(implemented `--from` / `--note` on `fmgr [open]` + clickable `RX` LED inbox popover)*
   - Optional metadata flags (`--from`, `--note`) on `fmgr [open]` (backward-compatible with existing CLI invocations; dedicated `fmgr drop` alias still optional).
   - Clicking the bottom `RX` LED opens a transient stream of the last 10 recent agent-delivered items (timestamp, sender pill, memo, quick jump).
@@ -49,6 +49,6 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Column View Initial Item Count**: ensure the status bar shows item count immediately on directory entry rather than just the folder name.
 - [x] **List View `Date Modified` Format**: unify with Inspector's compact `yyyy-MM-dd HH:mm` format to prevent truncation.
 - [x] **Sidebar Selection Pill Spacing**: inset disclosure chevron and icon cleanly inside the rounded selection pill.
-- [ ] **Recent Downloads Mini-Section & Terminal Pane Split Option** *(Recent Downloads `DOWNLOADS` collapsible sidebar section done; terminal multiplexer split remains open)*
-  - Collapsible `DOWNLOADS` sidebar section showing the 5 most recent items in `~/Downloads` (collapsed by default, drag-out `.fileURL`, jump-to-parent selection), plus an optional future setting to open in a terminal multiplexer pane instead of Terminal.app.
+- [x] **Recent Downloads Mini-Section & Terminal Pane Split Option**
+  - Collapsible `DOWNLOADS` sidebar section showing the 5 most recent items in `~/Downloads` (collapsed by default, drag-out `.fileURL`, jump-to-parent selection), plus optional `"Open in Terminal Split"` (`rex split -c <dir>`) leaving default `⌥⌘↩` Terminal.app intact.
 - [x] **Split Near-300-Line Files**: split `SessionTabActions` (+ `SessionNavigationActions`), `PaneLayoutAndActions` (+ `PaneChromeViews`), `ColumnViewController` (+ `ColumnViewSelectionAndPreview`), `MainWindowController` (+ `MainWindowActions`), and `InspectorView`/`InspectorPreviewWell` (+ `InspectorViewLayout`, `InspectorActionButton`).

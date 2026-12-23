@@ -4,6 +4,19 @@ import FmgrCore
 extension PaneViewController {
     func buildMenu(for targets: [FileEntry]) -> NSMenu {
         let currentPath = session.activeTab(in: side)?.currentPath ?? NSHomeDirectory()
+        let openInTerminalSplit: (@MainActor () -> Void)?
+        if TerminalPaneBridge.findRexBinary() != nil {
+            openInTerminalSplit = { [weak self] in
+                let target = targets.first?.url ?? URL(fileURLWithPath: currentPath)
+                self?.onOpenInTerminalSplit?(target)
+            }
+        } else {
+            openInTerminalSplit = nil
+        }
+        let sendToTerminalPane: @MainActor () -> Void = { [weak self] in
+            let urls = targets.isEmpty ? [URL(fileURLWithPath: currentPath)] : targets.map(\.url)
+            self?.onSendToTerminalPane?(urls)
+        }
         return ContextMenuBuilder.entryMenu(.init(
             entries: targets,
             isFolderPinned: { [weak self] path in self?.session.isFolderPinned(path) ?? false },
@@ -33,6 +46,8 @@ extension PaneViewController {
             copyPath: { [weak self] in self?.copyCurrentOrSelectedPaths(targets) },
             copyAgentPaths: { [weak self] in self?.copyAgentPaths(targets) },
             openInTerminal: { [weak self] in self?.openInTerminal(targets) },
+            openInTerminalSplit: openInTerminalSplit,
+            sendToTerminalPane: sendToTerminalPane,
             revealInFinder: { [weak self] in self?.revealInFinder(targets) },
             newFolder: { [weak self] in self?.createNewFolder() },
             reload: { [weak self] in self?.reloadCurrentDirectory(force: true) },

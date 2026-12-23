@@ -45,6 +45,8 @@ enum ContextMenuBuilder {
         let copyPath: @MainActor () -> Void
         let copyAgentPaths: @MainActor () -> Void
         let openInTerminal: @MainActor () -> Void
+        let openInTerminalSplit: (@MainActor () -> Void)?
+        let sendToTerminalPane: (@MainActor () -> Void)?
         let revealInFinder: @MainActor () -> Void
         let newFolder: @MainActor () -> Void
         let reload: @MainActor () -> Void
@@ -75,6 +77,12 @@ enum ContextMenuBuilder {
             menu.addItem(MenuActionItem(title: "Copy Path", handler: actions.copyPath))
             menu.addItem(MenuActionItem(title: "Copy Agent Paths (NFC)", handler: actions.copyAgentPaths))
             menu.addItem(MenuActionItem(title: "Open in Terminal", handler: actions.openInTerminal))
+            if let openSplit = actions.openInTerminalSplit {
+                menu.addItem(MenuActionItem(title: "Open in Terminal Split", handler: openSplit))
+            }
+            if let sendPane = actions.sendToTerminalPane {
+                menu.addItem(MenuActionItem(title: "Send to Terminal Pane…", handler: sendPane))
+            }
             menu.addItem(MenuActionItem(title: "Reveal in Finder", handler: actions.revealInFinder))
             return menu
         }
@@ -117,6 +125,12 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: "Copy Path", handler: actions.copyPath))
         menu.addItem(MenuActionItem(title: "Copy Agent Paths (NFC)", handler: actions.copyAgentPaths))
         menu.addItem(MenuActionItem(title: "Open in Terminal", handler: actions.openInTerminal))
+        if let openSplit = actions.openInTerminalSplit {
+            menu.addItem(MenuActionItem(title: "Open in Terminal Split", handler: openSplit))
+        }
+        if let sendPane = actions.sendToTerminalPane {
+            menu.addItem(MenuActionItem(title: "Send to Terminal Pane…", handler: sendPane))
+        }
         menu.addItem(MenuActionItem(title: "Reveal in Finder", handler: actions.revealInFinder))
         return menu
     }

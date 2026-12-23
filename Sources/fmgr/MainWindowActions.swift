@@ -38,6 +38,14 @@ extension MainWindowController {
             self?.quickLook.update(urls: urls)
             self?.updateInspector(explicitURLs: urls)
         }
+        for pane in [dualPaneVC.leftPaneVC, dualPaneVC.rightPaneVC] {
+            pane.onSendToTerminalPane = { [weak self] urls in
+                self?.presentTerminalPanePopover(for: urls)
+            }
+            pane.onOpenInTerminalSplit = { [weak self] url in
+                self?.openDirectoryInTerminalSplit(url)
+            }
+        }
         inspectorVC.onQuickLook = { [weak self] urls in self?.quickLook.toggle(urls: urls) }
         inspectorVC.onReveal = { urls in NSWorkspace.shared.activateFileViewerSelecting(urls) }
         inspectorVC.onOpenInTerminal = { urls in
@@ -100,6 +108,42 @@ extension MainWindowController {
     @objc func trashAction(_ sender: Any?) { dualPaneVC.activePaneVC.trashSelected() }
     @objc func copyPathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyCurrentOrSelectedPaths() }
     @objc func openInTerminalAction(_ sender: Any?) { dualPaneVC.activePaneVC.openInTerminal() }
+    @objc func openInTerminalSplitAction(_ sender: Any?) {
+        let dir = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first
+            .map { LocalFileSystemEngine().directoryExists(at: $0) ? $0 : $0.deletingLastPathComponent() }
+            ?? URL(fileURLWithPath: session.activeTab()?.currentPath ?? NSHomeDirectory())
+        openDirectoryInTerminalSplit(dir)
+    }
+    @objc func sendToTerminalPaneAction(_ sender: Any?) {
+        presentTerminalPanePopover(for: dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory())
+    }
+    private func presentTerminalPanePopover(for urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let paneVC = dualPaneVC.activePaneVC
+        let popover = TerminalPanePopoverController(urls: urls) { [weak paneVC] msg in
+            paneVC?.showTransientStatus(msg)
+        }
+        popover.present(relativeTo: paneVC.activityLED)
+    }
+    private func openDirectoryInTerminalSplit(_ url: URL) {
+        let dir = LocalFileSystemEngine().directoryExists(at: url) ? url : url.deletingLastPathComponent()
+        let paneVC = dualPaneVC.activePaneVC
+        guard let rexURL = TerminalPaneBridge.findRexBinary() else {
+            paneVC.showTransientStatus("rex CLI not found")
+            return
+        }
+        Task { @MainActor [weak paneVC] in
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try TerminalPaneBridge.openInRexSplit(directory: dir, rexURL: rexURL) }
+            }.value
+            switch result {
+            case .success:
+                paneVC?.showTransientStatus("Opened split in \(dir.lastPathComponent)")
+            case let .failure(error):
+                paneVC?.showTransientStatus("Terminal split failed: \(error.localizedDescription)", duration: 3.5)
+            }
+        }
+    }
     @objc func revealInFinderAction(_ sender: Any?) { dualPaneVC.activePaneVC.revealInFinder() }
     @objc func openInOtherPaneAction(_ sender: Any?) { if let first = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first { dualPaneVC.openInOtherPane(url: first) } }
     @objc func copyToOtherPaneAction(_ sender: Any?) { dualPaneVC.copyToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url)) }
