@@ -54,7 +54,8 @@ extension PaneViewController {
 
     func applyCurrentFilter(preferredSelection: String? = nil) {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
+        switch tab.viewMode {
+        case .list, .grid:
             let lockedKeys = SidecarAndLockFilter.officeLockedKeys(in: entries)
             let fold = session.isFoldingSidecars
             let sidecarFiltered = SidecarAndLockFilter.filter(entries, foldSidecars: fold)
@@ -67,7 +68,8 @@ extension PaneViewController {
             foldedVersionCount = versioned.totalFoldedCount
             let filtered = FolderEntryFilter.filter(base, query: findQuery)
             displayedEntries = filtered
-            let selected = preferredSelection ?? listVC.selectedEntries().first?.path
+            let currentSelected = tab.viewMode == .grid ? gridVC.selectedEntries().first?.path : listVC.selectedEntries().first?.path
+            let selected = preferredSelection ?? currentSelected
             let nextSelected: String?
             if let selected, filtered.contains(where: { $0.path == selected }) {
                 nextSelected = selected
@@ -77,18 +79,26 @@ extension PaneViewController {
                 nextSelected = nil
             }
             let emptyMessage = isFiltering ? "No matching items" : "Empty folder"
-            listVC.setOfficeLockedKeys(lockedKeys)
-            listVC.setFoldedVersionCounts(versioned.foldedCountByPath)
-            listVC.update(
-                entries: filtered,
-                sortKey: tab.sortKey,
-                ascending: tab.sortAscending,
-                selectedPath: nextSelected,
-                emptyMessage: emptyMessage
-            )
-            findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
-            updateStatusBar(entries: filtered, selected: listVC.selectedEntries())
-        } else {
+            if tab.viewMode == .grid {
+                gridVC.setOfficeLockedKeys(lockedKeys)
+                gridVC.setFoldedVersionCounts(versioned.foldedCountByPath)
+                gridVC.update(entries: filtered, selectedPath: nextSelected, emptyMessage: emptyMessage)
+                findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
+                updateStatusBar(entries: filtered, selected: gridVC.selectedEntries())
+            } else {
+                listVC.setOfficeLockedKeys(lockedKeys)
+                listVC.setFoldedVersionCounts(versioned.foldedCountByPath)
+                listVC.update(
+                    entries: filtered,
+                    sortKey: tab.sortKey,
+                    ascending: tab.sortAscending,
+                    selectedPath: nextSelected,
+                    emptyMessage: emptyMessage
+                )
+                findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
+                updateStatusBar(entries: filtered, selected: listVC.selectedEntries())
+            }
+        case .column:
             let fold = session.isFoldingSidecars
             foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: columnVC.activeColumnAllEntries) : 0
             let counts = columnVC.applyFilter(query: findQuery, preferredSelection: preferredSelection)
@@ -107,9 +117,10 @@ extension PaneViewController {
 
     func refreshFindCount() {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
+        switch tab.viewMode {
+        case .list, .grid:
             findBar.updateCount(matched: displayedEntries.count, total: entries.count, hasQuery: isFiltering)
-        } else {
+        case .column:
             let counts = columnVC.applyFilter(query: findQuery)
             findBar.updateCount(matched: counts.matched, total: counts.total, hasQuery: isFiltering)
         }

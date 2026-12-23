@@ -11,10 +11,10 @@ extension PaneViewController {
 
     func pushRecentChangeKeys(_ keys: Set<String>) {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
-            listVC.setRecentChangeKeys(keys)
-        } else {
-            columnVC.setRecentChangeKeys(keys)
+        switch tab.viewMode {
+        case .list: listVC.setRecentChangeKeys(keys)
+        case .column: columnVC.setRecentChangeKeys(keys)
+        case .grid: gridVC.setRecentChangeKeys(keys)
         }
     }
 
@@ -38,16 +38,20 @@ extension PaneViewController {
     @discardableResult
     func selectLatestChange() -> (name: String, isLive: Bool)? {
         guard let tab = session.activeTab(in: side) else { return nil }
-        let source = tab.viewMode == .list ? displayedEntries : columnVC.activeColumnAllEntries
+        let source: [FileEntry]
+        switch tab.viewMode {
+        case .list, .grid: source = displayedEntries
+        case .column: source = columnVC.activeColumnAllEntries
+        }
         let livePath = changeTracker.latestChangedPath(in: source)
         let targetPath = livePath ?? RecentChangeTracker.mostRecentlyModifiedPath(in: source)
         guard let targetPath else { return nil }
 
         session.setSelectedPath(targetPath, in: side)
-        if tab.viewMode == .list {
-            _ = listVC.selectAndReveal(path: targetPath)
-        } else {
-            _ = columnVC.selectAndReveal(path: targetPath)
+        switch tab.viewMode {
+        case .list: _ = listVC.selectAndReveal(path: targetPath)
+        case .column: _ = columnVC.selectAndReveal(path: targetPath)
+        case .grid: _ = gridVC.selectAndReveal(path: targetPath)
         }
         let name = DirectoryHistory.displayTitle(for: targetPath)
         let isLive = livePath != nil

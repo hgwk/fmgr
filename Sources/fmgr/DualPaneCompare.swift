@@ -75,7 +75,10 @@ extension MainWindowController {
 
     private func currentEntries(for pane: PaneViewController) -> [FileEntry] {
         guard let tab = session.activeTab(in: pane.side) else { return [] }
-        return tab.viewMode == .list ? pane.entries : pane.columnVC.activeColumnAllEntries
+        switch tab.viewMode {
+        case .list, .grid: return pane.entries
+        case .column: return pane.columnVC.activeColumnAllEntries
+        }
     }
 
     private func applyCompareStateToPanes() {
@@ -90,10 +93,14 @@ extension PaneViewController {
         diffBadges = badges
         hideIdenticalInCompare = hideIdentical
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
+        switch tab.viewMode {
+        case .list:
             listVC.setDiffBadges(badges)
             applyCurrentFilter(preferredSelection: listVC.selectedEntries().first?.path)
-        } else {
+        case .grid:
+            gridVC.setDiffBadges(badges)
+            applyCurrentFilter(preferredSelection: gridVC.selectedEntries().first?.path)
+        case .column:
             columnVC.columns.last?.setDiffBadges(badges)
             if hideIdentical {
                 let filtered = columnVC.activeColumnAllEntries.filter {

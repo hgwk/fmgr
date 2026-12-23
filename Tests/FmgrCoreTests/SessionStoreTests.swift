@@ -59,4 +59,14 @@ struct SessionStoreTests {
         let store = SessionStore(fileURL: tempURL)
         #expect(store.load() == nil)
     }
+
+    @Test func viewModeCodableRoundTripsListColumnAndGrid() throws {
+        for mode in [ViewMode.list, .column, .grid] {
+            let tab = TabState(path: "/Users/demo", viewMode: mode)
+            let data = try JSONEncoder().encode(tab)
+            let decoded = try JSONDecoder().decode(TabState.self, from: data)
+            #expect(decoded.viewMode == mode)
+        }
+        #expect(ViewMode.allCases == [.list, .column, .grid])
+    }
 }

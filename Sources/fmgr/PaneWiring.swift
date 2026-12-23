@@ -65,18 +65,18 @@ extension PaneViewController {
         }
         findBar.onMoveSelection = { [weak self] delta in
             guard let self, let tab = self.session.activeTab(in: self.side) else { return }
-            if tab.viewMode == .list {
-                self.listVC.moveSelection(delta: delta)
-            } else {
-                self.columnVC.moveSelection(delta: delta)
+            switch tab.viewMode {
+            case .list: self.listVC.moveSelection(delta: delta)
+            case .column: self.columnVC.moveSelection(delta: delta)
+            case .grid: self.gridVC.moveSelection(delta: delta)
             }
         }
         findBar.onOpenSelected = { [weak self] in
             guard let self, let tab = self.session.activeTab(in: self.side) else { return }
-            if tab.viewMode == .list {
-                self.listVC.openSelected()
-            } else {
-                self.columnVC.openSelected()
+            switch tab.viewMode {
+            case .list: self.listVC.openSelected()
+            case .column: self.columnVC.openSelected()
+            case .grid: self.gridVC.openSelected()
             }
         }
         findBar.onDismiss = { [weak self] in
@@ -99,6 +99,17 @@ extension PaneViewController {
         }
         listVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
         listVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
+
+        gridVC.onActivatePane = { [weak self] in guard let self else { return }; self.onActivatePane?(self.side) }
+        gridVC.onSelectionChange = { [weak self] selected in
+            guard let self else { return }
+            self.session.setSelectedPath(selected.first?.path, in: self.side)
+            self.updateStatusBar(entries: self.displayedEntries, selected: selected)
+            self.onSelectionUpdated?(selected.map(\.url))
+        }
+        gridVC.onOpenEntries = { [weak self] items in self?.openEntries(items) }
+        gridVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
+        gridVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
 
         columnVC.onActivatePane = { [weak self] in guard let self else { return }; self.onActivatePane?(self.side) }
         columnVC.onNavigate = { [weak self] path in

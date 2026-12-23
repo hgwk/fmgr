@@ -1,0 +1,279 @@
+import AppKit
+import FmgrCore
+@preconcurrency import QuickLookThumbnailing
+
+@MainActor
+private enum GridThumbnailCache {
+    static let cache: NSCache<NSString, NSImage> = {
+        let c = NSCache<NSString, NSImage>()
+        c.countLimit = 256
+        return c
+    }()
+}
+
+@MainActor
+final class GridItemView: NSCollectionViewItem {
+    static let identifier = NSUserInterfaceItemIdentifier("GridItemView")
+
+    private let cardLayerView = NSView()
+    private let thumbView = NSImageView()
+    private let nameLabel = NSTextField(wrappingLabelWithString: "")
+    private let changeDot = NSView()
+    private let lockBadge = NSImageView()
+    private let cloudBadge = NSImageView()
+    private let versionLabel = NSTextField(labelWithString: "")
+    private let diffLabel = NSTextField(labelWithString: "")
+
+    private var currentPath: String?
+    private var loadGeneration = 0
+    private var pendingRequest: QLThumbnailGenerator.Request?
+
+    var onDoubleClick: (() -> Void)?
+
+    override func loadView() {
+        let root = GridItemRootView()
+        root.onDoubleClick = { [weak self] in self?.onDoubleClick?() }
+        root.wantsLayer = true
+
+        cardLayerView.wantsLayer = true
+        cardLayerView.translatesAutoresizingMaskIntoConstraints = false
+
+        thumbView.imageScaling = .scaleProportionallyUpOrDown
+        thumbView.imageAlignment = .alignCenter
+        thumbView.wantsLayer = true
+        thumbView.translatesAutoresizingMaskIntoConstraints = false
+
+        nameLabel.font = .systemFont(ofSize: 11, weight: .regular)
+        nameLabel.textColor = .labelColor
+        nameLabel.alignment = .center
+        nameLabel.maximumNumberOfLines = 2
+        nameLabel.lineBreakMode = .byTruncatingMiddle
+        nameLabel.cell?.truncatesLastVisibleLine = true
+        nameLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        changeDot.wantsLayer = true
+        changeDot.layer?.cornerRadius = 2.5
+        changeDot.layer?.backgroundColor = FmgrTheme.cobalt.cgColor
+        changeDot.isHidden = true
+        changeDot.translatesAutoresizingMaskIntoConstraints = false
+
+        lockBadge.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Locked")
+        lockBadge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        lockBadge.contentTintColor = .systemOrange
+        lockBadge.isHidden = true
+        lockBadge.translatesAutoresizingMaskIntoConstraints = false
+
+        cloudBadge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
+        cloudBadge.contentTintColor = FmgrTheme.secondaryInk
+        cloudBadge.isHidden = true
+        cloudBadge.translatesAutoresizingMaskIntoConstraints = false
+
+        versionLabel.font = FmgrTheme.monoDigit(size: 9, weight: .semibold)
+        versionLabel.textColor = FmgrTheme.accentText
+        versionLabel.alignment = .center
+        versionLabel.wantsLayer = true
+        versionLabel.layer?.cornerRadius = 4
+        versionLabel.layer?.backgroundColor = FmgrTheme.cobalt.withAlphaComponent(0.18).cgColor
+        versionLabel.isHidden = true
+        versionLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        diffLabel.font = FmgrTheme.monoDigit(size: 9.5, weight: .bold)
+        diffLabel.alignment = .center
+        diffLabel.isHidden = true
+        diffLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        root.addSubview(cardLayerView)
+        cardLayerView.addSubview(thumbView)
+        cardLayerView.addSubview(nameLabel)
+        cardLayerView.addSubview(changeDot)
+        cardLayerView.addSubview(lockBadge)
+        cardLayerView.addSubview(cloudBadge)
+        cardLayerView.addSubview(versionLabel)
+        cardLayerView.addSubview(diffLabel)
+
+        NSLayoutConstraint.activate([
+            cardLayerView.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 2),
+            cardLayerView.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -2),
+            cardLayerView.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
+            cardLayerView.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -2),
+
+            thumbView.centerXAnchor.constraint(equalTo: cardLayerView.centerXAnchor),
+            thumbView.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 10),
+            thumbView.widthAnchor.constraint(equalToConstant: 80),
+            thumbView.heightAnchor.constraint(equalToConstant: 72),
+
+            nameLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 6),
+            nameLabel.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
+            nameLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: 5),
+            nameLabel.bottomAnchor.constraint(lessThanOrEqualTo: cardLayerView.bottomAnchor, constant: -5),
+
+            changeDot.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 8),
+            changeDot.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 8),
+            changeDot.widthAnchor.constraint(equalToConstant: 5),
+            changeDot.heightAnchor.constraint(equalToConstant: 5),
+
+            lockBadge.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
+            lockBadge.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -14),
+
+            cloudBadge.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -7),
+            cloudBadge.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 6),
+
+            versionLabel.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
+            versionLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -15),
+            versionLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 20),
+
+            diffLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
+            diffLabel.topAnchor.constraint(equalTo: changeDot.bottomAnchor, constant: 2),
+        ])
+        view = root
+        updateSelectionAppearance()
+    }
+
+    override var isSelected: Bool {
+        didSet { updateSelectionAppearance() }
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        cancelPendingThumbnail()
+        currentPath = nil
+        thumbView.image = nil
+        thumbView.layer?.cornerRadius = 0
+        thumbView.layer?.masksToBounds = false
+        changeDot.isHidden = true
+        lockBadge.isHidden = true
+        cloudBadge.isHidden = true
+        versionLabel.isHidden = true
+        diffLabel.isHidden = true
+    }
+
+    func configure(
+        entry: FileEntry,
+        isRecentlyChanged: Bool,
+        isOfficeLocked: Bool,
+        foldedVersionCount: Int,
+        diffBadge: DiffBadge?
+    ) {
+        cancelPendingThumbnail()
+        currentPath = entry.path
+        nameLabel.stringValue = entry.name
+        let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
+        let alpha: CGFloat = isLockFile ? 0.52 : 1.0
+        nameLabel.alphaValue = alpha
+        thumbView.alphaValue = alpha
+        view.toolTip = entry.name
+
+        changeDot.isHidden = !isRecentlyChanged
+        changeDot.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: view.effectiveAppearance)
+        lockBadge.isHidden = !isOfficeLocked
+
+        switch entry.cloudStatus {
+        case .cloudOnly:
+            cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")
+            cloudBadge.isHidden = false
+        case .downloading:
+            cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading")
+            cloudBadge.isHidden = false
+        case .downloaded, .local:
+            cloudBadge.isHidden = true
+        }
+
+        if foldedVersionCount > 0 {
+            versionLabel.stringValue = "+\(foldedVersionCount)"
+            versionLabel.isHidden = false
+        } else {
+            versionLabel.isHidden = true
+        }
+
+        if let diffBadge {
+            diffLabel.stringValue = diffBadge.symbol
+            diffLabel.textColor = diffColor(for: diffBadge)
+            diffLabel.toolTip = diffBadge.tooltip
+            diffLabel.isHidden = false
+        } else {
+            diffLabel.isHidden = true
+        }
+
+        let cacheKey = "\(entry.path)|\(entry.modifiedAt?.timeIntervalSince1970 ?? 0)|\(entry.size ?? -1)"
+        if let cached = GridThumbnailCache.cache.object(forKey: cacheKey as NSString) {
+            thumbView.image = cached
+            thumbView.layer?.cornerRadius = 6
+            thumbView.layer?.masksToBounds = true
+            return
+        }
+
+        thumbView.image = IconCache.shared.icon(for: entry, size: 64)
+        thumbView.layer?.cornerRadius = 0
+        thumbView.layer?.masksToBounds = false
+
+        // Skip QLThumbnailGenerator on directories and cloud-only placeholders so we never trigger downloads.
+        guard !entry.isDirectory, entry.cloudStatus != .cloudOnly else { return }
+        loadGeneration += 1
+        let gen = loadGeneration
+        let targetPath = entry.path
+        let request = QLThumbnailGenerator.Request(
+            fileAt: entry.url,
+            size: CGSize(width: 160, height: 160),
+            scale: 2,
+            representationTypes: [.thumbnail]
+        )
+        pendingRequest = request
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
+            guard let cgImage = rep?.cgImage else { return }
+            let size = NSSize(width: cgImage.width / 2, height: cgImage.height / 2)
+            Task { @MainActor [weak self] in
+                guard let self, self.loadGeneration == gen, self.currentPath == targetPath else { return }
+                let img = NSImage(cgImage: cgImage, size: size)
+                GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString)
+                self.thumbView.image = img
+                self.thumbView.layer?.cornerRadius = 6
+                self.thumbView.layer?.masksToBounds = true
+                self.pendingRequest = nil
+            }
+        }
+    }
+
+    private func cancelPendingThumbnail() {
+        if let pendingRequest {
+            QLThumbnailGenerator.shared.cancel(pendingRequest)
+            self.pendingRequest = nil
+        }
+    }
+
+    private func updateSelectionAppearance() {
+        let appearance = view.effectiveAppearance
+        if isSelected {
+            cardLayerView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.tabActiveFill, for: appearance)
+            FmgrTheme.applyHairlineBorder(
+                cardLayerView.layer, cornerRadius: 8,
+                color: FmgrTheme.cobalt.withAlphaComponent(0.55), borderWidth: 0.5, appearance: appearance
+            )
+        } else {
+            cardLayerView.layer?.backgroundColor = NSColor.clear.cgColor
+            cardLayerView.layer?.borderWidth = 0
+            cardLayerView.layer?.cornerRadius = 8
+        }
+    }
+
+    private func diffColor(for badge: DiffBadge) -> NSColor {
+        switch badge {
+        case .identical: return .tertiaryLabelColor
+        case .newerHere: return .systemGreen
+        case .olderHere: return .systemOrange
+        case .different: return .systemRed
+        case .onlyHere: return FmgrTheme.accentText
+        }
+    }
+}
+
+@MainActor
+private final class GridItemRootView: NSView {
+    var onDoubleClick: (() -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if event.clickCount == 2 {
+            onDoubleClick?()
+        }
+    }
+}

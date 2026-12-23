@@ -93,8 +93,11 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   items to the other pane. The collapsible **`STASH`** shelf holds references
   across folders (NFC-deduplicated) for single/batch drag-out, `Copy Here`,
   `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`.
-- **List (`⌥⌘2`) & Column (`⌥⌘3`) views:** Omnibox-styled rounded List View
-  header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
+- **List (`⌥⌘2`), Column (`⌥⌘3`) & Grid (`⌥⌘4`) views:** Omnibox-styled rounded List View
+  header, multi-column browser, and a transparent `NSCollectionView` +
+  `QLThumbnailGenerator` thumbnail grid view (cloud-safe, `NSCache`-backed, with
+  lock/cloud/change/version/diff corner badges). Multi-select (`⌘A` / `⌥⌘A` /
+  `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
   move, and trash), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
   upscales), bidirectional drag-and-drop with Finder and external
@@ -200,7 +203,7 @@ guide automatically with no stale skill copy.
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
 | Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
-| List view / Column view | `⌥⌘2` / `⌥⌘3` |
+| List view / Column view / Grid view | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
 | Select All / Deselect All | `⌘A` / `⌥⌘A` |
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |

@@ -10,6 +10,7 @@ public enum FileSortKey: String, Codable, Sendable, CaseIterable {
 public enum ViewMode: String, Codable, Sendable, CaseIterable {
     case list
     case column
+    case grid
 }
 
 public enum PaneSide: String, Codable, Sendable {

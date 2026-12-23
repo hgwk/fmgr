@@ -1,0 +1,254 @@
+import AppKit
+import FmgrCore
+
+@MainActor
+final class GridViewController: NSViewController, NSCollectionViewDataSource, NSCollectionViewDelegate {
+    private let scrollView = NSScrollView()
+    private let collectionView = GridCollectionView()
+    private let emptyStateLabel = NSTextField(labelWithString: "")
+
+    var entries: [FileEntry] = []
+    private var recentChangeKeys: Set<String> = []
+    private var officeLockedKeys: Set<String> = []
+    private var foldedVersionCounts: [String: Int] = [:]
+    private var diffBadges: [String: DiffBadge] = [:]
+    private var isUpdatingSelection = false
+
+    var onActivatePane: (() -> Void)?
+    var onSelectionChange: (([FileEntry]) -> Void)?
+    var onOpenEntries: (([FileEntry]) -> Void)?
+    var onEscape: (() -> Bool)?
+    var contextMenuProvider: (([FileEntry]) -> NSMenu)?
+
+    override func loadView() {
+        let layout = NSCollectionViewFlowLayout()
+        layout.itemSize = NSSize(width: 118, height: 126)
+        layout.minimumInteritemSpacing = 10
+        layout.minimumLineSpacing = 10
+        layout.sectionInset = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+
+        collectionView.collectionViewLayout = layout
+        collectionView.backgroundColors = [.clear]
+        collectionView.isSelectable = true
+        collectionView.allowsMultipleSelection = true
+        collectionView.allowsEmptySelection = true
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.register(GridItemView.self, forItemWithIdentifier: GridItemView.identifier)
+        collectionView.onActivatePane = { [weak self] in self?.onActivatePane?() }
+        collectionView.onKeyAction = { [weak self] event in self?.handleKeyDown(event) ?? false }
+        collectionView.menuProvider = { [weak self] event in self?.buildContextMenu(for: event) }
+
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .noBorder
+        scrollView.drawsBackground = false
+        scrollView.backgroundColor = .clear
+        scrollView.contentView.drawsBackground = false
+        scrollView.contentView.backgroundColor = .clear
+        scrollView.documentView = collectionView
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+
+        emptyStateLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        emptyStateLabel.textColor = .tertiaryLabelColor
+        emptyStateLabel.alignment = .center
+        emptyStateLabel.isHidden = true
+        emptyStateLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let container = NSView()
+        container.addSubview(scrollView)
+        container.addSubview(emptyStateLabel)
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: container.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            emptyStateLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            emptyStateLabel.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+        ])
+        view = container
+    }
+
+    func focus() {
+        view.window?.makeFirstResponder(collectionView)
+    }
+
+    func update(entries: [FileEntry], selectedPath: String?, emptyMessage: String? = nil) {
+        self.entries = entries
+        isUpdatingSelection = true
+        collectionView.reloadData()
+        if let selectedPath, let idx = entries.firstIndex(where: { $0.path == selectedPath }) {
+            collectionView.selectionIndexPaths = [IndexPath(item: idx, section: 0)]
+            collectionView.scrollToItems(at: [IndexPath(item: idx, section: 0)], scrollPosition: .nearestHorizontalEdge)
+        } else {
+            collectionView.selectionIndexPaths = []
+        }
+        isUpdatingSelection = false
+        emptyStateLabel.stringValue = emptyMessage ?? "Empty folder"
+        emptyStateLabel.isHidden = !entries.isEmpty
+    }
+
+    func selectedEntries() -> [FileEntry] {
+        collectionView.selectionIndexPaths
+            .sorted { $0.item < $1.item }
+            .compactMap { entries.indices.contains($0.item) ? entries[$0.item] : nil }
+    }
+
+    func selectAll() {
+        guard !entries.isEmpty else { return }
+        let all = Set((0..<entries.count).map { IndexPath(item: $0, section: 0) })
+        collectionView.selectionIndexPaths = all
+        onSelectionChange?(selectedEntries())
+    }
+
+    func deselectAll() {
+        collectionView.selectionIndexPaths = []
+    }
+
+    func setRecentChangeKeys(_ keys: Set<String>) {
+        guard recentChangeKeys != keys else { return }
+        recentChangeKeys = keys
+        collectionView.reloadData()
+    }
+
+    func setOfficeLockedKeys(_ keys: Set<String>) {
+        guard officeLockedKeys != keys else { return }
+        officeLockedKeys = keys
+    }
+
+    func setFoldedVersionCounts(_ counts: [String: Int]) {
+        guard foldedVersionCounts != counts else { return }
+        foldedVersionCounts = counts
+    }
+
+    func setDiffBadges(_ badges: [String: DiffBadge]) {
+        guard diffBadges != badges else { return }
+        diffBadges = badges
+    }
+
+    @discardableResult
+    func selectAndReveal(path: String) -> Bool {
+        guard let idx = entries.firstIndex(where: { $0.path == path }) else { return false }
+        let indexPath = IndexPath(item: idx, section: 0)
+        isUpdatingSelection = true
+        collectionView.selectionIndexPaths = [indexPath]
+        isUpdatingSelection = false
+        collectionView.scrollToItems(at: [indexPath], scrollPosition: .centeredVertically)
+        return true
+    }
+
+    func moveSelection(delta: Int) {
+        guard !entries.isEmpty else { return }
+        let current = collectionView.selectionIndexPaths.map(\.item).sorted().first
+        let next: Int
+        if let current {
+            next = min(max(0, current + delta), entries.count - 1)
+        } else {
+            next = delta >= 0 ? 0 : entries.count - 1
+        }
+        let ip = IndexPath(item: next, section: 0)
+        collectionView.selectionIndexPaths = [ip]
+        collectionView.scrollToItems(at: [ip], scrollPosition: .nearestHorizontalEdge)
+        onSelectionChange?(selectedEntries())
+    }
+
+    func openSelected() {
+        let selected = selectedEntries()
+        guard !selected.isEmpty else { return }
+        onOpenEntries?(selected)
+    }
+
+    private func estimatedColumnCount() -> Int {
+        let available = max(118, collectionView.bounds.width - 28)
+        return max(1, Int((available + 10) / 128))
+    }
+
+    private func handleKeyDown(_ event: NSEvent) -> Bool {
+        switch event.keyCode {
+        case 36, 76:
+            openSelected(); return true
+        case 53:
+            return onEscape?() ?? false
+        case 123:
+            moveSelection(delta: -1); return true
+        case 124:
+            moveSelection(delta: 1); return true
+        case 125:
+            moveSelection(delta: estimatedColumnCount()); return true
+        case 126:
+            moveSelection(delta: -estimatedColumnCount()); return true
+        default:
+            return false
+        }
+    }
+
+    private func buildContextMenu(for event: NSEvent) -> NSMenu? {
+        let point = collectionView.convert(event.locationInWindow, from: nil)
+        if let indexPath = collectionView.indexPathForItem(at: point), entries.indices.contains(indexPath.item) {
+            if !collectionView.selectionIndexPaths.contains(indexPath) {
+                collectionView.selectionIndexPaths = [indexPath]
+                onSelectionChange?(selectedEntries())
+            }
+            return contextMenuProvider?(selectedEntries())
+        }
+        return contextMenuProvider?([])
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
+        entries.count
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        let item = collectionView.makeItem(withIdentifier: GridItemView.identifier, for: indexPath) as! GridItemView
+        guard entries.indices.contains(indexPath.item) else { return item }
+        let entry = entries[indexPath.item]
+        let changeKey = RecentChangeTracker.canonicalKey(entry.path)
+        let lockKey = SidecarAndLockFilter.canonicalKey(entry.name)
+        let folded = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entry.path)] ?? 0
+        let diff = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
+        item.configure(
+            entry: entry,
+            isRecentlyChanged: recentChangeKeys.contains(changeKey),
+            isOfficeLocked: officeLockedKeys.contains(lockKey),
+            foldedVersionCount: folded,
+            diffBadge: diff
+        )
+        item.onDoubleClick = { [weak self] in
+            self?.onOpenEntries?([entry])
+        }
+        return item
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+        guard !isUpdatingSelection else { return }
+        onSelectionChange?(selectedEntries())
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) {
+        guard !isUpdatingSelection else { return }
+        onSelectionChange?(selectedEntries())
+    }
+}
+
+@MainActor
+private final class GridCollectionView: NSCollectionView {
+    var onActivatePane: (() -> Void)?
+    var onKeyAction: ((NSEvent) -> Bool)?
+    var menuProvider: ((NSEvent) -> NSMenu?)?
+
+    override func mouseDown(with event: NSEvent) {
+        onActivatePane?()
+        super.mouseDown(with: event)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if onKeyAction?(event) == true { return }
+        super.keyDown(with: event)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        onActivatePane?()
+        return menuProvider?(event)
+    }
+}

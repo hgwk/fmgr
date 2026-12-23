@@ -85,6 +85,7 @@ extension MainWindowController {
     @objc func togglePinFolderAction(_ sender: Any?) { if let path = session.activeTab()?.currentPath { session.togglePinFolder(path) } }
     @objc func listViewAction(_ sender: Any?) { session.setViewMode(.list) }
     @objc func columnViewAction(_ sender: Any?) { session.setViewMode(.column) }
+    @objc func gridViewAction(_ sender: Any?) { session.setViewMode(.grid) }
     @objc func toggleSplitAction(_ sender: Any?) { session.toggleSplit() }
     @objc func toggleSidebarAction(_ sender: Any?) { session.toggleSidebar() }
     @objc func toggleInspectorAction(_ sender: Any?) {

@@ -4,10 +4,10 @@ import FmgrCore
 extension PaneViewController {
     func selectAllEntries() {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
-            listVC.selectAll()
-        } else {
-            columnVC.selectAll()
+        switch tab.viewMode {
+        case .list: listVC.selectAll()
+        case .column: columnVC.selectAll()
+        case .grid: gridVC.selectAll()
         }
     }
 
@@ -17,10 +17,10 @@ extension PaneViewController {
 
     func clearSelection() {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list {
-            listVC.deselectAll()
-        } else {
-            columnVC.deselectAll()
+        switch tab.viewMode {
+        case .list: listVC.deselectAll()
+        case .column: columnVC.deselectAll()
+        case .grid: gridVC.deselectAll()
         }
         session.setSelectedPath(nil, in: side)
         updateStatusBar(entries: displayedEntries, selected: [])

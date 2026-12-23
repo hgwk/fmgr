@@ -106,13 +106,15 @@ final class ChromeNeonToggleButton: NSButton {
     }
 }
 
-/// Subtle translucent List/Column switch replacing the bright blue NSSegmentedControl fill.
+/// Subtle translucent List/Column/Grid switch replacing the bright blue NSSegmentedControl fill.
 @MainActor
 final class NeonViewModeSwitch: NSView {
     private let listButton = NSButton()
     private let columnButton = NSButton()
+    private let gridButton = NSButton()
     private let listGlow = MiniNeonUnderglow()
     private let columnGlow = MiniNeonUnderglow()
+    private let gridGlow = MiniNeonUnderglow()
     private var mode: ViewMode = .list
     var onSelectMode: ((ViewMode) -> Void)?
 
@@ -120,14 +122,15 @@ final class NeonViewModeSwitch: NSView {
         super.init(frame: frameRect)
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
-        toolTip = "List (⌥⌘2) / Columns (⌥⌘3)"
+        toolTip = "List (⌥⌘2) / Columns (⌥⌘3) / Grid (⌥⌘4)"
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
 
         setupSegment(listButton, glow: listGlow, symbol: "list.bullet", label: "List View", action: #selector(listClicked))
         setupSegment(columnButton, glow: columnGlow, symbol: "rectangle.split.3x1", label: "Column View", action: #selector(columnClicked))
+        setupSegment(gridButton, glow: gridGlow, symbol: "square.grid.2x2", label: "Grid View", action: #selector(gridClicked))
 
-        let stack = NSStackView(views: [listButton, columnButton])
+        let stack = NSStackView(views: [listButton, columnButton, gridButton])
         stack.orientation = .horizontal
         stack.spacing = 2
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -149,10 +152,14 @@ final class NeonViewModeSwitch: NSView {
     func setMode(_ newMode: ViewMode) {
         mode = newMode
         let isList = newMode == .list
+        let isColumn = newMode == .column
+        let isGrid = newMode == .grid
         listButton.contentTintColor = isList ? FmgrTheme.accentText : FmgrTheme.secondaryInk
-        columnButton.contentTintColor = isList ? FmgrTheme.secondaryInk : FmgrTheme.accentText
+        columnButton.contentTintColor = isColumn ? FmgrTheme.accentText : FmgrTheme.secondaryInk
+        gridButton.contentTintColor = isGrid ? FmgrTheme.accentText : FmgrTheme.secondaryInk
         listGlow.setActive(isList, appearance: effectiveAppearance)
-        columnGlow.setActive(!isList, appearance: effectiveAppearance)
+        columnGlow.setActive(isColumn, appearance: effectiveAppearance)
+        gridGlow.setActive(isGrid, appearance: effectiveAppearance)
     }
 
     private func setupSegment(_ button: NSButton, glow: MiniNeonUnderglow, symbol: String, label: String, action: Selector) {
@@ -190,6 +197,7 @@ final class NeonViewModeSwitch: NSView {
 
     @objc private func listClicked() { onSelectMode?(.list) }
     @objc private func columnClicked() { onSelectMode?(.column) }
+    @objc private func gridClicked() { onSelectMode?(.grid) }
 }
 
 /// Nav button (`<` / `>`) supporting right-click and press-and-hold (0.35s) tab history dropdown menus.

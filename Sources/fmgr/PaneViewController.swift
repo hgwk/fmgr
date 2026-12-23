@@ -23,6 +23,7 @@ final class PaneViewController: NSViewController {
 
     let listVC = ListViewController()
     let columnVC = ColumnViewController()
+    let gridVC = GridViewController()
     private var watcher: DirectoryWatcher?
 
     var entries: [FileEntry] = []
@@ -97,7 +98,11 @@ final class PaneViewController: NSViewController {
 
     func focusContent() {
         guard let tab = session.activeTab(in: side) else { return }
-        if tab.viewMode == .list { listVC.focus() } else { columnVC.focus() }
+        switch tab.viewMode {
+        case .list: listVC.focus()
+        case .column: columnVC.focus()
+        case .grid: gridVC.focus()
+        }
     }
 
     func pulseAgentActivity(kind: AgentActivityLED.Kind, summary: String) {
@@ -145,7 +150,7 @@ final class PaneViewController: NSViewController {
                 resetFindBarForNavigation()
             }
             reloadCurrentDirectory(force: true)
-        } else if tab.viewMode == .list {
+        } else if tab.viewMode == .list || tab.viewMode == .grid {
             lastLoadedFoldSidecars = session.isFoldingSidecars
             lastLoadedFoldOlderVersions = session.isFoldingOlderVersions
             entries = FileEntry.sort(entries, key: tab.sortKey, ascending: tab.sortAscending)
@@ -188,7 +193,7 @@ final class PaneViewController: NSViewController {
                     self.applyCurrentFilter(preferredSelection: selectedPath)
                     self.applyRecentChanges(directory: dirPath, entries: sorted, fromWatcher: fromWatcher)
                     self.onEntriesLoaded?()
-                    let selected = self.listVC.selectedEntries()
+                    let selected = self.selectedEntries()
                     if !selected.isEmpty { self.onSelectionUpdated?(selected.map(\.url)) }
                 }
             } catch {
@@ -198,7 +203,11 @@ final class PaneViewController: NSViewController {
                     self.displayedEntries = []
                     self.loadError = error.localizedDescription
                     self.findBar.updateCount(matched: 0, total: 0, hasQuery: self.isFiltering)
-                    self.listVC.update(entries: [], sortKey: sortKey, ascending: ascending, selectedPath: nil, emptyMessage: error.localizedDescription)
+                    if tab.viewMode == .grid {
+                        self.gridVC.update(entries: [], selectedPath: nil, emptyMessage: error.localizedDescription)
+                    } else {
+                        self.listVC.update(entries: [], sortKey: sortKey, ascending: ascending, selectedPath: nil, emptyMessage: error.localizedDescription)
+                    }
                     self.statusLabel.stringValue = error.localizedDescription
                     self.statusLabel.textColor = .systemOrange
                 }
@@ -210,7 +219,11 @@ final class PaneViewController: NSViewController {
 
     func selectedEntries() -> [FileEntry] {
         guard let tab = session.activeTab(in: side) else { return [] }
-        return tab.viewMode == .list ? listVC.selectedEntries() : columnVC.selectedEntries()
+        switch tab.viewMode {
+        case .list: return listVC.selectedEntries()
+        case .column: return columnVC.selectedEntries()
+        case .grid: return gridVC.selectedEntries()
+        }
     }
 
     func selectedURLsOrCurrentDirectory() -> [URL] {
@@ -221,7 +234,12 @@ final class PaneViewController: NSViewController {
     }
 
     private func swapContentViewIfNeeded(_ mode: ViewMode) {
-        let targetVC: NSViewController = mode == .list ? listVC : columnVC
+        let targetVC: NSViewController
+        switch mode {
+        case .list: targetVC = listVC
+        case .column: targetVC = columnVC
+        case .grid: targetVC = gridVC
+        }
         if contentHost.subviews.first === targetVC.view { return }
         children.forEach { $0.removeFromParent() }
         contentHost.subviews.forEach { $0.removeFromSuperview() }

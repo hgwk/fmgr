@@ -39,8 +39,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Computes Office `~$*` lock status in `O(n)` before folding so locked `.docx`/`.xlsx`/`.pptx` files keep an orange `lock.fill` badge even when `~$*` is hidden; dims visible `~$*` lock files and toggles folding of `~$*` + `.transcript.json`/`.reviews.json`/`.release-reuse.json`/`.meta.json` sidecars with status-bar folded counts (`(N folded)`).
 - [x] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
   - Debounced Spotlight query scoped strictly below the active folder with filename, extension, and recency (`Any time` / `24h` / `7 days` / `30 days`) filters, `Space` Quick Look, and jump-to-parent selection (`↩` / `⌘↩` / `⌥↩`).
-- [ ] **Thumbnail Grid View (`⌥⌘4`)** *(1-click `ImageIO` 2048px JPEG web copy done)*
-  - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view (`ImageWebExporter` context-menu action already implemented).
+- [x] **Thumbnail Grid View (`⌥⌘4`)**
+  - Transparent `NSCollectionView` + `QLThumbnailGenerator` grid view with `NSCache` (capped at 256), cloud-only skip safety, corner status badges (lock, cloud, recent-change dot, `+N` version pill, diff badge), 3-segment neon mode switch, and 1-click `ImageIO` 2048px JPEG web-copy export.
 - [x] **Full History View (`⌘Y`) & `<`/`>` Back/Forward Tab History Menu**
   - Sheet displaying visited folders newest-first with live search, visit count, timestamps, `Clear History` confirmation, and `↩` / `⌘↩` / `⌥↩` navigation.
 

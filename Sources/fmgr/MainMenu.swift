@@ -97,6 +97,7 @@ enum MainMenu {
         let menu = NSMenu(title: "View")
         menu.addItem(item("as List", action: #selector(MainWindowController.listViewAction(_:)), key: "2", mods: [.command, .option], target: target))
         menu.addItem(item("as Columns", action: #selector(MainWindowController.columnViewAction(_:)), key: "3", mods: [.command, .option], target: target))
+        menu.addItem(item("as Grid", action: #selector(MainWindowController.gridViewAction(_:)), key: "4", mods: [.command, .option], target: target))
         menu.addItem(.separator())
         menu.addItem(item("Toggle Split Pane", action: #selector(MainWindowController.toggleSplitAction(_:)), key: "\\", target: target))
         menu.addItem(item("Compare Panes", action: #selector(MainWindowController.toggleCompareModeAction(_:)), key: "d", mods: [.control, .command], target: target))
