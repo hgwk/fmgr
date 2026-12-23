@@ -48,6 +48,23 @@ public struct DirectoryHistory: Codable, Equatable, Sendable {
         return currentPath
     }
 
+    public var backEntries: [(index: Int, path: String)] {
+        guard index > 0 else { return [] }
+        return (0..<index).reversed().map { ($0, entries[$0]) }
+    }
+
+    public var forwardEntries: [(index: Int, path: String)] {
+        guard index < entries.count - 1 else { return [] }
+        return ((index + 1)..<entries.count).map { ($0, entries[$0]) }
+    }
+
+    @discardableResult
+    public mutating func jump(to targetIndex: Int) -> String? {
+        guard entries.indices.contains(targetIndex) else { return nil }
+        index = targetIndex
+        return currentPath
+    }
+
     public static func normalize(_ rawPath: String) -> String {
         let expanded = (rawPath as NSString).expandingTildeInPath
         guard !expanded.isEmpty else { return "/" }

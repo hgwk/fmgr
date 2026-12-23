@@ -39,9 +39,9 @@ Planned improvements and ideas, roughly ordered by priority.
   - Computes Office `~$*` lock status in `O(n)` before folding so locked `.docx`/`.xlsx`/`.pptx` files keep an orange `lock.fill` badge even when `~$*` is hidden; dims visible `~$*` lock files and toggles folding of `~$*` + `.transcript.json`/`.reviews.json`/`.release-reuse.json`/`.meta.json` sidecars with status-bar folded counts (`(N folded)`).
 - [ ] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
   - Search filename, extension, and modification date strictly below the current folder with Quick Look and jump-to-parent support.
-- [ ] **Thumbnail Grid View (`⌥⌘4`) & Image Resize Copy**
-  - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view and `ImageIO`-based web-sized JPEG copy export.
-- [ ] **Long-Press Back/Forward History Menu & Full History View (`⌘Y`)**
+- [ ] **Thumbnail Grid View (`⌥⌘4`)** *(1-click `ImageIO` 2048px JPEG web copy done)*
+  - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view (`ImageWebExporter` context-menu action already implemented).
+- [ ] **Full History View (`⌘Y`)** *(`<`/`>` Back/Forward tab history menu done)*
 
 ## P3 — Polish & Refactoring
 

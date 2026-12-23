@@ -73,7 +73,8 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   tabs with home-path tracking and `↩` reset, `.fileURL` drop onto tabs, and a
   trailing workspace switcher pill with optional emoji/icon badges and
   `⌃⌥1`–`⌃⌥9` quick switching). Full-width navigation and omnibox row below
-  (`⌘L` inline path editing, `⌘D` bookmark star, neon view-mode switch).
+  (hold or right-click `<`/`>` for tab history menu, `⌘L` inline path editing,
+  `⌘D` bookmark star, neon view-mode switch).
 - **Floating glass sidebars & Inspector:** Unified behind-window glass canvas
   with floating rounded cards for **Bookmarks / Recent** on the left and the
   **File Info Inspector (`⌥⌘I`)** on the right. Bookmarks stay flat on disk
@@ -95,7 +96,8 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
 - **List (`⌥⌘2`) & Column (`⌥⌘3`) views:** Omnibox-styled rounded List View
   header, multi-select (`⌘A` / `⌥⌘A` / `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
-  move, and trash), bidirectional drag-and-drop with Finder and external
+  move, and trash), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
+  upscales), bidirectional drag-and-drop with Finder and external
   apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
   Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;

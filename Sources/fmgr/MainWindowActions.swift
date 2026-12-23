@@ -8,6 +8,9 @@ extension MainWindowController {
         chromeBar.onToggleSidebar = { [weak self] in self?.toggleSidebarAction(nil) }
         chromeBar.onBack = { [weak self] in _ = self?.session.goBack() }
         chromeBar.onForward = { [weak self] in _ = self?.session.goForward() }
+        chromeBar.backEntriesProvider = { [weak self] in self?.session.activeTab()?.history.backEntries ?? [] }
+        chromeBar.forwardEntriesProvider = { [weak self] in self?.session.activeTab()?.history.forwardEntries ?? [] }
+        chromeBar.onJumpHistoryIndex = { [weak self] idx in _ = self?.session.jumpTabHistory(to: idx) }
         chromeBar.onReload = { [weak self] in self?.reloadAction(nil) }
         chromeBar.onChangeViewMode = { [weak self] mode in self?.session.setViewMode(mode) }
         chromeBar.onToggleHidden = { [weak self] in self?.session.toggleShowHidden() }

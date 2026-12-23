@@ -191,3 +191,49 @@ final class NeonViewModeSwitch: NSView {
     @objc private func listClicked() { onSelectMode?(.list) }
     @objc private func columnClicked() { onSelectMode?(.column) }
 }
+
+/// Nav button (`<` / `>`) supporting right-click and press-and-hold (0.35s) tab history dropdown menus.
+@MainActor
+final class HistoryNavButton: NSButton {
+    var entriesProvider: (() -> [(index: Int, path: String)])?
+    var onSelectIndex: ((Int) -> Void)?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        let press = NSPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        press.minimumPressDuration = 0.35
+        press.allowableMovement = 8
+        addGestureRecognizer(press)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is unavailable")
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        buildHistoryMenu()
+    }
+
+    @objc private func handleLongPress(_ recognizer: NSPressGestureRecognizer) {
+        guard recognizer.state == .began, let menu = buildHistoryMenu() else { return }
+        isHighlighted = false
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -2), in: self)
+    }
+
+    private func buildHistoryMenu() -> NSMenu? {
+        guard let items = entriesProvider?(), !items.isEmpty else { return nil }
+        let menu = NSMenu()
+        let folderIcon = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .regular))
+        for entry in items {
+            let item = MenuActionItem(title: DirectoryHistory.displayTitle(for: entry.path)) { [weak self] in
+                self?.onSelectIndex?(entry.index)
+            }
+            item.toolTip = VisitHistory.compactPath(entry.path)
+            item.image = folderIcon
+            menu.addItem(item)
+        }
+        return menu
+    }
+}

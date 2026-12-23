@@ -7,8 +7,8 @@ final class UnifiedChromeBarView: NSView {
     static let height: CGFloat = 40
 
     let sidebarButton = ChromeNeonToggleButton()
-    let backButton = NSButton()
-    let forwardButton = NSButton()
+    let backButton = HistoryNavButton()
+    let forwardButton = HistoryNavButton()
     let reloadButton = NSButton()
     let omnibox = OmniboxView()
     let viewModeControl = NeonViewModeSwitch()
@@ -19,6 +19,9 @@ final class UnifiedChromeBarView: NSView {
     var onToggleSidebar: (() -> Void)?
     var onBack: (() -> Void)?
     var onForward: (() -> Void)?
+    var onJumpHistoryIndex: ((Int) -> Void)?
+    var backEntriesProvider: (() -> [(index: Int, path: String)])?
+    var forwardEntriesProvider: (() -> [(index: Int, path: String)])?
     var onReload: (() -> Void)?
     var onChangeViewMode: ((ViewMode) -> Void)?
     var onToggleHidden: (() -> Void)?
@@ -70,8 +73,12 @@ final class UnifiedChromeBarView: NSView {
         heightAnchor.constraint(equalToConstant: Self.height).isActive = true
 
         configureToggle(sidebarButton, symbol: "sidebar.left", tip: "Toggle Sidebar (⌃⌘S)", action: #selector(sidebarClicked))
-        configureButton(backButton, symbol: "chevron.left", tip: "Back (⌘[)", action: #selector(backClicked))
-        configureButton(forwardButton, symbol: "chevron.right", tip: "Forward (⌘])", action: #selector(forwardClicked))
+        configureButton(backButton, symbol: "chevron.left", tip: "Back (⌘[) — hold or right-click for history", action: #selector(backClicked))
+        configureButton(forwardButton, symbol: "chevron.right", tip: "Forward (⌘]) — hold or right-click for history", action: #selector(forwardClicked))
+        backButton.entriesProvider = { [weak self] in self?.backEntriesProvider?() ?? [] }
+        backButton.onSelectIndex = { [weak self] idx in self?.onJumpHistoryIndex?(idx) }
+        forwardButton.entriesProvider = { [weak self] in self?.forwardEntriesProvider?() ?? [] }
+        forwardButton.onSelectIndex = { [weak self] idx in self?.onJumpHistoryIndex?(idx) }
         configureButton(reloadButton, symbol: "arrow.clockwise", tip: "Reload (⌘R)", action: #selector(reloadClicked))
         configureToggle(hiddenButton, symbol: "eye.slash", tip: "Toggle Hidden Files (⇧⌘.)", action: #selector(hiddenClicked))
         configureToggle(splitButton, symbol: "rectangle.split.2x1", tip: "Toggle Dual Pane (⌘\\)", action: #selector(splitClicked))

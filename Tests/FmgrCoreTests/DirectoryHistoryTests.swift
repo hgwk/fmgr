@@ -36,4 +36,24 @@ struct DirectoryHistoryTests {
         #expect(history.goBack() == "/a")
         #expect(history.goBack() == nil)
     }
+
+    @Test func exposesBackForwardEntriesAndJumpsSafely() {
+        var history = DirectoryHistory(initialPath: "/one")
+        history.visit("/two")
+        history.visit("/three")
+        history.visit("/four")
+
+        #expect(history.backEntries.map(\.index) == [2, 1, 0])
+        #expect(history.backEntries.map(\.path) == ["/three", "/two", "/one"])
+        #expect(history.forwardEntries.isEmpty)
+
+        #expect(history.jump(to: 1) == "/two")
+        #expect(history.backEntries.map(\.path) == ["/one"])
+        #expect(history.forwardEntries.map(\.index) == [2, 3])
+        #expect(history.forwardEntries.map(\.path) == ["/three", "/four"])
+
+        #expect(history.jump(to: 99) == nil)
+        #expect(history.jump(to: -1) == nil)
+        #expect(history.currentPath == "/two")
+    }
 }

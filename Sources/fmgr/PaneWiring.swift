@@ -11,6 +11,7 @@ extension PaneViewController {
             open: { [weak self] in self?.openEntries(targets) },
             quickLook: { [weak self] in self?.onQuickLook?(targets.map(\.url)) },
             downloadCloudItems: { [weak self] in self?.downloadCloudEntries(targets) },
+            exportWebCopies: { [weak self] in self?.exportWebCopies(targets) },
             openInNewTab: { [weak self] entry in
                 guard let self else { return }
                 self.session.openTab(path: entry.path, in: self.side)
@@ -134,6 +135,37 @@ extension PaneViewController {
             self?.performFileDrop(sources: sources, destination: destination, action: action)
         }
         columnVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
+    }
+
+    private func exportWebCopies(_ targets: [FileEntry]) {
+        let urls = targets.filter {
+            !$0.isTraversableDirectory && $0.cloudStatus != .cloudOnly && ImageWebExporter.isSupportedImage($0.url)
+        }.map(\.url)
+        guard !urls.isEmpty else { return }
+        showTransientStatus("Saving \(urls.count) web \(urls.count == 1 ? "copy" : "copies")…", autoClear: false)
+        Task { @MainActor [weak self] in
+            let outcome = await Task.detached(priority: .userInitiated) { () -> ([URL], Error?) in
+                var saved: [URL] = []
+                var firstError: Error?
+                for url in urls {
+                    do { saved.append(try ImageWebExporter.exportWebCopy(from: url)) }
+                    catch { if firstError == nil { firstError = error } }
+                }
+                return (saved, firstError)
+            }.value
+            guard let self else { return }
+            if outcome.0.count == 1, let single = outcome.0.first {
+                self.session.setSelectedPath(single.path, in: self.side)
+            }
+            self.onFilesChanged?()
+            if let error = outcome.1 {
+                self.showTransientStatus("Saved \(outcome.0.count); error: \(error.localizedDescription)", duration: 3.5)
+            } else if outcome.0.count == 1, let single = outcome.0.first {
+                self.showTransientStatus("Saved \(single.lastPathComponent)")
+            } else {
+                self.showTransientStatus("Saved \(outcome.0.count) web copies")
+            }
+        }
     }
 
     private func downloadCloudEntries(_ targets: [FileEntry]) {

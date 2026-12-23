@@ -30,6 +30,7 @@ enum ContextMenuBuilder {
         let open: @MainActor () -> Void
         let quickLook: @MainActor () -> Void
         let downloadCloudItems: @MainActor () -> Void
+        let exportWebCopies: @MainActor () -> Void
         let openInNewTab: @MainActor (FileEntry) -> Void
         let openInOtherPane: @MainActor (FileEntry) -> Void
         let copyFiles: @MainActor () -> Void
@@ -83,6 +84,13 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: "Quick Look", handler: actions.quickLook))
         if actions.entries.contains(where: { $0.cloudStatus == .cloudOnly }) {
             menu.addItem(MenuActionItem(title: "Download Now", handler: actions.downloadCloudItems))
+        }
+        let webImages = actions.entries.filter {
+            !$0.isTraversableDirectory && $0.cloudStatus != .cloudOnly && ImageWebExporter.isSupportedImage($0.url)
+        }
+        if !webImages.isEmpty {
+            let label = webImages.count == 1 ? "Save Web Copy (2048px JPEG)" : "Save Web Copies (2048px JPEG)"
+            menu.addItem(MenuActionItem(title: label, handler: actions.exportWebCopies))
         }
         if let entry = single, entry.isTraversableDirectory {
             menu.addItem(MenuActionItem(title: "Open in New Tab", handler: { actions.openInNewTab(entry) }))

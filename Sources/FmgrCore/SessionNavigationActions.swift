@@ -99,6 +99,26 @@ extension SessionController {
     }
 
     @discardableResult
+    public func jumpTabHistory(to targetIndex: Int, in side: PaneSide? = nil) -> String? {
+        let targetSide = side ?? activePaneSide
+        let currentPane = pane(for: targetSide)
+        guard let idx = currentPane.activeTabIndex,
+              currentPane.tabs[idx].history.entries.indices.contains(targetIndex) else { return nil }
+        var destination: String?
+        mutateWorkspace { ws in
+            var pane = ws.pane(for: targetSide)
+            destination = pane.tabs[idx].history.jump(to: targetIndex)
+            pane.tabs[idx].selectedPath = nil
+            ws.setPane(pane, for: targetSide)
+        }
+        if let destination {
+            mutateSnapshot { $0.visitHistory.recordVisit(path: destination) }
+            scheduleSave()
+        }
+        return destination
+    }
+
+    @discardableResult
     public func goUp(in side: PaneSide? = nil) -> String? {
         let targetSide = side ?? activePaneSide
         guard let current = activeTab(in: targetSide),
