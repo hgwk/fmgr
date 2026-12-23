@@ -106,6 +106,7 @@ extension PaneViewController {
                 self.foldedSidecarCount = self.session.isFoldingSidecars
                     ? SidecarAndLockFilter.hiddenSidecarCount(in: self.columnVC.activeColumnAllEntries)
                     : 0
+                self.foldedVersionCount = self.columnVC.activeFoldedVersionCount
                 self.applyRecentChanges(
                     directory: tab.currentPath,
                     entries: self.columnVC.activeColumnAllEntries,
@@ -125,7 +126,8 @@ extension PaneViewController {
                 self.statusLabel.stringValue = "\(matched) of \(total) items"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
             } else {
-                let foldedNote = self.foldedSidecarCount > 0 ? " (\(self.foldedSidecarCount) folded)" : ""
+                let totalFolded = self.foldedSidecarCount + self.foldedVersionCount
+                let foldedNote = totalFolded > 0 ? " (\(totalFolded) folded)" : ""
                 self.statusLabel.stringValue = "\(matched) \(matched == 1 ? "item" : "items")\(foldedNote)"
                 self.statusLabel.textColor = FmgrTheme.secondaryInk
             }

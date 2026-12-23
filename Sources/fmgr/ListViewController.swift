@@ -16,6 +16,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private var recentChangeKeys: Set<String> = []
     private var officeLockedKeys: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
+    private var foldedVersionCounts: [String: Int] = [:]
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
@@ -148,6 +149,12 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
 
+    func setFoldedVersionCounts(_ counts: [String: Int]) {
+        guard foldedVersionCounts != counts else { return }
+        foldedVersionCounts = counts
+        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
+    }
+
     func selectAndReveal(path: String) -> Bool {
         let targetKey = RecentChangeTracker.canonicalKey(path)
         guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else {
@@ -192,7 +199,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
             let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
             let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name))
             let badge = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
-            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge)
+            let vCount = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entry.path)] ?? 0
+            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: vCount)
             return cell
         }
         let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NSTableCellView)

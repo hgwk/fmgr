@@ -154,6 +154,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
     public var isSidebarVisible: Bool?
     public var isLocationsCollapsed: Bool?
     public var foldSidecars: Bool?
+    public var foldOlderVersions: Bool?
 
     public init(
         version: Int = SessionSnapshot.currentVersion,
@@ -165,7 +166,8 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         isBookmarksBarVisible: Bool? = nil,
         isSidebarVisible: Bool? = nil,
         isLocationsCollapsed: Bool? = nil,
-        foldSidecars: Bool? = nil
+        foldSidecars: Bool? = nil,
+        foldOlderVersions: Bool? = nil
     ) {
         precondition(!workspaces.isEmpty, "SessionSnapshot requires at least one workspace")
         self.version = version
@@ -180,5 +182,6 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         self.isSidebarVisible = isSidebarVisible
         self.isLocationsCollapsed = isLocationsCollapsed
         self.foldSidecars = foldSidecars
+        self.foldOlderVersions = foldOlderVersions
     }
 }

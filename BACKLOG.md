@@ -33,15 +33,16 @@ Planned improvements and ideas, roughly ordered by priority.
   - Two-phase safe rename sheet with live Before → After preview supporting literal/regex find & replace, prefix/suffix (before extension), zero-padded sequence numbering, version bump (`_v01` → `_v02`), `YYYYMMDD_` date token, APFS case-insensitive collision detection, and single-step `FileUndoStack` integration.
 - [x] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status** *(core done; `.pptx`/`.xlsx` XML header parsing remains optional)*
   - Async `FileRichMetadata` (skips dataless/cloud-only files): 8-char SHA-256 prefix (`<= 64 MB`), PDF page count (`PDFKit`), text line count/heading/12-line snippet, Office lock detection (`~$*`), and 1-line Git status summary (1.5s timeout, `GIT_OPTIONAL_LOCKS=0`).
-- [ ] **Version Stack Folding**
-  - Group sibling `_v01`, `_v02`, `_v03` files under the latest version (`v03 (+2 ▾)`) to avoid opening stale drafts.
+- [x] **Version Stack Folding (`⌃⌘V`)**
+  - Pure-Foundation `VersionStackGrouper` collapses sibling `_v01`/`-v2`/` v10` files numerically under the latest draft with a compact `+N` badge (NFC/NFD safe, date tie-break, skips standalone `v01`, dirs, and `~$*`).
 - [x] **Office Lock Badges & Sidecar Folding (`⌃⌘M`)**
   - Computes Office `~$*` lock status in `O(n)` before folding so locked `.docx`/`.xlsx`/`.pptx` files keep an orange `lock.fill` badge even when `~$*` is hidden; dims visible `~$*` lock files and toggles folding of `~$*` + `.transcript.json`/`.reviews.json`/`.release-reuse.json`/`.meta.json` sidecars with status-bar folded counts (`(N folded)`).
 - [ ] **Scoped Subtree Search via `NSMetadataQuery` (`⇧⌘F`)**
   - Search filename, extension, and modification date strictly below the current folder with Quick Look and jump-to-parent support.
 - [ ] **Thumbnail Grid View (`⌥⌘4`)** *(1-click `ImageIO` 2048px JPEG web copy done)*
   - Lightweight `NSCollectionView` + `QLThumbnailGenerator` grid view (`ImageWebExporter` context-menu action already implemented).
-- [ ] **Full History View (`⌘Y`)** *(`<`/`>` Back/Forward tab history menu done)*
+- [x] **Full History View (`⌘Y`) & `<`/`>` Back/Forward Tab History Menu**
+  - Sheet displaying visited folders newest-first with live search, visit count, timestamps, `Clear History` confirmation, and `↩` / `⌘↩` / `⌥↩` navigation.
 
 ## P3 — Polish & Refactoring
 

@@ -34,9 +34,11 @@ final class PaneViewController: NSViewController {
     var changeExpiryWork: DispatchWorkItem?
     var lastReloadWasFromWatcher = false
     var foldedSidecarCount = 0
+    var foldedVersionCount = 0
     var diffBadges: [String: DiffBadge] = [:]
     var hideIdenticalInCompare = false
     private var lastLoadedFoldSidecars: Bool?
+    private var lastLoadedFoldOlderVersions: Bool?
     private var lastLoadedPath: String?
     private var lastLoadedShowHidden: Bool?
     private var lastLoadedViewMode: ViewMode?
@@ -127,7 +129,9 @@ final class PaneViewController: NSViewController {
         watcher?.watch(path: tab.currentPath)
 
         let foldChanged = lastLoadedFoldSidecars != session.isFoldingSidecars
+            || lastLoadedFoldOlderVersions != session.isFoldingOlderVersions
         columnVC.foldSidecars = session.isFoldingSidecars
+        columnVC.foldOlderVersions = session.isFoldingOlderVersions
         let needsReload = forceReload
             || lastLoadedPath != tab.currentPath
             || lastLoadedShowHidden != tab.showHidden
@@ -141,6 +145,7 @@ final class PaneViewController: NSViewController {
             reloadCurrentDirectory(force: true)
         } else if tab.viewMode == .list {
             lastLoadedFoldSidecars = session.isFoldingSidecars
+            lastLoadedFoldOlderVersions = session.isFoldingOlderVersions
             entries = FileEntry.sort(entries, key: tab.sortKey, ascending: tab.sortAscending)
             applyCurrentFilter(preferredSelection: tab.selectedPath)
         }
@@ -153,6 +158,7 @@ final class PaneViewController: NSViewController {
         lastLoadedShowHidden = tab.showHidden
         lastLoadedViewMode = tab.viewMode
         lastLoadedFoldSidecars = session.isFoldingSidecars
+        lastLoadedFoldOlderVersions = session.isFoldingOlderVersions
         lastReloadWasFromWatcher = fromWatcher
         loadError = nil
 
@@ -238,7 +244,8 @@ final class PaneViewController: NSViewController {
             if isFiltering {
                 statusLabel.stringValue = "\(entries.count) of \(self.entries.count) items"
             } else {
-                let foldedNote = foldedSidecarCount > 0 ? " (\(foldedSidecarCount) folded)" : ""
+                let totalFolded = foldedSidecarCount + foldedVersionCount
+                let foldedNote = totalFolded > 0 ? " (\(totalFolded) folded)" : ""
                 statusLabel.stringValue = "\(totalVisible) \(totalVisible == 1 ? "item" : "items")\(foldedNote)"
             }
         } else if selected.count == 1 {

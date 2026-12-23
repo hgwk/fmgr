@@ -26,8 +26,10 @@ extension ColumnViewController {
         activeFilterQuery = query
         guard let activeColumn = columns.last else { return (0, 0) }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = SidecarAndLockFilter.filter(activeColumnAllEntries, foldSidecars: foldSidecars)
-        let filtered = FolderEntryFilter.filter(base, query: query)
+        let sidecarBase = SidecarAndLockFilter.filter(activeColumnAllEntries, foldSidecars: foldSidecars)
+        let versioned = VersionStackGrouper.fold(sidecarBase, foldOlderVersions: foldOlderVersions)
+        activeColumn.setFoldedVersionCounts(versioned.foldedCountByPath)
+        let filtered = FolderEntryFilter.filter(versioned.visibleEntries, query: query)
         let currentSelected = preferredSelection ?? selectedEntries().first?.path
         let targetSelection: String?
         if let currentSelected, filtered.contains(where: { $0.path == currentSelected }) {

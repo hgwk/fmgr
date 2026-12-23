@@ -57,6 +57,10 @@ public struct VisitHistory: Codable, Equatable, Sendable {
         }
     }
 
+    public mutating func clear() {
+        entries.removeAll()
+    }
+
     public mutating func prune(now: Date = Date()) {
         entries.sort { lhs, rhs in
             let ls = Self.frecencyScore(for: lhs, now: now)

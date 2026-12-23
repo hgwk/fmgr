@@ -58,10 +58,13 @@ extension PaneViewController {
             let lockedKeys = SidecarAndLockFilter.officeLockedKeys(in: entries)
             let fold = session.isFoldingSidecars
             let sidecarFiltered = SidecarAndLockFilter.filter(entries, foldSidecars: fold)
-            let base = hideIdenticalInCompare
+            let diffFiltered = hideIdenticalInCompare
                 ? sidecarFiltered.filter { diffBadges[DirectoryDiff.canonicalKey($0.name)] != .identical }
                 : sidecarFiltered
+            let versioned = VersionStackGrouper.fold(diffFiltered, foldOlderVersions: session.isFoldingOlderVersions)
+            let base = versioned.visibleEntries
             foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: entries) : 0
+            foldedVersionCount = versioned.totalFoldedCount
             let filtered = FolderEntryFilter.filter(base, query: findQuery)
             displayedEntries = filtered
             let selected = preferredSelection ?? listVC.selectedEntries().first?.path
@@ -75,6 +78,7 @@ extension PaneViewController {
             }
             let emptyMessage = isFiltering ? "No matching items" : "Empty folder"
             listVC.setOfficeLockedKeys(lockedKeys)
+            listVC.setFoldedVersionCounts(versioned.foldedCountByPath)
             listVC.update(
                 entries: filtered,
                 sortKey: tab.sortKey,
@@ -88,11 +92,13 @@ extension PaneViewController {
             let fold = session.isFoldingSidecars
             foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: columnVC.activeColumnAllEntries) : 0
             let counts = columnVC.applyFilter(query: findQuery, preferredSelection: preferredSelection)
+            foldedVersionCount = columnVC.activeFoldedVersionCount
             findBar.updateCount(matched: counts.matched, total: counts.total, hasQuery: isFiltering)
             if isFiltering {
                 statusLabel.stringValue = "\(counts.matched) of \(counts.total) items"
             } else {
-                let foldedNote = foldedSidecarCount > 0 ? " (\(foldedSidecarCount) folded)" : ""
+                let totalFolded = foldedSidecarCount + foldedVersionCount
+                let foldedNote = totalFolded > 0 ? " (\(totalFolded) folded)" : ""
                 statusLabel.stringValue = "\(counts.matched) \(counts.matched == 1 ? "item" : "items")\(foldedNote)"
             }
             statusLabel.textColor = FmgrTheme.secondaryInk

@@ -5,10 +5,13 @@ import FmgrCore
 final class ColumnEntryCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let versionLabel = NSTextField(labelWithString: "")
     private let recentDotView = NSView()
     private let lockBadgeView = NSImageView()
     private let trailingBadgeView = NSImageView()
     private let diffLabel = NSTextField(labelWithString: "")
+    private var versionWidthConstraint: NSLayoutConstraint!
+    private var versionGapConstraint: NSLayoutConstraint!
     private var dotWidthConstraint: NSLayoutConstraint!
     private var dotGapConstraint: NSLayoutConstraint!
     private var lockWidthConstraint: NSLayoutConstraint!
@@ -29,13 +32,22 @@ final class ColumnEntryCellView: NSTableCellView {
         nameField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
+        versionLabel.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold)
+        versionLabel.textColor = FmgrTheme.accentText
+        versionLabel.alignment = .center
+        versionLabel.wantsLayer = true
+        versionLabel.layer?.cornerRadius = 4
+        versionLabel.isHidden = true
+        versionLabel.translatesAutoresizingMaskIntoConstraints = false
         recentDotView.wantsLayer = true
         recentDotView.layer?.cornerRadius = 2.5
         recentDotView.toolTip = "Changed recently"
         recentDotView.isHidden = true
         recentDotView.translatesAutoresizingMaskIntoConstraints = false
+        versionWidthConstraint = versionLabel.widthAnchor.constraint(equalToConstant: 0)
+        versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionLabel.leadingAnchor, constant: 0)
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
-        dotGapConstraint = nameField.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
+        dotGapConstraint = versionLabel.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         lockBadgeView.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Open in Office")
         lockBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .semibold)
         lockBadgeView.contentTintColor = .systemOrange
@@ -56,7 +68,7 @@ final class ColumnEntryCellView: NSTableCellView {
         diffLabel.isHidden = true
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
         diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, recentDotView, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
+        for sub in [iconView, nameField, versionLabel, recentDotView, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -65,7 +77,9 @@ final class ColumnEntryCellView: NSTableCellView {
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            dotGapConstraint, lockGapConstraint,
+            versionGapConstraint, dotGapConstraint, lockGapConstraint,
+            versionLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            versionWidthConstraint, versionLabel.heightAnchor.constraint(equalToConstant: 15),
             recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
             dotWidthConstraint, recentDotView.heightAnchor.constraint(equalToConstant: 5),
             lockBadgeView.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -4),
@@ -88,14 +102,27 @@ final class ColumnEntryCellView: NSTableCellView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
+        versionLabel.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
     }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil) {
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil, foldedVersionCount: Int = 0) {
         let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
         nameField.stringValue = entry.name
         nameField.textColor = isLockFile ? .tertiaryLabelColor : (entry.isHidden ? .secondaryLabelColor : .labelColor)
+        if foldedVersionCount > 0 {
+            let text = "+\(foldedVersionCount)"
+            versionLabel.stringValue = text
+            versionLabel.toolTip = "\(foldedVersionCount) older \(foldedVersionCount == 1 ? "version" : "versions") hidden — press ⌃⌘V to show all"
+            versionLabel.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+            versionLabel.isHidden = false
+            versionWidthConstraint.constant = max(22, CGFloat(text.count * 7 + 8))
+            versionGapConstraint.constant = -4
+        } else {
+            versionLabel.stringValue = ""; versionLabel.toolTip = nil; versionLabel.isHidden = true
+            versionWidthConstraint.constant = 0; versionGapConstraint.constant = 0
+        }
         recentDotView.isHidden = !isRecentlyChanged
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
         dotWidthConstraint.constant = isRecentlyChanged ? 5 : 0

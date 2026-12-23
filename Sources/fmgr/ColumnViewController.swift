@@ -14,6 +14,8 @@ final class ColumnViewController: NSViewController {
     private var recentChangeKeys: Set<String> = []
     var activeFilterQuery = ""
     var foldSidecars = false
+    var foldOlderVersions = false
+    private(set) var activeFoldedVersionCount = 0
     private var loadGeneration = 0
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
@@ -150,11 +152,19 @@ final class ColumnViewController: NSViewController {
         var activeCounts: (Int, Int, String?)?
         for (idx, item) in loadedColumns.enumerated() {
             let isCurrent = idx == loadedColumns.count - 1
-            let base = SidecarAndLockFilter.filter(item.entries, foldSidecars: foldSidecars)
+            let sidecarBase = SidecarAndLockFilter.filter(item.entries, foldSidecars: foldSidecars)
+            let versioned = VersionStackGrouper.fold(sidecarBase, foldOlderVersions: foldOlderVersions)
+            let base = versioned.visibleEntries
             let displayed = isCurrent ? FolderEntryFilter.filter(base, query: activeFilterQuery) : base
-            if isCurrent { activeColumnAllEntries = item.entries; activeCounts = (displayed.count, base.count, item.error); activeColumnCount = displayed.count }
+            if isCurrent {
+                activeColumnAllEntries = item.entries
+                activeFoldedVersionCount = versioned.totalFoldedCount
+                activeCounts = (displayed.count, base.count, item.error)
+                activeColumnCount = displayed.count
+            }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
+            col.foldedVersionCounts = versioned.foldedCountByPath
             if isCurrent { col.recentChangeKeys = recentChangeKeys }
             col.onActivate = { [weak self] in self?.onActivatePane?() }
             col.onSelectEntries = { [weak self] items in self?.handleSelection(entries: items, inColumnAt: idx, isCurrentColumn: isCurrent) }

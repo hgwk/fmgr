@@ -106,6 +106,19 @@ extension MainWindowController {
     @objc func switchWorkspaceByTag(_ sender: NSMenuItem) { _ = session.selectWorkspace(atIndex: sender.tag) }
     @objc func quickJumpAction(_ sender: Any?) { showQuickJump(initialQuery: "") }
     @objc func findAction(_ sender: Any?) { dualPaneVC.activePaneVC.presentFindBar() }
+    @objc func showHistoryAction(_ sender: Any?) {
+        guard let hostWindow = window else { return }
+        let panel = HistoryPanelController(session: session) { [weak self] path, destination in
+            guard let self else { return }
+            switch destination {
+            case .activeTab: self.session.openLocationFromShortcut(path: path, in: self.session.activePaneSide)
+            case .newTab: self.session.openTab(path: path, in: self.session.activePaneSide)
+            case .otherPane: self.dualPaneVC.openInOtherPane(url: URL(fileURLWithPath: path))
+            }
+            self.dualPaneVC.activePaneVC.focusContent()
+        }
+        panel.present(over: hostWindow)
+    }
     @objc func goToFolderAction(_ sender: Any?) { let base = session.activeTab()?.currentPath ?? "/"; showQuickJump(initialQuery: base == "/" ? "/" : base + "/") }
 
     func showQuickJump(initialQuery: String) {

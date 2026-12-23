@@ -12,6 +12,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     var recentChangeKeys: Set<String> = []
     var officeLockedKeys: Set<String> = []
     var diffBadges: [String: DiffBadge] = [:]
+    var foldedVersionCounts: [String: Int] = [:]
     private var widthConstraint: NSLayoutConstraint!
     private let scrollView = NSScrollView()
     private let tableView = FileTableView()
@@ -88,6 +89,12 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         diffBadges = badges
         guard !entries.isEmpty else { return }
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    }
+
+    func setFoldedVersionCounts(_ counts: [String: Int]) {
+        guard foldedVersionCounts != counts else { return }
+        foldedVersionCounts = counts
+        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
     }
 
     func selectAndReveal(path: String) -> Bool {
@@ -206,7 +213,8 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
         let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entries[row].name))
         let badge = diffBadges[DirectoryDiff.canonicalKey(entries[row].name)]
-        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge)
+        let vCount = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entries[row].path)] ?? 0
+        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: vCount)
         return cell
     }
 

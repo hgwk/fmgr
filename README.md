@@ -184,6 +184,7 @@ guide automatically with no stale skill copy.
 | --- | --- |
 | Focus address bar / omnibox | `⌘L` |
 | Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
+| Full visit history panel | `⌘Y` |
 | Select latest changed / modified item | `⇧⌘J` |
 | In-folder Find Bar | `⌘F` |
 | Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
@@ -192,6 +193,7 @@ guide automatically with no stale skill copy.
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
 | Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
 | Fold sidecars & Office lock files | `⌃⌘M` |
+| Fold older file versions (`+N` badge) | `⌃⌘V` |
 | Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |

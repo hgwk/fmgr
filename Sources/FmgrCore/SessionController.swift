@@ -277,6 +277,20 @@ public final class SessionController {
         didMutate()
     }
 
+    public var isFoldingOlderVersions: Bool {
+        snapshot.foldOlderVersions ?? false
+    }
+
+    public func toggleFoldOlderVersions() {
+        snapshot.foldOlderVersions = !isFoldingOlderVersions
+        didMutate()
+    }
+
+    public func clearVisitHistory() {
+        snapshot.visitHistory.clear()
+        didMutate()
+    }
+
     public func setWindowFrame(_ frame: WindowFrameRecord) {
         snapshot.windowFrame = frame
         scheduleSave()
