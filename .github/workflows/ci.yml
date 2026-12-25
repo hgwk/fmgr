@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Info.plist
+        run: plutil -lint Resources/Info.plist
+      - name: Check Swift file line limits
+        run: make line-check
+      - name: Run unit tests
+        run: make test
+      - name: Build and verify app bundle
+        run: |
+          make app
+          codesign --verify --strict --deep build/fmgr.app

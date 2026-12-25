@@ -8,6 +8,9 @@ public struct FileRichMetadata: Equatable, Sendable {
     public let textSnippet: String?
     public let isOfficeLocked: Bool
     public let gitSummary: String?
+    public let pptxSlideCount: Int?
+    public let pptxFirstTitle: String?
+    public let xlsxSheetNames: [String]?
 
     public init(
         sha256Prefix: String? = nil,
@@ -15,7 +18,10 @@ public struct FileRichMetadata: Equatable, Sendable {
         markdownHeading: String? = nil,
         textSnippet: String? = nil,
         isOfficeLocked: Bool = false,
-        gitSummary: String? = nil
+        gitSummary: String? = nil,
+        pptxSlideCount: Int? = nil,
+        pptxFirstTitle: String? = nil,
+        xlsxSheetNames: [String]? = nil
     ) {
         self.sha256Prefix = sha256Prefix
         self.textLineCount = textLineCount
@@ -23,6 +29,9 @@ public struct FileRichMetadata: Equatable, Sendable {
         self.textSnippet = textSnippet
         self.isOfficeLocked = isOfficeLocked
         self.gitSummary = gitSummary
+        self.pptxSlideCount = pptxSlideCount
+        self.pptxFirstTitle = pptxFirstTitle
+        self.xlsxSheetNames = xlsxSheetNames
     }
 
     public var hasAnyValue: Bool {
@@ -32,6 +41,9 @@ public struct FileRichMetadata: Equatable, Sendable {
             || textSnippet != nil
             || isOfficeLocked
             || gitSummary != nil
+            || pptxSlideCount != nil
+            || pptxFirstTitle != nil
+            || (xlsxSheetNames?.isEmpty == false)
     }
 
     private static let maxHashBytes: Int64 = 64 * 1024 * 1024
@@ -78,13 +90,29 @@ public struct FileRichMetadata: Equatable, Sendable {
             }
         }
 
+        var pptxSlideCount: Int?
+        var pptxFirstTitle: String?
+        var xlsxSheetNames: [String]?
+        if fileSize <= maxHashBytes {
+            if ext == "xlsx" {
+                xlsxSheetNames = OfficeXMLSummary.loadXLSXSheets(for: resolved)
+            } else if ext == "pptx" {
+                let pptx = OfficeXMLSummary.loadPPTXSummary(for: resolved)
+                pptxSlideCount = pptx.slideCount
+                pptxFirstTitle = pptx.firstTitle
+            }
+        }
+
         return FileRichMetadata(
             sha256Prefix: hashPrefix,
             textLineCount: lineCount,
             markdownHeading: heading,
             textSnippet: snippet,
             isOfficeLocked: locked,
-            gitSummary: gitSummary
+            gitSummary: gitSummary,
+            pptxSlideCount: pptxSlideCount,
+            pptxFirstTitle: pptxFirstTitle,
+            xlsxSheetNames: xlsxSheetNames
         )
     }
 

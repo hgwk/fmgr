@@ -88,6 +88,11 @@ final class InspectorRichInfoView: NSView {
         if let meta = metadata {
             if let sha = meta.sha256Prefix { pairs.append(("SHA-256", sha, .labelColor, true)) }
             if let pages = pdfPageCount { pairs.append(("Pages", "\(pages)", .labelColor, true)) }
+            if let slides = meta.pptxSlideCount { pairs.append(("Slides", "\(slides)", .labelColor, true)) }
+            if let title = meta.pptxFirstTitle { pairs.append(("Title", title, .labelColor, false)) }
+            if let sheets = meta.xlsxSheetNames, !sheets.isEmpty {
+                pairs.append(("Sheets", OfficeXMLSummary.formatSheetNames(sheets), .labelColor, false))
+            }
             if let lines = meta.textLineCount { pairs.append(("Lines", "\(lines)", .labelColor, true)) }
             if let heading = meta.markdownHeading { pairs.append(("Heading", heading, .labelColor, false)) }
             if meta.isOfficeLocked { pairs.append(("Office", "Open in Office", .systemOrange, false)) }

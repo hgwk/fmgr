@@ -59,13 +59,13 @@ Planned improvements and ideas, roughly ordered by priority.
   - Extracted pure `GridThumbnailKey.make(path:modifiedAt:size:)` (already keyed by mtime + size; now unit-tested), unified empty placeholder (`"Folder is empty"`), and added Finder-compatible `.fileURL` drag-out and drop-in (`GridViewDragDrop.swift`, targeting hovered folder or `currentDirectoryPath`).
 - [x] **Inline Single-Stack Expand/Collapse for Version Stacks (`+N` / `▾` Pill)**
   - Added `VersionGroupResult.expandedPaths` and clickable `+N` / `▾` pill buttons in List, Column (active column), and Grid views to expand/collapse one stack in-memory without disabling `⌃⌘V` globally.
-- [ ] **Office XML Summary (`.pptx` / `.xlsx`) in Inspector**
-  - Lightweight zip XML metadata preview (slide count / sheet names) skipping cloud-only files.
+- [x] **Office XML Summary (`.pptx` / `.xlsx`) in Inspector**
+  - Pure-Foundation `OfficeXMLSummary` (`XMLParser` + `/usr/bin/unzip -p`, 64 MB cap, 1.5s timeout, skips cloud-only files) extracts `.xlsx` sheet names (up to 8 + `"+N more"`) and `.pptx` slide count + slide 1 title.
 - [ ] **Dual-Pane Sync with Archive-Before-Overwrite**
   - Explicit preview & backup archive step before overwriting differing files in Compare mode.
 - [ ] **Light Mode Visual Audit**
   - Verify contrast, hairlines, pill badges, and glass legibility across all panels in Light Mode.
 - [ ] **Multi-Window State Isolation**
   - Support independent windows without overwriting shared active workspace/selection state.
-- [ ] **GitHub Actions CI**
-  - Automated `make line-check`, `make test`, and `make app` build check on push/PR.
+- [x] **GitHub Actions CI**
+  - Added `.github/workflows/ci.yml` running `plutil -lint`, `make line-check`, `make test`, `make app`, and `codesign --verify` on `macos-15` for `main` pushes and PRs.
