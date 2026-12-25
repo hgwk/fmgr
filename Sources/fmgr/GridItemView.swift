@@ -21,7 +21,7 @@ final class GridItemView: NSCollectionViewItem {
     private let changeDot = NSView()
     private let lockBadge = NSImageView()
     private let cloudBadge = NSImageView()
-    private let versionLabel = NSTextField(labelWithString: "")
+    private let versionButton = NSButton()
     private let diffLabel = NSTextField(labelWithString: "")
 
     private var currentPath: String?
@@ -29,6 +29,7 @@ final class GridItemView: NSCollectionViewItem {
     private var pendingRequest: QLThumbnailGenerator.Request?
 
     var onDoubleClick: (() -> Void)?
+    var onToggleVersionStack: (() -> Void)?
 
     override func loadView() {
         let root = GridItemRootView()
@@ -68,14 +69,17 @@ final class GridItemView: NSCollectionViewItem {
         cloudBadge.isHidden = true
         cloudBadge.translatesAutoresizingMaskIntoConstraints = false
 
-        versionLabel.font = FmgrTheme.monoDigit(size: 9, weight: .semibold)
-        versionLabel.textColor = FmgrTheme.accentText
-        versionLabel.alignment = .center
-        versionLabel.wantsLayer = true
-        versionLabel.layer?.cornerRadius = 4
-        versionLabel.layer?.backgroundColor = FmgrTheme.cobalt.withAlphaComponent(0.18).cgColor
-        versionLabel.isHidden = true
-        versionLabel.translatesAutoresizingMaskIntoConstraints = false
+        versionButton.isBordered = false
+        versionButton.font = FmgrTheme.monoDigit(size: 9, weight: .semibold)
+        versionButton.contentTintColor = FmgrTheme.accentText
+        versionButton.alignment = .center
+        versionButton.wantsLayer = true
+        versionButton.layer?.cornerRadius = 4
+        versionButton.layer?.backgroundColor = FmgrTheme.cobalt.withAlphaComponent(0.18).cgColor
+        versionButton.target = self
+        versionButton.action = #selector(versionClicked)
+        versionButton.isHidden = true
+        versionButton.translatesAutoresizingMaskIntoConstraints = false
 
         diffLabel.font = FmgrTheme.monoDigit(size: 9.5, weight: .bold)
         diffLabel.alignment = .center
@@ -88,7 +92,7 @@ final class GridItemView: NSCollectionViewItem {
         cardLayerView.addSubview(changeDot)
         cardLayerView.addSubview(lockBadge)
         cardLayerView.addSubview(cloudBadge)
-        cardLayerView.addSubview(versionLabel)
+        cardLayerView.addSubview(versionButton)
         cardLayerView.addSubview(diffLabel)
 
         NSLayoutConstraint.activate([
@@ -96,32 +100,26 @@ final class GridItemView: NSCollectionViewItem {
             cardLayerView.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -2),
             cardLayerView.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
             cardLayerView.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -2),
-
             thumbView.centerXAnchor.constraint(equalTo: cardLayerView.centerXAnchor),
             thumbView.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 10),
             thumbView.widthAnchor.constraint(equalToConstant: 80),
             thumbView.heightAnchor.constraint(equalToConstant: 72),
-
             nameLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 6),
             nameLabel.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
             nameLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: 5),
             nameLabel.bottomAnchor.constraint(lessThanOrEqualTo: cardLayerView.bottomAnchor, constant: -5),
-
             changeDot.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 8),
             changeDot.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 8),
             changeDot.widthAnchor.constraint(equalToConstant: 5),
             changeDot.heightAnchor.constraint(equalToConstant: 5),
-
             lockBadge.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
             lockBadge.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -14),
-
             cloudBadge.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -7),
             cloudBadge.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 6),
-
-            versionLabel.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
-            versionLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -15),
-            versionLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 20),
-
+            versionButton.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
+            versionButton.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -15),
+            versionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 20),
+            versionButton.heightAnchor.constraint(equalToConstant: 15),
             diffLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
             diffLabel.topAnchor.constraint(equalTo: changeDot.bottomAnchor, constant: 2),
         ])
@@ -143,15 +141,19 @@ final class GridItemView: NSCollectionViewItem {
         changeDot.isHidden = true
         lockBadge.isHidden = true
         cloudBadge.isHidden = true
-        versionLabel.isHidden = true
+        versionButton.isHidden = true
+        onToggleVersionStack = nil
         diffLabel.isHidden = true
     }
+
+    @objc private func versionClicked() { onToggleVersionStack?() }
 
     func configure(
         entry: FileEntry,
         isRecentlyChanged: Bool,
         isOfficeLocked: Bool,
         foldedVersionCount: Int,
+        isVersionStackExpanded: Bool = false,
         diffBadge: DiffBadge?
     ) {
         cancelPendingThumbnail()
@@ -179,10 +181,15 @@ final class GridItemView: NSCollectionViewItem {
         }
 
         if foldedVersionCount > 0 {
-            versionLabel.stringValue = "+\(foldedVersionCount)"
-            versionLabel.isHidden = false
+            versionButton.title = "+\(foldedVersionCount)"
+            versionButton.toolTip = "\(foldedVersionCount) older \(foldedVersionCount == 1 ? "version" : "versions") hidden — click to expand"
+            versionButton.isHidden = false
+        } else if isVersionStackExpanded {
+            versionButton.title = "▾"
+            versionButton.toolTip = "Collapse older versions"
+            versionButton.isHidden = false
         } else {
-            versionLabel.isHidden = true
+            versionButton.title = ""; versionButton.toolTip = nil; versionButton.isHidden = true
         }
 
         if let diffBadge {
@@ -194,7 +201,7 @@ final class GridItemView: NSCollectionViewItem {
             diffLabel.isHidden = true
         }
 
-        let cacheKey = "\(entry.path)|\(entry.modifiedAt?.timeIntervalSince1970 ?? 0)|\(entry.size ?? -1)"
+        let cacheKey = GridThumbnailKey.make(path: entry.path, modifiedAt: entry.modifiedAt, size: entry.size)
         if let cached = GridThumbnailCache.cache.object(forKey: cacheKey as NSString) {
             thumbView.image = cached
             thumbView.layer?.cornerRadius = 6

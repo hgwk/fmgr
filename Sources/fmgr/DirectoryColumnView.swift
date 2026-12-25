@@ -12,7 +12,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     var recentChangeKeys: Set<String> = []
     var officeLockedKeys: Set<String> = []
     var diffBadges: [String: DiffBadge] = [:]
-    var foldedVersionCounts: [String: Int] = [:]
+    var foldedVersionCounts: [String: Int] = [:]; var expandedVersionPaths: Set<String> = []
     private var widthConstraint: NSLayoutConstraint!
     private let scrollView = NSScrollView()
     private let tableView = FileTableView()
@@ -25,6 +25,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     var onRightArrow: ((FileEntry?) -> Void)?
     var onEscape: (() -> Bool)?
     var onDropFiles: (([URL], URL, DropAction) -> Void)?
+    var onToggleVersionStack: ((FileEntry) -> Void)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
 
     var selectedEntries: [FileEntry] {
@@ -91,9 +92,9 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
 
-    func setFoldedVersionCounts(_ counts: [String: Int]) {
-        guard foldedVersionCounts != counts else { return }
-        foldedVersionCounts = counts
+    func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
+        guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
+        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths
         if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
     }
 
@@ -213,8 +214,9 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
         let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entries[row].name))
         let badge = diffBadges[DirectoryDiff.canonicalKey(entries[row].name)]
-        let vCount = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entries[row].path)] ?? 0
-        cell.configure(entry: entries[row], isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: vCount)
+        let entry = entries[row]; let vKey = VersionStackGrouper.canonicalPathKey(entry.path)
+        cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
+        cell.onToggleVersionStack = { [weak self] in self?.onToggleVersionStack?(entry) }
         return cell
     }
 

@@ -8,15 +8,19 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     private let emptyStateLabel = NSTextField(labelWithString: "")
 
     var entries: [FileEntry] = []
+    var currentDirectoryPath: String = NSHomeDirectory()
     private var recentChangeKeys: Set<String> = []
     private var officeLockedKeys: Set<String> = []
     private var foldedVersionCounts: [String: Int] = [:]
+    private var expandedVersionPaths: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
     private var isUpdatingSelection = false
 
     var onActivatePane: (() -> Void)?
     var onSelectionChange: (([FileEntry]) -> Void)?
     var onOpenEntries: (([FileEntry]) -> Void)?
+    var onDropFiles: (([URL], URL, DropAction) -> Void)?
+    var onToggleVersionStack: ((FileEntry) -> Void)?
     var onEscape: (() -> Bool)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
 
@@ -38,6 +42,9 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         collectionView.onActivatePane = { [weak self] in self?.onActivatePane?() }
         collectionView.onKeyAction = { [weak self] event in self?.handleKeyDown(event) ?? false }
         collectionView.menuProvider = { [weak self] event in self?.buildContextMenu(for: event) }
+        collectionView.registerForDraggedTypes([.fileURL])
+        collectionView.setDraggingSourceOperationMask([.move, .copy], forLocal: true)
+        collectionView.setDraggingSourceOperationMask([.copy], forLocal: false)
 
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
@@ -85,7 +92,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
             collectionView.selectionIndexPaths = []
         }
         isUpdatingSelection = false
-        emptyStateLabel.stringValue = emptyMessage ?? "Empty folder"
+        emptyStateLabel.stringValue = emptyMessage ?? "Folder is empty"
         emptyStateLabel.isHidden = !entries.isEmpty
     }
 
@@ -117,9 +124,10 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         officeLockedKeys = keys
     }
 
-    func setFoldedVersionCounts(_ counts: [String: Int]) {
-        guard foldedVersionCounts != counts else { return }
+    func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
+        guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
         foldedVersionCounts = counts
+        expandedVersionPaths = expandedPaths
     }
 
     func setDiffBadges(_ badges: [String: DiffBadge]) {
@@ -205,17 +213,23 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         let entry = entries[indexPath.item]
         let changeKey = RecentChangeTracker.canonicalKey(entry.path)
         let lockKey = SidecarAndLockFilter.canonicalKey(entry.name)
-        let folded = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entry.path)] ?? 0
+        let versionKey = VersionStackGrouper.canonicalPathKey(entry.path)
+        let folded = foldedVersionCounts[versionKey] ?? 0
+        let isExpanded = expandedVersionPaths.contains(versionKey)
         let diff = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
         item.configure(
             entry: entry,
             isRecentlyChanged: recentChangeKeys.contains(changeKey),
             isOfficeLocked: officeLockedKeys.contains(lockKey),
             foldedVersionCount: folded,
+            isVersionStackExpanded: isExpanded,
             diffBadge: diff
         )
         item.onDoubleClick = { [weak self] in
             self?.onOpenEntries?([entry])
+        }
+        item.onToggleVersionStack = { [weak self] in
+            self?.onToggleVersionStack?(entry)
         }
         return item
     }

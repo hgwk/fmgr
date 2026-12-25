@@ -36,6 +36,7 @@ final class PaneViewController: NSViewController {
     var lastReloadWasFromWatcher = false
     var foldedSidecarCount = 0
     var foldedVersionCount = 0
+    var expandedVersionKeys: Set<VersionKey> = []
     var diffBadges: [String: DiffBadge] = [:]
     var hideIdenticalInCompare = false
     private var lastLoadedFoldSidecars: Bool?
@@ -130,6 +131,7 @@ final class PaneViewController: NSViewController {
         closeSplitButton.isHidden = side == .left
         cardView.setActiveBorder(splitActive && isActivePane)
         listVC.currentDirectoryPath = tab.currentPath
+        gridVC.currentDirectoryPath = tab.currentPath
         pathLabel.stringValue = VisitHistory.compactPath(tab.currentPath)
 
         swapContentViewIfNeeded(tab.viewMode)
@@ -139,6 +141,7 @@ final class PaneViewController: NSViewController {
             || lastLoadedFoldOlderVersions != session.isFoldingOlderVersions
         columnVC.foldSidecars = session.isFoldingSidecars
         columnVC.foldOlderVersions = session.isFoldingOlderVersions
+        columnVC.expandedVersionKeys = expandedVersionKeys
         let needsReload = forceReload
             || lastLoadedPath != tab.currentPath
             || lastLoadedShowHidden != tab.showHidden
@@ -147,6 +150,7 @@ final class PaneViewController: NSViewController {
 
         if needsReload {
             if lastLoadedPath != nil && lastLoadedPath != tab.currentPath {
+                expandedVersionKeys.removeAll(); columnVC.expandedVersionKeys = []
                 resetFindBarForNavigation()
             }
             reloadCurrentDirectory(force: true)

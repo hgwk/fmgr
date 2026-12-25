@@ -52,3 +52,20 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Recent Downloads Mini-Section & Terminal Pane Split Option**
   - Collapsible `DOWNLOADS` sidebar section showing the 5 most recent items in `~/Downloads` (collapsed by default, drag-out `.fileURL`, jump-to-parent selection), plus optional `"Open in Terminal Split"` (`rex split -c <dir>`) leaving default `⌥⌘↩` Terminal.app intact.
 - [x] **Split Near-300-Line Files**: split `SessionTabActions` (+ `SessionNavigationActions`), `PaneLayoutAndActions` (+ `PaneChromeViews`), `ColumnViewController` (+ `ColumnViewSelectionAndPreview`), `MainWindowController` (+ `MainWindowActions`), and `InspectorView`/`InspectorPreviewWell` (+ `InspectorViewLayout`, `InspectorActionButton`).
+
+## v0.3.0 — Quality & Completeness
+
+- [x] **Grid View Drag & Drop, Empty State & Testable Thumbnail Cache Key**
+  - Extracted pure `GridThumbnailKey.make(path:modifiedAt:size:)` (already keyed by mtime + size; now unit-tested), unified empty placeholder (`"Folder is empty"`), and added Finder-compatible `.fileURL` drag-out and drop-in (`GridViewDragDrop.swift`, targeting hovered folder or `currentDirectoryPath`).
+- [x] **Inline Single-Stack Expand/Collapse for Version Stacks (`+N` / `▾` Pill)**
+  - Added `VersionGroupResult.expandedPaths` and clickable `+N` / `▾` pill buttons in List, Column (active column), and Grid views to expand/collapse one stack in-memory without disabling `⌃⌘V` globally.
+- [ ] **Office XML Summary (`.pptx` / `.xlsx`) in Inspector**
+  - Lightweight zip XML metadata preview (slide count / sheet names) skipping cloud-only files.
+- [ ] **Dual-Pane Sync with Archive-Before-Overwrite**
+  - Explicit preview & backup archive step before overwriting differing files in Compare mode.
+- [ ] **Light Mode Visual Audit**
+  - Verify contrast, hairlines, pill badges, and glass legibility across all panels in Light Mode.
+- [ ] **Multi-Window State Isolation**
+  - Support independent windows without overwriting shared active workspace/selection state.
+- [ ] **GitHub Actions CI**
+  - Automated `make line-check`, `make test`, and `make app` build check on push/PR.

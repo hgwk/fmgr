@@ -23,11 +23,18 @@ public struct ParsedVersion: Equatable, Sendable {
 public struct VersionGroupResult: Equatable, Sendable {
     public let visibleEntries: [FileEntry]
     public let foldedCountByPath: [String: Int]
+    public let expandedPaths: Set<String>
     public let totalFoldedCount: Int
 
-    public init(visibleEntries: [FileEntry], foldedCountByPath: [String: Int], totalFoldedCount: Int) {
+    public init(
+        visibleEntries: [FileEntry],
+        foldedCountByPath: [String: Int],
+        expandedPaths: Set<String> = [],
+        totalFoldedCount: Int
+    ) {
         self.visibleEntries = visibleEntries
         self.foldedCountByPath = foldedCountByPath
+        self.expandedPaths = expandedPaths
         self.totalFoldedCount = totalFoldedCount
     }
 }
@@ -79,9 +86,9 @@ public enum VersionStackGrouper {
 
         var hiddenIndices = Set<Int>()
         var foldedCounts: [String: Int] = [:]
+        var expandedPaths = Set<String>()
 
         for (key, members) in grouped where members.count >= 2 {
-            guard !expandedKeys.contains(key) else { continue }
             guard let winner = members.max(by: { lhs, rhs in
                 if lhs.version != rhs.version { return lhs.version < rhs.version }
                 let lm = lhs.entry.modifiedAt ?? .distantPast
@@ -90,15 +97,25 @@ public enum VersionStackGrouper {
                 return lhs.entry.name.localizedStandardCompare(rhs.entry.name) == .orderedAscending
             }) else { continue }
 
+            let winnerKey = canonicalPathKey(winner.entry.path)
+            if expandedKeys.contains(key) {
+                expandedPaths.insert(winnerKey)
+                continue
+            }
             for member in members where member.index != winner.index {
                 hiddenIndices.insert(member.index)
             }
-            foldedCounts[canonicalPathKey(winner.entry.path)] = members.count - 1
+            foldedCounts[winnerKey] = members.count - 1
         }
 
         let visible = entries.enumerated().compactMap { hiddenIndices.contains($0.offset) ? nil : $0.element }
         let total = foldedCounts.values.reduce(0, +)
-        return VersionGroupResult(visibleEntries: visible, foldedCountByPath: foldedCounts, totalFoldedCount: total)
+        return VersionGroupResult(
+            visibleEntries: visible,
+            foldedCountByPath: foldedCounts,
+            expandedPaths: expandedPaths,
+            totalFoldedCount: total
+        )
     }
 
     private static func splitName(_ name: String) -> (stem: String, ext: String) {

@@ -15,7 +15,8 @@ final class ColumnViewController: NSViewController {
     var activeFilterQuery = ""
     var foldSidecars = false
     var foldOlderVersions = false
-    private(set) var activeFoldedVersionCount = 0
+    var expandedVersionKeys: Set<VersionKey> = []
+    var activeFoldedVersionCount = 0
     private var loadGeneration = 0
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
@@ -40,6 +41,7 @@ final class ColumnViewController: NSViewController {
     var onReveal: ((FileEntry) -> Void)?
     var onActiveColumnLoaded: ((Int, Int, String?) -> Void)?
     var onDropFiles: (([URL], URL, DropAction) -> Void)?
+    var onToggleVersionStack: ((FileEntry) -> Void)?
     var onEscape: (() -> Bool)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
     private(set) var activeColumnCount = 0
@@ -153,7 +155,11 @@ final class ColumnViewController: NSViewController {
         for (idx, item) in loadedColumns.enumerated() {
             let isCurrent = idx == loadedColumns.count - 1
             let sidecarBase = SidecarAndLockFilter.filter(item.entries, foldSidecars: foldSidecars)
-            let versioned = VersionStackGrouper.fold(sidecarBase, foldOlderVersions: foldOlderVersions)
+            let versioned = VersionStackGrouper.fold(
+                sidecarBase,
+                foldOlderVersions: foldOlderVersions,
+                expandedKeys: isCurrent ? expandedVersionKeys : []
+            )
             let base = versioned.visibleEntries
             let displayed = isCurrent ? FolderEntryFilter.filter(base, query: activeFilterQuery) : base
             if isCurrent {
@@ -165,6 +171,7 @@ final class ColumnViewController: NSViewController {
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
             col.foldedVersionCounts = versioned.foldedCountByPath
+            col.expandedVersionPaths = versioned.expandedPaths
             if isCurrent { col.recentChangeKeys = recentChangeKeys }
             col.onActivate = { [weak self] in self?.onActivatePane?() }
             col.onSelectEntries = { [weak self] items in self?.handleSelection(entries: items, inColumnAt: idx, isCurrentColumn: isCurrent) }
@@ -179,6 +186,9 @@ final class ColumnViewController: NSViewController {
             }
             col.onEscape = { [weak self] in self?.onEscape?() ?? false }
             col.onDropFiles = { [weak self] sources, dest, action in self?.onDropFiles?(sources, dest, action) }
+            if isCurrent {
+                col.onToggleVersionStack = { [weak self] entry in self?.onToggleVersionStack?(entry) }
+            }
             col.contextMenuProvider = { [weak self] entries in self?.contextMenuProvider?(entries) ?? NSMenu() }
             columnsStack.addArrangedSubview(col)
             col.heightAnchor.constraint(equalTo: columnsStack.heightAnchor).isActive = true

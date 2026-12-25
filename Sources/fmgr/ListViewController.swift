@@ -16,7 +16,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private var recentChangeKeys: Set<String> = []
     private var officeLockedKeys: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
-    private var foldedVersionCounts: [String: Int] = [:]
+    private var foldedVersionCounts: [String: Int] = [:]; private var expandedVersionPaths: Set<String> = []
     private var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
@@ -35,6 +35,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     var onOpenEntries: (([FileEntry]) -> Void)?
     var onSortChange: ((FileSortKey, Bool) -> Void)?
     var onDropFiles: (([URL], URL, DropAction) -> Void)?
+    var onToggleVersionStack: ((FileEntry) -> Void)?
     var onEscape: (() -> Bool)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
 
@@ -149,9 +150,9 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
     }
 
-    func setFoldedVersionCounts(_ counts: [String: Int]) {
-        guard foldedVersionCounts != counts else { return }
-        foldedVersionCounts = counts
+    func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
+        guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
+        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths
         if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
     }
 
@@ -199,8 +200,9 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
             let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
             let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name))
             let badge = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
-            let vCount = foldedVersionCounts[VersionStackGrouper.canonicalPathKey(entry.path)] ?? 0
-            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: vCount)
+            let vKey = VersionStackGrouper.canonicalPathKey(entry.path)
+            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
+            cell.onToggleVersionStack = { [weak self] in self?.onToggleVersionStack?(entry) }
             return cell
         }
         let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NSTableCellView)

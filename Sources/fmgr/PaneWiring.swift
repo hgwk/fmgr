@@ -97,6 +97,7 @@ extension PaneViewController {
         listVC.onDropFiles = { [weak self] sources, destination, action in
             self?.performFileDrop(sources: sources, destination: destination, action: action)
         }
+        listVC.onToggleVersionStack = { [weak self] entry in self?.toggleVersionStack(for: entry) }
         listVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
         listVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
 
@@ -108,6 +109,10 @@ extension PaneViewController {
             self.onSelectionUpdated?(selected.map(\.url))
         }
         gridVC.onOpenEntries = { [weak self] items in self?.openEntries(items) }
+        gridVC.onDropFiles = { [weak self] sources, destination, action in
+            self?.performFileDrop(sources: sources, destination: destination, action: action)
+        }
+        gridVC.onToggleVersionStack = { [weak self] entry in self?.toggleVersionStack(for: entry) }
         gridVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
         gridVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
 
@@ -162,6 +167,7 @@ extension PaneViewController {
         columnVC.onDropFiles = { [weak self] sources, destination, action in
             self?.performFileDrop(sources: sources, destination: destination, action: action)
         }
+        columnVC.onToggleVersionStack = { [weak self] entry in self?.toggleVersionStack(for: entry) }
         columnVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
     }
 

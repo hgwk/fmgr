@@ -52,7 +52,7 @@ final class ClearTableRowView: NSTableRowView {
 final class NameCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
-    private let versionLabel = NSTextField(labelWithString: "")
+    private let versionButton = NSButton()
     private let recentDotView = NSView()
     private let lockBadgeView = NSImageView()
     private let cloudBadgeView = NSImageView()
@@ -65,6 +65,7 @@ final class NameCellView: NSTableCellView {
     private var lockGapConstraint: NSLayoutConstraint!
     private var cloudBadgeWidthConstraint: NSLayoutConstraint!
     private var diffWidthConstraint: NSLayoutConstraint!
+    var onToggleVersionStack: (() -> Void)?
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
@@ -75,13 +76,16 @@ final class NameCellView: NSTableCellView {
         nameField.lineBreakMode = .byTruncatingMiddle
         nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         nameField.translatesAutoresizingMaskIntoConstraints = false
-        versionLabel.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold)
-        versionLabel.textColor = FmgrTheme.accentText
-        versionLabel.alignment = .center
-        versionLabel.wantsLayer = true
-        versionLabel.layer?.cornerRadius = 4
-        versionLabel.isHidden = true
-        versionLabel.translatesAutoresizingMaskIntoConstraints = false
+        versionButton.isBordered = false
+        versionButton.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold)
+        versionButton.contentTintColor = FmgrTheme.accentText
+        versionButton.alignment = .center
+        versionButton.wantsLayer = true
+        versionButton.layer?.cornerRadius = 4
+        versionButton.target = self
+        versionButton.action = #selector(versionClicked)
+        versionButton.isHidden = true
+        versionButton.translatesAutoresizingMaskIntoConstraints = false
         recentDotView.wantsLayer = true
         recentDotView.layer?.cornerRadius = 2.5
         recentDotView.toolTip = "Changed recently"
@@ -105,15 +109,15 @@ final class NameCellView: NSTableCellView {
         diffLabel.alignment = .center
         diffLabel.isHidden = true
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
-        versionWidthConstraint = versionLabel.widthAnchor.constraint(equalToConstant: 0)
-        versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionLabel.leadingAnchor, constant: 0)
+        versionWidthConstraint = versionButton.widthAnchor.constraint(equalToConstant: 0)
+        versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
-        dotGapConstraint = versionLabel.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
+        dotGapConstraint = versionButton.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         lockWidthConstraint = lockBadgeView.widthAnchor.constraint(equalToConstant: 0)
         lockGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
         cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
         diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, versionLabel, recentDotView, lockBadgeView, cloudBadgeView, diffLabel] { addSubview(sub) }
+        for sub in [iconView, nameField, versionButton, recentDotView, lockBadgeView, cloudBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -122,8 +126,8 @@ final class NameCellView: NSTableCellView {
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
             versionGapConstraint, nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            dotGapConstraint, versionLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            versionWidthConstraint, versionLabel.heightAnchor.constraint(equalToConstant: 15),
+            dotGapConstraint, versionButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            versionWidthConstraint, versionButton.heightAnchor.constraint(equalToConstant: 15),
             lockGapConstraint, recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
             dotWidthConstraint, recentDotView.heightAnchor.constraint(equalToConstant: 5),
             lockBadgeView.trailingAnchor.constraint(equalTo: cloudBadgeView.leadingAnchor, constant: -4),
@@ -146,10 +150,12 @@ final class NameCellView: NSTableCellView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
-        versionLabel.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+        versionButton.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
     }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil, foldedVersionCount: Int = 0) {
+    @objc private func versionClicked() { onToggleVersionStack?() }
+
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil, foldedVersionCount: Int = 0, isVersionStackExpanded: Bool = false) {
         let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
@@ -157,14 +163,21 @@ final class NameCellView: NSTableCellView {
         nameField.textColor = isLockFile ? .tertiaryLabelColor : (entry.isHidden ? .secondaryLabelColor : .labelColor)
         if foldedVersionCount > 0 {
             let text = "+\(foldedVersionCount)"
-            versionLabel.stringValue = text
-            versionLabel.toolTip = "\(foldedVersionCount) older \(foldedVersionCount == 1 ? "version" : "versions") hidden — press ⌃⌘V to show all"
-            versionLabel.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
-            versionLabel.isHidden = false
+            versionButton.title = text
+            versionButton.toolTip = "\(foldedVersionCount) older \(foldedVersionCount == 1 ? "version" : "versions") hidden — click to expand"
+            versionButton.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+            versionButton.isHidden = false
             versionWidthConstraint.constant = max(22, CGFloat(text.count * 7 + 8))
             versionGapConstraint.constant = -4
+        } else if isVersionStackExpanded {
+            versionButton.title = "▾"
+            versionButton.toolTip = "Collapse older versions"
+            versionButton.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+            versionButton.isHidden = false
+            versionWidthConstraint.constant = 20
+            versionGapConstraint.constant = -4
         } else {
-            versionLabel.stringValue = ""; versionLabel.toolTip = nil; versionLabel.isHidden = true
+            versionButton.title = ""; versionButton.toolTip = nil; versionButton.isHidden = true
             versionWidthConstraint.constant = 0; versionGapConstraint.constant = 0
         }
         recentDotView.isHidden = !isRecentlyChanged

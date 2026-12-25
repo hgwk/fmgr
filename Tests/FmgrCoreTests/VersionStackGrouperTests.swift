@@ -56,6 +56,23 @@ struct VersionStackGrouperTests {
         let expanded = VersionStackGrouper.fold(items, foldOlderVersions: true, expandedKeys: [koKey])
         #expect(expanded.visibleEntries.count == 6)
         #expect(expanded.totalFoldedCount == 1)
+        #expect(expanded.expandedPaths.contains(VersionStackGrouper.canonicalPathKey("/tmp/demo/\(v10)")))
+        #expect(!expanded.expandedPaths.contains(VersionStackGrouper.canonicalPathKey("/tmp/demo/spec_v2.md")))
+    }
+
+    @Test("GridThumbnailKey changes when modifiedAt or size changes at the same path")
+    func thumbnailCacheKeyInvalidatesOnChange() {
+        let t1 = Date(timeIntervalSince1970: 1_700_000_000)
+        let t2 = Date(timeIntervalSince1970: 1_700_000_100)
+        let base = GridThumbnailKey.make(path: "/Users/demo/cover.png", modifiedAt: t1, size: 1024)
+        let same = GridThumbnailKey.make(path: "/Users/demo/cover.png", modifiedAt: t1, size: 1024)
+        let newDate = GridThumbnailKey.make(path: "/Users/demo/cover.png", modifiedAt: t2, size: 1024)
+        let newSize = GridThumbnailKey.make(path: "/Users/demo/cover.png", modifiedAt: t1, size: 2048)
+        let nilMeta = GridThumbnailKey.make(path: "/Users/demo/cover.png", modifiedAt: nil, size: nil)
+        #expect(base == same)
+        #expect(base != newDate)
+        #expect(base != newSize)
+        #expect(base != nilMeta)
     }
 
     @Test("legacy SessionSnapshot decodes without foldOlderVersions and VisitHistory.clear empties entries")
