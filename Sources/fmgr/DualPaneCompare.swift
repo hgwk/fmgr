@@ -86,6 +86,64 @@ extension MainWindowController {
         dualPaneVC.leftPaneVC.applyDiffOverlay(badges: CompareRuntime.leftBadges, hideIdentical: hideIdentical)
         dualPaneVC.rightPaneVC.applyDiffOverlay(badges: CompareRuntime.rightBadges, hideIdentical: hideIdentical)
     }
+
+    @objc func syncCompareToOtherPaneAction(_ sender: Any?) {
+        guard CompareRuntime.isEnabled, let hostWindow = window else { return }
+        let sourceSide = session.activePaneSide
+        let destSide = sourceSide.other
+        guard let sourcePath = session.activeTab(in: sourceSide)?.currentPath,
+              let destPath = session.activeTab(in: destSide)?.currentPath else { return }
+        let sourcePane = dualPaneVC.paneVC(for: sourceSide)
+        let destPane = dualPaneVC.paneVC(for: destSide)
+        let badges = sourceSide == .left ? CompareRuntime.leftBadges : CompareRuntime.rightBadges
+        let plan = DirectorySync.planSync(
+            from: currentEntries(for: sourcePane),
+            sourceDir: URL(fileURLWithPath: sourcePath),
+            to: currentEntries(for: destPane),
+            destDir: URL(fileURLWithPath: destPath),
+            badges: badges
+        )
+
+        var notes: [String] = []
+        if !plan.skippedCloudOnly.isEmpty { notes.append("\(plan.skippedCloudOnly.count) cloud-only file(s) skipped") }
+        if !plan.skippedDirectories.isEmpty { notes.append("\(plan.skippedDirectories.count) folder(s) skipped") }
+        let noteText = notes.isEmpty ? "" : "\n\n" + notes.joined(separator: " · ") + "."
+
+        let alert = NSAlert()
+        if plan.isEmpty {
+            alert.alertStyle = .informational
+            alert.messageText = "Nothing to Sync"
+            alert.informativeText = "No newer or missing local files to copy to the other pane." + noteText
+            alert.addButton(withTitle: "OK")
+            alert.beginSheetModal(for: hostWindow)
+            return
+        }
+
+        alert.alertStyle = .informational
+        alert.messageText = "Sync Newer to Other Pane?"
+        alert.informativeText = "Copy \(plan.copyNewCount) new file(s) and update \(plan.updateCount) file(s) (existing copies archived to \(DirectorySync.archiveFolderName)/)?" + noteText
+        alert.addButton(withTitle: "Sync")
+        alert.addButton(withTitle: "Cancel")
+        alert.beginSheetModal(for: hostWindow) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            Task { @MainActor [weak self] in
+                let result = await Task.detached(priority: .userInitiated) {
+                    Result { try DirectorySync.execute(plan) }
+                }.value
+                guard let self else { return }
+                self.dualPaneVC.reloadAllVisiblePanes()
+                switch result {
+                case let .success(stats):
+                    self.dualPaneVC.activePaneVC.showTransientStatus(
+                        "Synced: \(stats.copied) copied, \(stats.updated) updated (\(stats.archived) archived)",
+                        duration: 3.5
+                    )
+                case let .failure(error):
+                    FileActionPrompts.showError(title: "Sync Failed", message: error.localizedDescription)
+                }
+            }
+        }
+    }
 }
 
 extension PaneViewController {

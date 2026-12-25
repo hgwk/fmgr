@@ -61,6 +61,7 @@ enum MainMenu {
         menu.addItem(item("Open in Other Pane", action: #selector(MainWindowController.openInOtherPaneAction(_:)), mods: [], target: target))
         menu.addItem(item("Copy to Other Pane", action: #selector(MainWindowController.copyToOtherPaneAction(_:)), mods: [], target: target))
         menu.addItem(item("Move to Other Pane", action: #selector(MainWindowController.moveToOtherPaneAction(_:)), mods: [], target: target))
+        menu.addItem(item("Sync Newer to Other Pane…", action: #selector(MainWindowController.syncCompareToOtherPaneAction(_:)), mods: [], target: target))
         menu.addItem(item("Add to Stash", action: #selector(MainWindowController.addToStashAction(_:)), key: "e", target: target))
         menu.addItem(.separator())
         menu.addItem(item("Copy Path", action: #selector(MainWindowController.copyPathAction(_:)), key: "c", mods: [.command, .option], target: target))

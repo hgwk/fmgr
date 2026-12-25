@@ -50,6 +50,9 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = (CompareRuntime.isEnabled && CompareRuntime.differencesOnly) ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.syncCompareToOtherPaneAction(_:)) {
+            return CompareRuntime.isEnabled
+        }
         return true
     }
 

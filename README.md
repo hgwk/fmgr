@@ -93,7 +93,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
-  bounds, active-pane LED highlight, and context actions to open, copy, or move
+  bounds, active-pane LED highlight, Compare mode (`⌃⌘D` / `⌃⌥⌘D`) with safe
+  one-way sync (`File → Sync Newer to Other Pane…`, archiving overwrites to
+  `Previous Versions/`), and context actions to open, copy, or move
   items to the other pane. The collapsible **`STASH`** shelf holds references
   across folders (NFC-deduplicated) for single/batch drag-out, `Copy Here`,
   `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`.

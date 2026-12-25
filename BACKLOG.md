@@ -61,10 +61,10 @@ Planned improvements and ideas, roughly ordered by priority.
   - Added `VersionGroupResult.expandedPaths` and clickable `+N` / `▾` pill buttons in List, Column (active column), and Grid views to expand/collapse one stack in-memory without disabling `⌃⌘V` globally.
 - [x] **Office XML Summary (`.pptx` / `.xlsx`) in Inspector**
   - Pure-Foundation `OfficeXMLSummary` (`XMLParser` + `/usr/bin/unzip -p`, 64 MB cap, 1.5s timeout, skips cloud-only files) extracts `.xlsx` sheet names (up to 8 + `"+N more"`) and `.pptx` slide count + slide 1 title.
-- [ ] **Dual-Pane Sync with Archive-Before-Overwrite**
-  - Explicit preview & backup archive step before overwriting differing files in Compare mode.
-- [ ] **Light Mode Visual Audit**
-  - Verify contrast, hairlines, pill badges, and glass legibility across all panels in Light Mode.
+- [x] **Dual-Pane Sync with Archive-Before-Overwrite**
+  - Pure-Foundation `DirectorySync` plans one-way `.onlyHere` / `.newerHere` file syncs (skipping directories & cloud-only/dataless files), archives overwritten copies to `Previous Versions/<stem>_<yyyyMMdd-HHmmss>.<ext>`, rolls back on copy failure, and exposes `File → Sync Newer to Other Pane…` during Compare mode.
+- [x] **Light Mode Visual Audit**
+  - Added `FMGR_APPEARANCE=light|dark` override for isolated QA and a `0.5pt` adaptive `labelColor @ 0.10` hairline border around real Grid View thumbnails so light document previews separate cleanly from the satin canvas.
 - [ ] **Multi-Window State Isolation**
   - Support independent windows without overwriting shared active workspace/selection state.
 - [x] **GitHub Actions CI**

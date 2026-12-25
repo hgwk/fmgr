@@ -4,11 +4,7 @@ import FmgrCore
 
 @MainActor
 private enum GridThumbnailCache {
-    static let cache: NSCache<NSString, NSImage> = {
-        let c = NSCache<NSString, NSImage>()
-        c.countLimit = 256
-        return c
-    }()
+    static let cache: NSCache<NSString, NSImage> = { let c = NSCache<NSString, NSImage>(); c.countLimit = 256; return c }()
 }
 
 @MainActor
@@ -27,6 +23,7 @@ final class GridItemView: NSCollectionViewItem {
     private var currentPath: String?
     private var loadGeneration = 0
     private var pendingRequest: QLThumbnailGenerator.Request?
+    private var isShowingRealThumbnail = false
 
     var onDoubleClick: (() -> Void)?
     var onToggleVersionStack: (() -> Void)?
@@ -34,6 +31,7 @@ final class GridItemView: NSCollectionViewItem {
     override func loadView() {
         let root = GridItemRootView()
         root.onDoubleClick = { [weak self] in self?.onDoubleClick?() }
+        root.onAppearanceChange = { [weak self] in self?.applyThumbnailBorder() }
         root.wantsLayer = true
 
         cardLayerView.wantsLayer = true
@@ -134,16 +132,9 @@ final class GridItemView: NSCollectionViewItem {
     override func prepareForReuse() {
         super.prepareForReuse()
         cancelPendingThumbnail()
-        currentPath = nil
-        thumbView.image = nil
-        thumbView.layer?.cornerRadius = 0
-        thumbView.layer?.masksToBounds = false
-        changeDot.isHidden = true
-        lockBadge.isHidden = true
-        cloudBadge.isHidden = true
-        versionButton.isHidden = true
-        onToggleVersionStack = nil
-        diffLabel.isHidden = true
+        currentPath = nil; thumbView.image = nil; isShowingRealThumbnail = false; applyThumbnailBorder()
+        changeDot.isHidden = true; lockBadge.isHidden = true; cloudBadge.isHidden = true
+        versionButton.isHidden = true; onToggleVersionStack = nil; diffLabel.isHidden = true
     }
 
     @objc private func versionClicked() { onToggleVersionStack?() }
@@ -170,14 +161,9 @@ final class GridItemView: NSCollectionViewItem {
         lockBadge.isHidden = !isOfficeLocked
 
         switch entry.cloudStatus {
-        case .cloudOnly:
-            cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only")
-            cloudBadge.isHidden = false
-        case .downloading:
-            cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading")
-            cloudBadge.isHidden = false
-        case .downloaded, .local:
-            cloudBadge.isHidden = true
+        case .cloudOnly: cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only"); cloudBadge.isHidden = false
+        case .downloading: cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading"); cloudBadge.isHidden = false
+        case .downloaded, .local: cloudBadge.isHidden = true
         }
 
         if foldedVersionCount > 0 {
@@ -204,14 +190,14 @@ final class GridItemView: NSCollectionViewItem {
         let cacheKey = GridThumbnailKey.make(path: entry.path, modifiedAt: entry.modifiedAt, size: entry.size)
         if let cached = GridThumbnailCache.cache.object(forKey: cacheKey as NSString) {
             thumbView.image = cached
-            thumbView.layer?.cornerRadius = 6
-            thumbView.layer?.masksToBounds = true
+            isShowingRealThumbnail = true
+            applyThumbnailBorder()
             return
         }
 
         thumbView.image = IconCache.shared.icon(for: entry, size: 64)
-        thumbView.layer?.cornerRadius = 0
-        thumbView.layer?.masksToBounds = false
+        isShowingRealThumbnail = false
+        applyThumbnailBorder()
 
         // Skip QLThumbnailGenerator on directories and cloud-only placeholders so we never trigger downloads.
         guard !entry.isDirectory, entry.cloudStatus != .cloudOnly else { return }
@@ -233,10 +219,24 @@ final class GridItemView: NSCollectionViewItem {
                 let img = NSImage(cgImage: cgImage, size: size)
                 GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString)
                 self.thumbView.image = img
-                self.thumbView.layer?.cornerRadius = 6
-                self.thumbView.layer?.masksToBounds = true
+                self.isShowingRealThumbnail = true
+                self.applyThumbnailBorder()
                 self.pendingRequest = nil
             }
+        }
+    }
+
+    private func applyThumbnailBorder() {
+        if isShowingRealThumbnail {
+            thumbView.layer?.cornerRadius = 6
+            thumbView.layer?.masksToBounds = true
+            thumbView.layer?.borderWidth = 0.5
+            thumbView.layer?.borderColor = FmgrTheme.cgColor(NSColor.labelColor.withAlphaComponent(0.10), for: view.effectiveAppearance)
+        } else {
+            thumbView.layer?.cornerRadius = 0
+            thumbView.layer?.masksToBounds = false
+            thumbView.layer?.borderWidth = 0
+            thumbView.layer?.borderColor = nil
         }
     }
 
@@ -276,11 +276,8 @@ final class GridItemView: NSCollectionViewItem {
 @MainActor
 private final class GridItemRootView: NSView {
     var onDoubleClick: (() -> Void)?
+    var onAppearanceChange: (() -> Void)?
 
-    override func mouseDown(with event: NSEvent) {
-        super.mouseDown(with: event)
-        if event.clickCount == 2 {
-            onDoubleClick?()
-        }
-    }
+    override func mouseDown(with event: NSEvent) { super.mouseDown(with: event); if event.clickCount == 2 { onDoubleClick?() } }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); onAppearanceChange?() }
 }
