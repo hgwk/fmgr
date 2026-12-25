@@ -35,7 +35,7 @@
 **방법 1 — `.zip` 다운로드 (GitHub Releases)**
 
 [Releases](https://github.com/hgwk/fmgr/releases)에서
-`fmgr-0.1.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
+`fmgr-0.2.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
 옮깁니다. Apple 공증 없이 ad-hoc 서명된 빌드이므로 첫 실행 시 macOS Gatekeeper가
 차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
 
@@ -66,6 +66,10 @@ open /Applications/fmgr.app
 
 <p align="center">
   <img src="docs/images/dual-pane.png" width="860" alt="Design과 Releases 폴더를 나란히 비교하는 fmgr 듀얼 패인 분할 화면(활성 패인 코발트 네온 표시)">
+</p>
+
+<p align="center">
+  <img src="docs/images/grid.png" width="860" alt="fmgr 썸네일 그리드 뷰(Option+Cmd+4): QuickLook 썸네일, +1 버전 스택 필, Office 잠금 배지, 플로팅 사이드바">
 </p>
 
 - **Chrome 스타일 2행 상단 프레임 & 워크스페이스:** 신호등 옆 상단 탭 스트립(오픈 탭

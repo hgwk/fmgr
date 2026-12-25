@@ -35,7 +35,7 @@ agent workflows.
 
 **Option 1 — Download `.zip` (GitHub Releases)**
 
-Download `fmgr-0.1.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
+Download `fmgr-0.2.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
 unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
 ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
 launch until you clear its quarantine attribute:
@@ -66,6 +66,10 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
 
 <p align="center">
   <img src="docs/images/dual-pane.png" width="860" alt="fmgr dual-pane split view comparing Design and Releases side by side with a cobalt neon active-pane indicator">
+</p>
+
+<p align="center">
+  <img src="docs/images/grid.png" width="860" alt="fmgr Thumbnail Grid View (Option+Cmd+4) with QuickLook thumbnails, version-stack +1 pill, Office lock badge, and floating sidebar">
 </p>
 
 - **Chrome-style 2-row top frame & workspaces:** Top tab strip aligned with the
