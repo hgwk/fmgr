@@ -1,11 +1,6 @@
 import AppKit
 import FmgrCore
 
-@MainActor
-private enum StashRuntime {
-    static var state = StashState()
-}
-
 extension MainWindowController {
     func wireStash() {
         let tray = dualPaneVC.stashTray
@@ -13,7 +8,7 @@ extension MainWindowController {
             self?.addURLsToStash(urls, revealTray: true)
         }
         tray.onRemovePath = { [weak self] path in
-            StashRuntime.state.remove(path: path)
+            self?.runtimeState.stash.remove(path: path)
             self?.refreshStashUI()
         }
         tray.onCopyHere = { [weak self] in self?.copyStashHere() }
@@ -21,7 +16,7 @@ extension MainWindowController {
         tray.onZipHere = { [weak self] in self?.zipStashHere() }
         tray.onCopyPaths = { [weak self] in self?.copyStashPaths() }
         tray.onClear = { [weak self] in
-            StashRuntime.state.clear()
+            self?.runtimeState.stash.clear()
             self?.refreshStashUI()
             self?.dualPaneVC.activePaneVC.showTransientStatus("Cleared Stash")
         }
@@ -48,7 +43,7 @@ extension MainWindowController {
 
     func addURLsToStash(_ urls: [URL], revealTray: Bool = true) {
         guard !urls.isEmpty else { return }
-        let added = StashRuntime.state.add(urls.map(\.path))
+        let added = runtimeState.stash.add(urls.map(\.path))
         if revealTray && !dualPaneVC.isStashVisible {
             dualPaneVC.setStashVisible(true)
         }
@@ -62,7 +57,7 @@ extension MainWindowController {
     func copyStashHere() {
         guard let destPath = session.activeTab()?.currentPath else { return }
         let destURL = URL(fileURLWithPath: destPath)
-        let sources = StashRuntime.state.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
+        let sources = runtimeState.stash.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
         guard !sources.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Copying \(sources.count) from Stash…", autoClear: false)
         Task.detached(priority: .userInitiated) {
@@ -88,7 +83,7 @@ extension MainWindowController {
     func moveStashHere() {
         guard let destPath = session.activeTab()?.currentPath else { return }
         let destURL = URL(fileURLWithPath: destPath)
-        let sources = StashRuntime.state.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
+        let sources = runtimeState.stash.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
         guard !sources.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Moving \(sources.count) from Stash…", autoClear: false)
         Task.detached(priority: .userInitiated) {
@@ -108,8 +103,8 @@ extension MainWindowController {
             }
             await MainActor.run { [weak self] in
                 guard let self else { return }
-                if !moveRecords.isEmpty { FileUndoRuntime.record(.move(items: moveRecords)) }
-                StashRuntime.state.remove(movedPaths)
+                if !moveRecords.isEmpty { self.recordUndoAction(.move(items: moveRecords)) }
+                self.runtimeState.stash.remove(movedPaths)
                 self.refreshStashUI()
                 self.dualPaneVC.reloadAllVisiblePanes()
                 let count = movedPaths.count
@@ -126,7 +121,7 @@ extension MainWindowController {
         guard let destPath = session.activeTab()?.currentPath else { return }
         let destDir = URL(fileURLWithPath: destPath)
         let archiveURL = StashState.archiveURL(in: destDir)
-        let sourcePaths = StashRuntime.state.paths
+        let sourcePaths = runtimeState.stash.paths
         guard !sourcePaths.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Creating \(archiveURL.lastPathComponent)…", autoClear: false)
         Task.detached(priority: .userInitiated) {
@@ -154,7 +149,7 @@ extension MainWindowController {
     }
 
     func copyStashPaths() {
-        let urls = StashRuntime.state.paths.map { URL(fileURLWithPath: $0) }
+        let urls = runtimeState.stash.paths.map { URL(fileURLWithPath: $0) }
         guard !urls.isEmpty else { return }
         let text = PathCopyFormatter.agentPathsText(for: urls)
         NSPasteboard.general.clearContents()
@@ -163,6 +158,6 @@ extension MainWindowController {
     }
 
     private func refreshStashUI() {
-        dualPaneVC.stashTray.update(entries: StashRuntime.state.entries())
+        dualPaneVC.stashTray.update(entries: runtimeState.stash.entries())
     }
 }

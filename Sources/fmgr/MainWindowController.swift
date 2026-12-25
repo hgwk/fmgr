@@ -3,8 +3,24 @@ import FmgrCore
 import Quartz
 
 @MainActor
+final class WindowRuntimeState {
+    var stash = StashState()
+    var undoStack = FileUndoStack()
+    var pendingUndoActions: [FileUndoAction] = []
+    var isUndoBusy = false
+    var isCompareEnabled = false
+    var compareDifferencesOnly = false
+    var compareGeneration = 0
+    var lastDiffSummary: DiffSummary?
+    var leftDiffBadges: [String: DiffBadge] = [:]
+    var rightDiffBadges: [String: DiffBadge] = [:]
+    var liveStateDebounceWork: DispatchWorkItem?
+}
+
+@MainActor
 final class MainWindowController: NSWindowController, NSWindowDelegate {
     let session: SessionController
+    let runtimeState = WindowRuntimeState()
     let tabStrip = TopTabStripView()
     let chromeBar = UnifiedChromeBarView()
     let rootSplitVC = FloatingHostSplitViewController()

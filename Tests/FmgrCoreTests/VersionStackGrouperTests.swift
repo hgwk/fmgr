@@ -75,6 +75,16 @@ struct VersionStackGrouperTests {
         #expect(base != nilMeta)
     }
 
+    @Test("GridThumbnailKey.aspectFitSize eliminates letterbox gaps for landscape, portrait, square, and invalid sizes")
+    func aspectFitSizeCalculations() {
+        let box = CGSize(width: 80, height: 72)
+        #expect(GridThumbnailKey.aspectFitSize(imageSize: CGSize(width: 320, height: 240), maxBox: box) == CGSize(width: 80, height: 60))
+        #expect(GridThumbnailKey.aspectFitSize(imageSize: CGSize(width: 240, height: 320), maxBox: box) == CGSize(width: 54, height: 72))
+        #expect(GridThumbnailKey.aspectFitSize(imageSize: CGSize(width: 100, height: 100), maxBox: box) == CGSize(width: 72, height: 72))
+        #expect(GridThumbnailKey.aspectFitSize(imageSize: CGSize(width: 0, height: 100), maxBox: box) == box)
+        #expect(GridThumbnailKey.aspectFitSize(imageSize: CGSize(width: -10, height: 50), maxBox: box) == box)
+    }
+
     @Test("legacy SessionSnapshot decodes without foldOlderVersions and VisitHistory.clear empties entries")
     @MainActor
     func sessionToggleAndHistoryClear() throws {

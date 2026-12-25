@@ -12,7 +12,11 @@ final class GridItemView: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("GridItemView")
 
     private let cardLayerView = NSView()
+    private let thumbContainer = NSView()
     private let thumbView = NSImageView()
+    private var thumbWidthConstraint: NSLayoutConstraint!
+    private var thumbHeightConstraint: NSLayoutConstraint!
+    private static let maxThumbBox = CGSize(width: 80, height: 72)
     private let nameLabel = NSTextField(wrappingLabelWithString: "")
     private let changeDot = NSView()
     private let lockBadge = NSImageView()
@@ -37,10 +41,13 @@ final class GridItemView: NSCollectionViewItem {
         cardLayerView.wantsLayer = true
         cardLayerView.translatesAutoresizingMaskIntoConstraints = false
 
+        thumbContainer.translatesAutoresizingMaskIntoConstraints = false
         thumbView.imageScaling = .scaleProportionallyUpOrDown
         thumbView.imageAlignment = .alignCenter
         thumbView.wantsLayer = true
         thumbView.translatesAutoresizingMaskIntoConstraints = false
+        thumbWidthConstraint = thumbView.widthAnchor.constraint(equalToConstant: 64)
+        thumbHeightConstraint = thumbView.heightAnchor.constraint(equalToConstant: 64)
 
         nameLabel.font = .systemFont(ofSize: 11, weight: .regular)
         nameLabel.textColor = .labelColor
@@ -85,37 +92,35 @@ final class GridItemView: NSCollectionViewItem {
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
 
         root.addSubview(cardLayerView)
-        cardLayerView.addSubview(thumbView)
-        cardLayerView.addSubview(nameLabel)
-        cardLayerView.addSubview(changeDot)
-        cardLayerView.addSubview(lockBadge)
-        cardLayerView.addSubview(cloudBadge)
-        cardLayerView.addSubview(versionButton)
-        cardLayerView.addSubview(diffLabel)
+        thumbContainer.addSubview(thumbView)
+        for sub in [thumbContainer, nameLabel, changeDot, lockBadge, cloudBadge, versionButton, diffLabel] { cardLayerView.addSubview(sub) }
 
         NSLayoutConstraint.activate([
             cardLayerView.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 2),
             cardLayerView.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -2),
             cardLayerView.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
             cardLayerView.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -2),
-            thumbView.centerXAnchor.constraint(equalTo: cardLayerView.centerXAnchor),
-            thumbView.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 10),
-            thumbView.widthAnchor.constraint(equalToConstant: 80),
-            thumbView.heightAnchor.constraint(equalToConstant: 72),
+            thumbContainer.centerXAnchor.constraint(equalTo: cardLayerView.centerXAnchor),
+            thumbContainer.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 10),
+            thumbContainer.widthAnchor.constraint(equalToConstant: Self.maxThumbBox.width),
+            thumbContainer.heightAnchor.constraint(equalToConstant: Self.maxThumbBox.height),
+            thumbView.centerXAnchor.constraint(equalTo: thumbContainer.centerXAnchor),
+            thumbView.centerYAnchor.constraint(equalTo: thumbContainer.centerYAnchor),
+            thumbWidthConstraint, thumbHeightConstraint,
             nameLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 6),
             nameLabel.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
-            nameLabel.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: 5),
+            nameLabel.topAnchor.constraint(equalTo: thumbContainer.bottomAnchor, constant: 5),
             nameLabel.bottomAnchor.constraint(lessThanOrEqualTo: cardLayerView.bottomAnchor, constant: -5),
             changeDot.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 8),
             changeDot.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 8),
             changeDot.widthAnchor.constraint(equalToConstant: 5),
             changeDot.heightAnchor.constraint(equalToConstant: 5),
             lockBadge.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
-            lockBadge.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -14),
+            lockBadge.topAnchor.constraint(equalTo: thumbContainer.bottomAnchor, constant: -14),
             cloudBadge.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -7),
             cloudBadge.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 6),
             versionButton.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
-            versionButton.topAnchor.constraint(equalTo: thumbView.bottomAnchor, constant: -15),
+            versionButton.topAnchor.constraint(equalTo: thumbContainer.bottomAnchor, constant: -15),
             versionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 20),
             versionButton.heightAnchor.constraint(equalToConstant: 15),
             diffLabel.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
@@ -189,27 +194,17 @@ final class GridItemView: NSCollectionViewItem {
 
         let cacheKey = GridThumbnailKey.make(path: entry.path, modifiedAt: entry.modifiedAt, size: entry.size)
         if let cached = GridThumbnailCache.cache.object(forKey: cacheKey as NSString) {
-            thumbView.image = cached
-            isShowingRealThumbnail = true
-            applyThumbnailBorder()
-            return
+            showRealThumbnail(cached); return
         }
 
         thumbView.image = IconCache.shared.icon(for: entry, size: 64)
-        isShowingRealThumbnail = false
-        applyThumbnailBorder()
+        thumbWidthConstraint.constant = 64; thumbHeightConstraint.constant = 64
+        isShowingRealThumbnail = false; applyThumbnailBorder()
 
-        // Skip QLThumbnailGenerator on directories and cloud-only placeholders so we never trigger downloads.
         guard !entry.isDirectory, entry.cloudStatus != .cloudOnly else { return }
         loadGeneration += 1
-        let gen = loadGeneration
-        let targetPath = entry.path
-        let request = QLThumbnailGenerator.Request(
-            fileAt: entry.url,
-            size: CGSize(width: 160, height: 160),
-            scale: 2,
-            representationTypes: [.thumbnail]
-        )
+        let gen = loadGeneration, targetPath = entry.path
+        let request = QLThumbnailGenerator.Request(fileAt: entry.url, size: CGSize(width: 160, height: 160), scale: 2, representationTypes: [.thumbnail])
         pendingRequest = request
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
             guard let cgImage = rep?.cgImage else { return }
@@ -218,12 +213,16 @@ final class GridItemView: NSCollectionViewItem {
                 guard let self, self.loadGeneration == gen, self.currentPath == targetPath else { return }
                 let img = NSImage(cgImage: cgImage, size: size)
                 GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString)
-                self.thumbView.image = img
-                self.isShowingRealThumbnail = true
-                self.applyThumbnailBorder()
+                self.showRealThumbnail(img)
                 self.pendingRequest = nil
             }
         }
+    }
+
+    private func showRealThumbnail(_ image: NSImage) {
+        let fit = GridThumbnailKey.aspectFitSize(imageSize: image.size, maxBox: Self.maxThumbBox)
+        thumbWidthConstraint.constant = fit.width; thumbHeightConstraint.constant = fit.height
+        thumbView.image = image; isShowingRealThumbnail = true; applyThumbnailBorder()
     }
 
     private func applyThumbnailBorder() {

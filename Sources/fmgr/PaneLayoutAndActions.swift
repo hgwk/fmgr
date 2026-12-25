@@ -149,7 +149,7 @@ extension PaneViewController {
         guard newName != item.name else { return }
         do {
             let renamed = try LocalFileSystemEngine().renameItem(at: item.url, to: newName)
-            FileUndoRuntime.record(.rename(from: item.url, to: renamed)); session.setSelectedPath(renamed.path, in: side)
+            onRecordUndo?(.rename(from: item.url, to: renamed)); session.setSelectedPath(renamed.path, in: side)
             reloadCurrentDirectory(force: true)
         } catch { FileActionPrompts.showError(message: error.localizedDescription) }
     }
@@ -159,7 +159,7 @@ extension PaneViewController {
         guard !selected.isEmpty else { return }
         do {
             let recs = try FileOperations.trashItemsWithRecords(selected.map(\.url))
-            if !recs.isEmpty { FileUndoRuntime.record(.trash(items: recs)) }; session.setSelectedPath(nil, in: side)
+            if !recs.isEmpty { onRecordUndo?(.trash(items: recs)) }; session.setSelectedPath(nil, in: side)
             reloadCurrentDirectory(force: true)
         } catch { FileActionPrompts.showError(message: error.localizedDescription) }
     }

@@ -65,7 +65,7 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure-Foundation `DirectorySync` plans one-way `.onlyHere` / `.newerHere` file syncs (skipping directories & cloud-only/dataless files), archives overwritten copies to `Previous Versions/<stem>_<yyyyMMdd-HHmmss>.<ext>`, rolls back on copy failure, and exposes `File → Sync Newer to Other Pane…` during Compare mode.
 - [x] **Light Mode Visual Audit**
   - Added `FMGR_APPEARANCE=light|dark` override for isolated QA and a `0.5pt` adaptive `labelColor @ 0.10` hairline border around real Grid View thumbnails so light document previews separate cleanly from the satin canvas.
-- [ ] **Multi-Window State Isolation**
-  - Support independent windows without overwriting shared active workspace/selection state.
+- [x] **Multi-Window State Isolation**
+  - Replaced single-window `static var` globals (`StashRuntime`, `FileUndoRuntime`, `CompareRuntime`, `LiveStateDebouncer`) with per-window `WindowRuntimeState` owned by `MainWindowController` and `onRecordUndo` callbacks. Also fixed Grid thumbnail `0.5pt` hairline letterboxing via `GridThumbnailKey.aspectFitSize`.
 - [x] **GitHub Actions CI**
   - Added `.github/workflows/ci.yml` running `plutil -lint`, `make line-check`, `make test`, `make app`, and `codesign --verify` on `macos-15` for `main` pushes and PRs.

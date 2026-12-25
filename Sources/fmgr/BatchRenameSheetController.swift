@@ -243,7 +243,7 @@ extension PaneViewController {
                         try BatchRenamePlanner.apply(rows: rows)
                     }.value
                     guard let self else { return }
-                    if !records.isEmpty { FileUndoRuntime.record(.move(items: records)) }
+                    if !records.isEmpty { self.onRecordUndo?(.move(items: records)) }
                     self.reloadCurrentDirectory(force: true)
                     self.showTransientStatus("Renamed \(records.count) \(records.count == 1 ? "item" : "items")")
                 } catch {

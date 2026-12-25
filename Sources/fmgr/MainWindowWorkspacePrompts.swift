@@ -75,6 +75,7 @@ extension MainWindowController {
             sources: sources,
             destinationURL: dest,
             action: action,
+            onRecordUndo: { [weak self] undoAction in self?.recordUndoAction(undoAction) },
             onStart: { msg in activePane.showTransientStatus(msg, autoClear: false) },
             onComplete: { [weak self] result in
                 guard let self else { return }

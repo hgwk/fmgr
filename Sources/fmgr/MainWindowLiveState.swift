@@ -1,24 +1,19 @@
 import AppKit
 import FmgrCore
 
-@MainActor
-private enum LiveStateDebouncer {
-    static var pending: DispatchWorkItem?
-}
-
 extension MainWindowController {
     func scheduleLiveStatePublish() {
-        LiveStateDebouncer.pending?.cancel()
+        runtimeState.liveStateDebounceWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated { self?.publishLiveStateNow() }
         }
-        LiveStateDebouncer.pending = work
+        runtimeState.liveStateDebounceWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: work)
     }
 
     func publishLiveStateNow() {
-        LiveStateDebouncer.pending?.cancel()
-        LiveStateDebouncer.pending = nil
+        runtimeState.liveStateDebounceWork?.cancel()
+        runtimeState.liveStateDebounceWork = nil
         let ws = session.activeWorkspace
         let leftPath = session.activeTab(in: .left)?.currentPath
         let rightPath = ws.splitEnabled ? session.activeTab(in: .right)?.currentPath : nil

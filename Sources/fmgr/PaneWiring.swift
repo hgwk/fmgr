@@ -230,6 +230,7 @@ extension PaneViewController {
             sources: sources,
             destinationURL: destination,
             action: action,
+            onRecordUndo: { [weak self] undoAction in self?.onRecordUndo?(undoAction) },
             onStart: { [weak self] msg in self?.showTransientStatus(msg, autoClear: false) },
             onComplete: { [weak self] result in
                 guard let self else { return }

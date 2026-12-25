@@ -1,16 +1,6 @@
 import AppKit
 import FmgrCore
 
-@MainActor
-enum CompareRuntime {
-    static var isEnabled = false
-    static var differencesOnly = false
-    static var generation = 0
-    static var lastSummary: DiffSummary?
-    static var leftBadges: [String: DiffBadge] = [:]
-    static var rightBadges: [String: DiffBadge] = [:]
-}
-
 extension MainWindowController {
     func wireCompare() {
         dualPaneVC.onPaneEntriesLoaded = { [weak self] in
@@ -19,13 +9,13 @@ extension MainWindowController {
     }
 
     @objc func toggleCompareModeAction(_ sender: Any?) {
-        if CompareRuntime.isEnabled {
-            CompareRuntime.isEnabled = false
-            CompareRuntime.differencesOnly = false
-            CompareRuntime.generation += 1
-            CompareRuntime.leftBadges = [:]
-            CompareRuntime.rightBadges = [:]
-            CompareRuntime.lastSummary = nil
+        if runtimeState.isCompareEnabled {
+            runtimeState.isCompareEnabled = false
+            runtimeState.compareDifferencesOnly = false
+            runtimeState.compareGeneration += 1
+            runtimeState.leftDiffBadges = [:]
+            runtimeState.rightDiffBadges = [:]
+            runtimeState.lastDiffSummary = nil
             applyCompareStateToPanes()
             dualPaneVC.activePaneVC.showTransientStatus("Compare mode off")
         } else {
@@ -34,19 +24,19 @@ extension MainWindowController {
     }
 
     @objc func toggleDifferencesOnlyAction(_ sender: Any?) {
-        if !CompareRuntime.isEnabled {
-            CompareRuntime.differencesOnly = true
+        if !runtimeState.isCompareEnabled {
+            runtimeState.compareDifferencesOnly = true
             enableCompareMode()
             return
         }
-        CompareRuntime.differencesOnly.toggle()
+        runtimeState.compareDifferencesOnly.toggle()
         applyCompareStateToPanes()
-        let msg = CompareRuntime.differencesOnly ? "Showing differences only" : "Showing all items"
+        let msg = runtimeState.compareDifferencesOnly ? "Showing differences only" : "Showing all items"
         dualPaneVC.activePaneVC.showTransientStatus(msg)
     }
 
     func enableCompareMode() {
-        CompareRuntime.isEnabled = true
+        runtimeState.isCompareEnabled = true
         if !session.activeWorkspace.splitEnabled {
             session.setSplitEnabled(true)
         }
@@ -54,20 +44,20 @@ extension MainWindowController {
     }
 
     func refreshCompareIfActive() {
-        guard CompareRuntime.isEnabled else { return }
+        guard runtimeState.isCompareEnabled else { return }
         let leftEntries = currentEntries(for: dualPaneVC.leftPaneVC)
         let rightEntries = currentEntries(for: dualPaneVC.rightPaneVC)
-        CompareRuntime.generation += 1
-        let gen = CompareRuntime.generation
+        runtimeState.compareGeneration += 1
+        let gen = runtimeState.compareGeneration
 
         Task { @MainActor [weak self] in
             let outcome = await Task.detached(priority: .userInitiated) {
                 DirectoryDiff.compare(left: leftEntries, right: rightEntries)
             }.value
-            guard let self, CompareRuntime.isEnabled, CompareRuntime.generation == gen else { return }
-            CompareRuntime.leftBadges = outcome.leftBadges
-            CompareRuntime.rightBadges = outcome.rightBadges
-            CompareRuntime.lastSummary = outcome.summary
+            guard let self, self.runtimeState.isCompareEnabled, self.runtimeState.compareGeneration == gen else { return }
+            self.runtimeState.leftDiffBadges = outcome.leftBadges
+            self.runtimeState.rightDiffBadges = outcome.rightBadges
+            self.runtimeState.lastDiffSummary = outcome.summary
             self.applyCompareStateToPanes()
             self.dualPaneVC.activePaneVC.showTransientStatus("Diff: \(outcome.summary.compactText)", duration: 3.5)
         }
@@ -82,20 +72,20 @@ extension MainWindowController {
     }
 
     private func applyCompareStateToPanes() {
-        let hideIdentical = CompareRuntime.isEnabled && CompareRuntime.differencesOnly
-        dualPaneVC.leftPaneVC.applyDiffOverlay(badges: CompareRuntime.leftBadges, hideIdentical: hideIdentical)
-        dualPaneVC.rightPaneVC.applyDiffOverlay(badges: CompareRuntime.rightBadges, hideIdentical: hideIdentical)
+        let hideIdentical = runtimeState.isCompareEnabled && runtimeState.compareDifferencesOnly
+        dualPaneVC.leftPaneVC.applyDiffOverlay(badges: runtimeState.leftDiffBadges, hideIdentical: hideIdentical)
+        dualPaneVC.rightPaneVC.applyDiffOverlay(badges: runtimeState.rightDiffBadges, hideIdentical: hideIdentical)
     }
 
     @objc func syncCompareToOtherPaneAction(_ sender: Any?) {
-        guard CompareRuntime.isEnabled, let hostWindow = window else { return }
+        guard runtimeState.isCompareEnabled, let hostWindow = window else { return }
         let sourceSide = session.activePaneSide
         let destSide = sourceSide.other
         guard let sourcePath = session.activeTab(in: sourceSide)?.currentPath,
               let destPath = session.activeTab(in: destSide)?.currentPath else { return }
         let sourcePane = dualPaneVC.paneVC(for: sourceSide)
         let destPane = dualPaneVC.paneVC(for: destSide)
-        let badges = sourceSide == .left ? CompareRuntime.leftBadges : CompareRuntime.rightBadges
+        let badges = sourceSide == .left ? runtimeState.leftDiffBadges : runtimeState.rightDiffBadges
         let plan = DirectorySync.planSync(
             from: currentEntries(for: sourcePane),
             sourceDir: URL(fileURLWithPath: sourcePath),

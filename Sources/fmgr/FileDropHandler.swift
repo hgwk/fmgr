@@ -38,6 +38,7 @@ enum FileDropHandler {
         sources: [URL],
         destinationURL: URL,
         action: DropAction,
+        onRecordUndo: (@MainActor (FileUndoAction) -> Void)? = nil,
         onStart: (@MainActor (String) -> Void)? = nil,
         onComplete: @escaping @MainActor (Result<[URL], Error>) -> Void
     ) {
@@ -57,7 +58,7 @@ enum FileDropHandler {
                     moveRecords = []
                 }
                 await MainActor.run {
-                    if !moveRecords.isEmpty { FileUndoRuntime.record(.move(items: moveRecords)) }
+                    if !moveRecords.isEmpty { onRecordUndo?(.move(items: moveRecords)) }
                     onComplete(.success(result))
                 }
             } catch {

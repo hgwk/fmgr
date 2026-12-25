@@ -60,6 +60,7 @@ final class PaneViewController: NSViewController {
     var onActivityLEDClick: ((AgentActivityLED) -> Void)?
     var onSendToTerminalPane: (([URL]) -> Void)?
     var onOpenInTerminalSplit: ((URL) -> Void)?
+    var onRecordUndo: ((FileUndoAction) -> Void)?
 
     private let sizeFormatter: ByteCountFormatter = {
         let fmt = ByteCountFormatter(); fmt.countStyle = .file; return fmt

@@ -15,6 +15,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
     var onPaneEntriesLoaded: (() -> Void)?
+    var onRecordUndo: ((FileUndoAction) -> Void)?
 
     init(session: SessionController) {
         self.session = session
@@ -197,7 +198,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
         do {
             let moved = try FileOperations.moveItemsWithRecords(urls, toDirectory: URL(fileURLWithPath: destPath))
-            if !moved.records.isEmpty { FileUndoRuntime.record(.move(items: moved.records)) }
+            if !moved.records.isEmpty { onRecordUndo?(.move(items: moved.records)) }
             if let first = moved.urls.first {
                 session.setSelectedPath(first.path, in: targetSide)
             }

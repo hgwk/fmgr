@@ -38,7 +38,13 @@ extension MainWindowController {
             self?.quickLook.update(urls: urls)
             self?.updateInspector(explicitURLs: urls)
         }
+        dualPaneVC.onRecordUndo = { [weak self] action in
+            self?.recordUndoAction(action)
+        }
         for pane in [dualPaneVC.leftPaneVC, dualPaneVC.rightPaneVC] {
+            pane.onRecordUndo = { [weak self] action in
+                self?.recordUndoAction(action)
+            }
             pane.onSendToTerminalPane = { [weak self] urls in
                 self?.presentTerminalPanePopover(for: urls)
             }

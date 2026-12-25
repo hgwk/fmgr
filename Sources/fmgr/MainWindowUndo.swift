@@ -1,35 +1,28 @@
 import AppKit
 import FmgrCore
 
-@MainActor
-enum FileUndoRuntime {
-    static var stack = FileUndoStack()
-    static var pendingActions: [FileUndoAction] = []
-    static var isBusy = false
-
-    static func record(_ action: FileUndoAction) {
-        if isBusy {
-            pendingActions.append(action)
+extension MainWindowController: NSMenuItemValidation {
+    func recordUndoAction(_ action: FileUndoAction) {
+        if runtimeState.isUndoBusy {
+            runtimeState.pendingUndoActions.append(action)
         } else {
-            stack.push(action)
+            runtimeState.undoStack.push(action)
         }
     }
-}
 
-extension MainWindowController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(MainWindowController.undo(_:)) {
-            if let title = FileUndoRuntime.stack.undoTitle {
+            if let title = runtimeState.undoStack.undoTitle {
                 menuItem.title = "Undo \(title)"
-                return !FileUndoRuntime.isBusy
+                return !runtimeState.isUndoBusy
             }
             menuItem.title = "Undo"
             return false
         }
         if menuItem.action == #selector(MainWindowController.redo(_:)) {
-            if let title = FileUndoRuntime.stack.redoTitle {
+            if let title = runtimeState.undoStack.redoTitle {
                 menuItem.title = "Redo \(title)"
-                return !FileUndoRuntime.isBusy
+                return !runtimeState.isUndoBusy
             }
             menuItem.title = "Redo"
             return false
@@ -43,15 +36,15 @@ extension MainWindowController: NSMenuItemValidation {
             return true
         }
         if menuItem.action == #selector(MainWindowController.toggleCompareModeAction(_:)) {
-            menuItem.state = CompareRuntime.isEnabled ? .on : .off
+            menuItem.state = runtimeState.isCompareEnabled ? .on : .off
             return true
         }
         if menuItem.action == #selector(MainWindowController.toggleDifferencesOnlyAction(_:)) {
-            menuItem.state = (CompareRuntime.isEnabled && CompareRuntime.differencesOnly) ? .on : .off
+            menuItem.state = (runtimeState.isCompareEnabled && runtimeState.compareDifferencesOnly) ? .on : .off
             return true
         }
         if menuItem.action == #selector(MainWindowController.syncCompareToOtherPaneAction(_:)) {
-            return CompareRuntime.isEnabled
+            return runtimeState.isCompareEnabled
         }
         return true
     }
@@ -65,12 +58,12 @@ extension MainWindowController: NSMenuItemValidation {
     }
 
     private func runUndoRedo(isUndo: Bool) {
-        guard !FileUndoRuntime.isBusy else { return }
-        if isUndo && !FileUndoRuntime.stack.canUndo { return }
-        if !isUndo && !FileUndoRuntime.stack.canRedo { return }
+        guard !runtimeState.isUndoBusy else { return }
+        if isUndo && !runtimeState.undoStack.canUndo { return }
+        if !isUndo && !runtimeState.undoStack.canRedo { return }
 
-        FileUndoRuntime.isBusy = true
-        let snapshot = FileUndoRuntime.stack
+        runtimeState.isUndoBusy = true
+        let snapshot = runtimeState.undoStack
         Task.detached(priority: .userInitiated) {
             var working = snapshot
             let result: Result<FileUndoAction, Error>
@@ -85,14 +78,14 @@ extension MainWindowController: NSMenuItemValidation {
             }
             let updatedStack = working
             await MainActor.run { [weak self] in
-                FileUndoRuntime.stack = updatedStack
-                FileUndoRuntime.isBusy = false
-                if !FileUndoRuntime.pendingActions.isEmpty {
-                    let buffered = FileUndoRuntime.pendingActions
-                    FileUndoRuntime.pendingActions.removeAll()
-                    for action in buffered { FileUndoRuntime.stack.push(action) }
-                }
                 guard let self else { return }
+                self.runtimeState.undoStack = updatedStack
+                self.runtimeState.isUndoBusy = false
+                if !self.runtimeState.pendingUndoActions.isEmpty {
+                    let buffered = self.runtimeState.pendingUndoActions
+                    self.runtimeState.pendingUndoActions.removeAll()
+                    for action in buffered { self.runtimeState.undoStack.push(action) }
+                }
                 self.dualPaneVC.reloadAllVisiblePanes()
                 switch result {
                 case let .success(action):
