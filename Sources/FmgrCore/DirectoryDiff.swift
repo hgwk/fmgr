@@ -64,8 +64,8 @@ public struct DiffSummary: Codable, Equatable, Sendable {
 }
 
 public enum DirectoryDiff {
-    private static let hashChunkSize = 64 * 1024
-    private static let timeEpsilon: TimeInterval = 1.0
+    static let hashChunkSize = 64 * 1024
+    static let timeEpsilon: TimeInterval = 1.0
 
     public static func canonicalKey(_ name: String) -> String {
         name.precomposedStringWithCanonicalMapping.lowercased()
@@ -145,7 +145,7 @@ public enum DirectoryDiff {
         return (leftBadges, rightBadges, summary)
     }
 
-    private static func compareFiles(
+    static func compareFiles(
         left: FileEntry,
         right: FileEntry,
         hashFiles: Bool,
@@ -177,7 +177,7 @@ public enum DirectoryDiff {
         return compareByModifiedDate(left: left.modifiedAt, right: right.modifiedAt, fallbackDifferent: false)
     }
 
-    private static func compareByModifiedDate(
+    static func compareByModifiedDate(
         left: Date?,
         right: Date?,
         fallbackDifferent: Bool
@@ -190,7 +190,7 @@ public enum DirectoryDiff {
         return fallbackDifferent ? (.different, .different) : (.identical, .identical)
     }
 
-    private static func sha256(for url: URL) -> SHA256.Digest? {
+    static func sha256(for url: URL) -> SHA256.Digest? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()

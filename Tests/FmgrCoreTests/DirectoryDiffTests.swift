@@ -87,8 +87,8 @@ struct DirectoryDiffTests {
 
     @Test("CLI parser parses diff command and rejects invalid args; legacy RemoteCommand decodes")
     func cliAndRemoteCommand() throws {
-        #expect(try FmgrCLICommand.parse(arguments: ["diff", "/tmp/a", "/tmp/b"]) == .diff(leftPath: "/tmp/a", rightPath: "/tmp/b", json: false))
-        #expect(try FmgrCLICommand.parse(arguments: ["diff", "/tmp/a", "/tmp/b", "--json"]) == .diff(leftPath: "/tmp/a", rightPath: "/tmp/b", json: true))
+        #expect(try FmgrCLICommand.parse(arguments: ["diff", "/tmp/a", "/tmp/b"]) == .diff(leftPath: "/tmp/a", rightPath: "/tmp/b", recursive: false, json: false))
+        #expect(try FmgrCLICommand.parse(arguments: ["diff", "/tmp/a", "/tmp/b", "--json"]) == .diff(leftPath: "/tmp/a", rightPath: "/tmp/b", recursive: false, json: true))
         #expect(throws: FmgrCLIError.self) {
             _ = try FmgrCLICommand.parse(arguments: ["diff", "/tmp/onlyOne"])
         }

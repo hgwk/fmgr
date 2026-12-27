@@ -88,7 +88,8 @@ open /Applications/fmgr.app
   표시, 한 줄 Git 상태 — 클라우드 전용 파일은 자동 생략), 동일 너비 액션 버튼을
   제공합니다.
 - **듀얼 패인 분할(`⌘\`) & `STASH` 선반(`⇧⌘B` / `⌘E`):** 화면 범위 내 자동 창
-  너비 확장·복원, 활성 패인 LED 표시, 비교 모드(`⌃⌘D` / `⌃⌥⌘D`)와 안전 단방향
+  너비 확장·복원, 활성 패인 LED 표시, 비교 모드(`⌃⌘D` / `⌃⌥⌘D`, 하위 트리 비교
+  `View → Recursive Compare` 포함)와 안전 단방향
   동기화(`File → Sync Newer to Other Pane…`, 덮어쓰기 전 `Previous Versions/` 자동
   보관), 반대 패인으로 열기·복사·이동을 지원합니다.
   접이식 **`STASH`** 선반은 여러 폴더의 항목 참조(NFC 중복 제거)를 모아두고
@@ -155,7 +156,7 @@ fmgr reopen                            # 닫은 탭 복구
 fmgr recent -n 10 --json               # 최근 방문 폴더
 
 fmgr current --json                    # 실행 중인 GUI 워크스페이스/패인/선택 조회 (앱 미실행 시 종료코드 1)
-fmgr diff dirA dirB --json             # 두 폴더 비교 (JSON 요약, 옵션 생략 시 GUI 비교 모드 실행)
+fmgr diff [-r] dirA dirB --json        # 두 폴더 비교 (-r 하위 트리 비교, -r/--json 생략 시 GUI 비교 모드 실행)
 fmgr selection --null                  # 선택 경로 NUL 구분 출력 (별칭: sel, -0, --json)
 ```
 

@@ -93,7 +93,8 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
-  bounds, active-pane LED highlight, Compare mode (`⌃⌘D` / `⌃⌥⌘D`) with safe
+  bounds, active-pane LED highlight, Compare mode (`⌃⌘D` / `⌃⌥⌘D`, plus
+  `View → Recursive Compare` for nested subtree roll-up) with safe
   one-way sync (`File → Sync Newer to Other Pane…`, archiving overwrites to
   `Previous Versions/`), and context actions to open, copy, or move
   items to the other pane. The collapsible **`STASH`** shelf holds references
@@ -165,7 +166,7 @@ fmgr reopen                            # Reopen last closed tab
 fmgr recent -n 10 --json               # List recent visited folders
 
 fmgr current --json                    # Live GUI workspace, pane paths, and selection (never launches GUI)
-fmgr diff dirA dirB --json             # Compare two directories (JSON summary, or omit --json for GUI diff)
+fmgr diff [-r] dirA dirB --json        # Compare two directories (-r recursive subtree, or omit -r/--json for GUI diff)
 fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
 ```
 

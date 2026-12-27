@@ -96,8 +96,8 @@ public enum FmgrCLIRunner {
         case let .bookmarkRemove(path):
             let normalized = DirectoryHistory.normalize(path)
             return try dispatchMutation(RemoteCommand(action: .removeBookmark, path: normalized), fallback: { try FmgrCLIOfflineActions.removeBookmark(path: normalized, store: env.store) }, env: env)
-        case let .diff(leftPath, rightPath, json):
-            return try handleDiff(leftPath: leftPath, rightPath: rightPath, json: json, env: env)
+        case let .diff(leftPath, rightPath, recursive, json):
+            return try FmgrCLIDiffActions.handleDiff(leftPath: leftPath, rightPath: rightPath, recursive: recursive, json: json, env: env)
         case let .skill(subcommand):
             return FmgrCLISkillActions.handle(subcommand, env: env)
         }
@@ -227,32 +227,6 @@ public enum FmgrCLIRunner {
         if json { return FmgrCLIResult(exitCode: 0, stdout: try encodeJSON(rows) + "\n") }
         let lines = rows.map { r in "\(r.active ? "*" : " ") \(r.index). \(r.badge.map { "\($0) " } ?? "")\(r.name) (\(r.tabs) tabs, \(r.bookmarks) bm)" }
         return FmgrCLIResult(exitCode: 0, stdout: lines.joined(separator: "\n") + "\n")
-    }
-
-    private static func handleDiff(leftPath: String, rightPath: String, json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        let engine = LocalFileSystemEngine()
-        let leftNorm = DirectoryHistory.normalize(leftPath)
-        let rightNorm = DirectoryHistory.normalize(rightPath)
-        let leftURL = URL(fileURLWithPath: leftNorm)
-        let rightURL = URL(fileURLWithPath: rightNorm)
-        guard FileManager.default.fileExists(atPath: leftNorm) else { throw FmgrCLIError.pathNotFound(leftNorm) }
-        guard engine.directoryExists(at: leftURL) else { throw FmgrCLIError.notADirectory(leftNorm) }
-        guard FileManager.default.fileExists(atPath: rightNorm) else { throw FmgrCLIError.pathNotFound(rightNorm) }
-        guard engine.directoryExists(at: rightURL) else { throw FmgrCLIError.notADirectory(rightNorm) }
-        let leftEntries = try engine.contents(of: leftURL, includeHidden: false)
-        let rightEntries = try engine.contents(of: rightURL, includeHidden: false)
-        let result = DirectoryDiff.compare(left: leftEntries, right: rightEntries)
-        if json {
-            pingIfRunning("diff", env: env)
-            return FmgrCLIResult(exitCode: 0, stdout: try encodeJSON(result.summary) + "\n")
-        }
-        if env.isGUIRunning() {
-            _ = env.sendRemote(RemoteCommand(action: .diff, path: leftNorm, secondaryPath: rightNorm))
-        } else {
-            try FmgrCLIOfflineActions.openSplit(leftPath: leftNorm, rightPath: rightNorm, store: env.store)
-            _ = env.launchGUI()
-        }
-        return FmgrCLIResult(exitCode: 0, stdout: result.summary.compactText + "\n")
     }
 
     private static func handleBookmarksList(json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {

@@ -43,8 +43,12 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = (runtimeState.isCompareEnabled && runtimeState.compareDifferencesOnly) ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.toggleRecursiveCompareAction(_:)) {
+            menuItem.state = (runtimeState.isCompareEnabled && runtimeState.compareRecursive) ? .on : .off
+            return true
+        }
         if menuItem.action == #selector(MainWindowController.syncCompareToOtherPaneAction(_:)) {
-            return runtimeState.isCompareEnabled
+            return runtimeState.isCompareEnabled && !runtimeState.compareRecursive
         }
         return true
     }

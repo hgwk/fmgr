@@ -10,8 +10,10 @@ final class WindowRuntimeState {
     var isUndoBusy = false
     var isCompareEnabled = false
     var compareDifferencesOnly = false
+    var compareRecursive = false
     var compareGeneration = 0
     var lastDiffSummary: DiffSummary?
+    var lastRecursiveDiffSummary: RecursiveDiffSummary?
     var leftDiffBadges: [String: DiffBadge] = [:]
     var rightDiffBadges: [String: DiffBadge] = [:]
     var liveStateDebounceWork: DispatchWorkItem?

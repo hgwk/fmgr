@@ -74,8 +74,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [x] **Undo Support for Copy, New Folder & Zip Creation**
   - Extended `FileUndoAction` / `FileUndoStack` with `CreatedItemKind` (`.copy`, `.createFolder`, `.createZip`) so clipboard/drag/other-pane/Stash copy batches, `⇧⌘N` new folders, and `STASH` zips move to Trash on Undo (with partial-failure rollback) and restore with collision guards on Redo.
-- [ ] **Recursive Subtree Mode for Dual-Pane Compare & `fmgr diff -r`**
-  - Optional recursive comparison across nested subdirectories (respecting ignore/cloud-only caps and timeout) so project trees can be diffed beyond depth 1.
+- [x] **Recursive Subtree Mode for Dual-Pane Compare & `fmgr diff -r`**
+  - Added bounded, symlink-safe `DirectoryDiffRecursive` (ignores `.git`, `node_modules`, `.build`, `DerivedData`, `.DS_Store`; skips cloud-only hashing; `maxEntries` + wall-clock timeout with `truncated`/`truncationReason`), `fmgr diff -r|--recursive [--json]`, and `View → Recursive Compare` rolling nested differences onto top-level folder badges.
 - [ ] **Persistent Trash Undo History Across Restarts**
   - Persist recent Trash restore records (capped JSON alongside `session.json`, pruned when Trash items disappear) so `⌘Z` / menu restore survives app restarts.
 - [ ] **Column View Inline Compare Badges & Active-Column Sync**

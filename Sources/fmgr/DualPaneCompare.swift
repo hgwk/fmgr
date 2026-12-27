@@ -12,10 +12,12 @@ extension MainWindowController {
         if runtimeState.isCompareEnabled {
             runtimeState.isCompareEnabled = false
             runtimeState.compareDifferencesOnly = false
+            runtimeState.compareRecursive = false
             runtimeState.compareGeneration += 1
             runtimeState.leftDiffBadges = [:]
             runtimeState.rightDiffBadges = [:]
             runtimeState.lastDiffSummary = nil
+            runtimeState.lastRecursiveDiffSummary = nil
             applyCompareStateToPanes()
             dualPaneVC.activePaneVC.showTransientStatus("Compare mode off")
         } else {
@@ -35,6 +37,16 @@ extension MainWindowController {
         dualPaneVC.activePaneVC.showTransientStatus(msg)
     }
 
+    @objc func toggleRecursiveCompareAction(_ sender: Any?) {
+        if !runtimeState.isCompareEnabled {
+            runtimeState.compareRecursive = true
+            enableCompareMode()
+            return
+        }
+        runtimeState.compareRecursive.toggle()
+        refreshCompareIfActive()
+    }
+
     func enableCompareMode() {
         runtimeState.isCompareEnabled = true
         if !session.activeWorkspace.splitEnabled {
@@ -45,19 +57,42 @@ extension MainWindowController {
 
     func refreshCompareIfActive() {
         guard runtimeState.isCompareEnabled else { return }
-        let leftEntries = currentEntries(for: dualPaneVC.leftPaneVC)
-        let rightEntries = currentEntries(for: dualPaneVC.rightPaneVC)
         runtimeState.compareGeneration += 1
         let gen = runtimeState.compareGeneration
 
+        if runtimeState.compareRecursive {
+            guard let leftPath = session.activeTab(in: .left)?.currentPath,
+                  let rightPath = session.activeTab(in: .right)?.currentPath else { return }
+            let leftURL = URL(fileURLWithPath: leftPath)
+            let rightURL = URL(fileURLWithPath: rightPath)
+            Task { @MainActor [weak self] in
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    DirectoryDiffRecursive.compare(leftRoot: leftURL, rightRoot: rightURL)
+                }.value
+                guard let self, self.runtimeState.isCompareEnabled, self.runtimeState.compareRecursive,
+                      self.runtimeState.compareGeneration == gen else { return }
+                self.runtimeState.leftDiffBadges = outcome.leftTopLevelBadges
+                self.runtimeState.rightDiffBadges = outcome.rightTopLevelBadges
+                self.runtimeState.lastDiffSummary = nil
+                self.runtimeState.lastRecursiveDiffSummary = outcome.summary
+                self.applyCompareStateToPanes()
+                self.dualPaneVC.activePaneVC.showTransientStatus("Diff (recursive): \(outcome.summary.compactText)", duration: 3.5)
+            }
+            return
+        }
+
+        let leftEntries = currentEntries(for: dualPaneVC.leftPaneVC)
+        let rightEntries = currentEntries(for: dualPaneVC.rightPaneVC)
         Task { @MainActor [weak self] in
             let outcome = await Task.detached(priority: .userInitiated) {
                 DirectoryDiff.compare(left: leftEntries, right: rightEntries)
             }.value
-            guard let self, self.runtimeState.isCompareEnabled, self.runtimeState.compareGeneration == gen else { return }
+            guard let self, self.runtimeState.isCompareEnabled, !self.runtimeState.compareRecursive,
+                  self.runtimeState.compareGeneration == gen else { return }
             self.runtimeState.leftDiffBadges = outcome.leftBadges
             self.runtimeState.rightDiffBadges = outcome.rightBadges
             self.runtimeState.lastDiffSummary = outcome.summary
+            self.runtimeState.lastRecursiveDiffSummary = nil
             self.applyCompareStateToPanes()
             self.dualPaneVC.activePaneVC.showTransientStatus("Diff: \(outcome.summary.compactText)", duration: 3.5)
         }

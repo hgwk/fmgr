@@ -103,6 +103,7 @@ enum MainMenu {
         menu.addItem(item("Toggle Split Pane", action: #selector(MainWindowController.toggleSplitAction(_:)), key: "\\", target: target))
         menu.addItem(item("Compare Panes", action: #selector(MainWindowController.toggleCompareModeAction(_:)), key: "d", mods: [.control, .command], target: target))
         menu.addItem(item("Differences Only", action: #selector(MainWindowController.toggleDifferencesOnlyAction(_:)), key: "d", mods: [.control, .option, .command], target: target))
+        menu.addItem(item("Recursive Compare", action: #selector(MainWindowController.toggleRecursiveCompareAction(_:)), mods: [], target: target))
         menu.addItem(item("Toggle Sidebar", action: #selector(MainWindowController.toggleSidebarAction(_:)), key: "s", mods: [.command, .control], target: target))
         menu.addItem(item("Toggle Inspector", action: #selector(MainWindowController.toggleInspectorAction(_:)), key: "i", mods: [.command, .option], target: target))
         menu.addItem(item("Toggle Stash Shelf", action: #selector(MainWindowController.toggleStashAction(_:)), key: "b", mods: [.command, .shift], target: target))
