@@ -69,3 +69,19 @@ Planned improvements and ideas, roughly ordered by priority.
   - Replaced single-window `static var` globals (`StashRuntime`, `FileUndoRuntime`, `CompareRuntime`, `LiveStateDebouncer`) with per-window `WindowRuntimeState` owned by `MainWindowController` and `onRecordUndo` callbacks. Also fixed Grid thumbnail `0.5pt` hairline letterboxing via `GridThumbnailKey.aspectFitSize`.
 - [x] **GitHub Actions CI**
   - Added `.github/workflows/ci.yml` running `plutil -lint`, `make line-check`, `make test`, `make app`, and `codesign --verify` on `macos-15` for `main` pushes and PRs.
+
+## v0.4.0 — Depth & Robustness
+
+- [ ] **Undo Support for Copy, New Folder & Zip Creation**
+  - Extend `FileUndoAction` / `FileUndoStack` so `copy` (`⌘C`/`⌘V`, drag copy, Stash copy), `createFolder` (`⇧⌘N`), and `createZip` (`STASH`) can be safely undone by moving newly created outputs to Trash (with collision guards) and redone cleanly.
+- [ ] **Recursive Subtree Mode for Dual-Pane Compare & `fmgr diff -r`**
+  - Optional recursive comparison across nested subdirectories (respecting ignore/cloud-only caps and timeout) so project trees can be diffed beyond depth 1.
+- [ ] **Persistent Trash Undo History Across Restarts**
+  - Persist recent Trash restore records (capped JSON alongside `session.json`, pruned when Trash items disappear) so `⌘Z` / menu restore survives app restarts.
+- [ ] **Column View Inline Compare Badges & Active-Column Sync**
+  - Refresh Compare badges cleanly when navigating inside Column View and keep header/status summaries consistent with List & Grid views.
+- [ ] **Light Mode Audit of Sheets & Popovers + Empty-State Polish**
+  - Capture and inspect `STASH` open tray, `BatchRename` sheet, `History` sheet, `SubtreeSearch` sheet, `TerminalPane` popover, and `RX` Inbox popover under both Dark and Light appearances; add keyboard accessibility polish and confirm readable contrast.
+- [ ] **Multi-Window UI (`⇧⌘N` / `⌘N` New Window Support)**
+  - Leverage the already-isolated `WindowRuntimeState` to support opening independent windows (with shared `SessionStore` safety and clean close lifecycle).
+

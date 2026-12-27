@@ -13,7 +13,7 @@
      `mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr`
   4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
   5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.
-- Package release archive: `make release-zip` (`dist/fmgr-0.2.0-arm64.zip` + `.sha256`).
+- Package release archive: `make release-zip` (`dist/fmgr-0.3.0-arm64.zip` + `.sha256`).
 - Signing: ad hoc by default (`CODESIGN_ID=-`). Use `CODESIGN_ID="My Cert" make install` to preserve permissions across rebuilds.
 
 ## State & IPC
@@ -46,7 +46,7 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr diff <dirA> <dirB> [--json]` — compare two directories by canonical name/size/mtime/SHA-256 (`--json` outputs `DiffSummary` without launching GUI)
 - `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
-- `fmgr --help | --version` — help or version (`0.2.0`)
+- `fmgr --help | --version` — help or version (`0.3.0`)
 
 ## Docs
 

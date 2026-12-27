@@ -35,7 +35,7 @@
 **방법 1 — `.zip` 다운로드 (GitHub Releases)**
 
 [Releases](https://github.com/hgwk/fmgr/releases)에서
-`fmgr-0.2.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
+`fmgr-0.3.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
 옮깁니다. Apple 공증 없이 ad-hoc 서명된 빌드이므로 첫 실행 시 macOS Gatekeeper가
 차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
 
