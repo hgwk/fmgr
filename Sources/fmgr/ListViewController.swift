@@ -8,7 +8,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private static let sizeColID = NSUserInterfaceItemIdentifier("size")
     private static let kindColID = NSUserInterfaceItemIdentifier("kind")
 
-    private let scrollView = NSScrollView()
+    private let scrollView = HorizontalWheelScrollView()
     private let tableView = FileTableView()
     private let emptyStateLabel = NSTextField(labelWithString: "")
     var entries: [FileEntry] = []
@@ -41,7 +41,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
 
     override func loadView() {
         scrollView.hasVerticalScroller = true
-        scrollView.hasHorizontalScroller = false
+        scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false

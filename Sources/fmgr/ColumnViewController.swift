@@ -3,7 +3,7 @@ import FmgrCore
 
 @MainActor
 final class ColumnViewController: NSViewController {
-    private let scrollView = NSScrollView()
+    private let scrollView = HorizontalWheelScrollView()
     let columnsStack = NSStackView()
     var columns: [DirectoryColumnView] = []
     var previewView: ColumnPreviewView?
@@ -73,7 +73,7 @@ final class ColumnViewController: NSViewController {
             columnsStack.topAnchor.constraint(equalTo: doc.topAnchor),
             columnsStack.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
             columnsStack.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
-            doc.heightAnchor.constraint(equalTo: scrollView.heightAnchor),
+            doc.heightAnchor.constraint(equalTo: scrollView.contentView.heightAnchor),
         ])
         view = scrollView
     }

@@ -14,7 +14,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     var diffBadges: [String: DiffBadge] = [:]
     var foldedVersionCounts: [String: Int] = [:]; var expandedVersionPaths: Set<String> = []
     private var widthConstraint: NSLayoutConstraint!
-    private let scrollView = NSScrollView()
+    private let scrollView = ColumnInnerScrollView()
     private let tableView = FileTableView()
     private var suppressSelection = false
 
