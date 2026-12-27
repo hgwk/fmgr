@@ -73,6 +73,7 @@ extension PaneViewController: NSMenuItemValidation {
                 await MainActor.run { [weak self] in
                     guard let self else { return }
                     if !moveRecords.isEmpty { self.onRecordUndo?(.move(items: moveRecords)) }
+                    else if !move && !result.isEmpty { self.onRecordUndo?(.create(kind: .copy, items: result)) }
                     if let first = result.first {
                         self.session.setSelectedPath(first.path, in: self.side)
                     }

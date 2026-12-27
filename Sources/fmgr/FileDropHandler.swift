@@ -59,6 +59,7 @@ enum FileDropHandler {
                 }
                 await MainActor.run {
                     if !moveRecords.isEmpty { onRecordUndo?(.move(items: moveRecords)) }
+                    else if action == .copy && !result.isEmpty { onRecordUndo?(.create(kind: .copy, items: result)) }
                     onComplete(.success(result))
                 }
             } catch {

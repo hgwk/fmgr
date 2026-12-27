@@ -136,7 +136,7 @@ extension PaneViewController {
         guard let name = FileActionPrompts.promptForText(window: view.window, title: "New Folder", message: "Enter a name for the new folder in \(DirectoryHistory.displayTitle(for: currentPath)).", initialValue: "Untitled Folder", confirmTitle: "Create") else { return }
         do {
             let url = try LocalFileSystemEngine().createFolder(named: name, in: URL(fileURLWithPath: currentPath))
-            session.setSelectedPath(url.path, in: side)
+            onRecordUndo?(.create(kind: .createFolder, items: [url])); session.setSelectedPath(url.path, in: side)
             reloadCurrentDirectory(force: true)
         } catch { FileActionPrompts.showError(message: error.localizedDescription) }
     }

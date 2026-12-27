@@ -62,15 +62,17 @@ extension MainWindowController {
         dualPaneVC.activePaneVC.showTransientStatus("Copying \(sources.count) from Stash…", autoClear: false)
         Task.detached(priority: .userInitiated) {
             let engine = LocalFileSystemEngine()
-            var copied = 0
+            var copiedURLs: [URL] = []
             var firstError: Error?
             for url in sources {
-                do { _ = try engine.copyItem(at: url, toDirectory: destURL); copied += 1 }
+                do { copiedURLs.append(try engine.copyItem(at: url, toDirectory: destURL)) }
                 catch { if firstError == nil { firstError = error } }
             }
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                if !copiedURLs.isEmpty { self.recordUndoAction(.create(kind: .copy, items: copiedURLs)) }
                 self.dualPaneVC.reloadAllVisiblePanes()
+                let copied = copiedURLs.count
                 if let firstError {
                     self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied); error: \(firstError.localizedDescription)", duration: 3.5)
                 } else {
@@ -136,6 +138,7 @@ extension MainWindowController {
                 guard let self else { return }
                 switch result {
                 case let .success(url):
+                    self.recordUndoAction(.create(kind: .createZip, items: [url]))
                     if DirectoryHistory.normalize(destDir.path) == self.session.activeTab()?.currentPath {
                         self.session.setSelectedPath(url.path, in: self.session.activePaneSide)
                     }

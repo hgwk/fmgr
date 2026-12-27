@@ -165,4 +165,119 @@ struct FileUndoStackTests {
         try stack.redo(using: local)
         #expect(fm.fileExists(atPath: moved.path))
     }
+
+    @Test("copy, new folder, and create zip undo to Trash and redo with collision guard")
+    func createActionsUndoRedoAndCollisions() throws {
+        let c1 = URL(fileURLWithPath: "/dir/a copy.txt")
+        let c2 = URL(fileURLWithPath: "/dir/b copy.txt")
+        let folder = URL(fileURLWithPath: "/dir/Untitled Folder")
+        let zip = URL(fileURLWithPath: "/dir/Stash.zip")
+        let ops = FakeUndoExecutor(existing: [c1.path, c2.path, folder.path, zip.path])
+
+        var stack = FileUndoStack()
+        stack.push(.create(kind: .copy, items: []))
+        #expect(!stack.canUndo)
+
+        stack.push(.create(kind: .copy, items: [c1, c2]))
+        stack.push(.create(kind: .createFolder, items: [folder]))
+        stack.push(.create(kind: .createZip, items: [zip]))
+
+        #expect(stack.undoTitle == "Create Zip")
+        try stack.undo(using: ops)
+        #expect(!ops.itemExists(at: zip))
+        #expect(stack.redoTitle == "Create Zip")
+
+        #expect(stack.undoTitle == "New Folder")
+        try stack.undo(using: ops)
+        #expect(!ops.itemExists(at: folder))
+        #expect(stack.redoTitle == "New Folder")
+
+        #expect(stack.undoTitle == "Copy")
+        try stack.undo(using: ops)
+        #expect(!ops.itemExists(at: c1) && !ops.itemExists(at: c2))
+        #expect(stack.redoTitle == "Copy")
+
+        // Redo restores Copy, New Folder, and Create Zip cleanly.
+        try stack.redo(using: ops)
+        #expect(ops.itemExists(at: c1) && ops.itemExists(at: c2))
+        try stack.redo(using: ops)
+        #expect(ops.itemExists(at: folder))
+        try stack.redo(using: ops)
+        #expect(ops.itemExists(at: zip))
+
+        // Redo collision guard refuses to overwrite a newly created item at destination.
+        try stack.undo(using: ops)
+        ops.existing.insert(zip.path)
+        #expect(throws: FileUndoError.destinationExists("Stash.zip")) {
+            try stack.redo(using: ops)
+        }
+        #expect(stack.canRedo)
+    }
+
+    @Test("create undo fails safely on missing outputs, missing trashed item on redo, and rolls back partial trash failures")
+    func createErrorAndRollbackSafety() throws {
+        final class FailingTrashExecutor: FileUndoExecutor, @unchecked Sendable {
+            var existing: Set<String>
+            var failOnPath: String
+            var moves: [(String, String)] = []
+            private var counter = 0
+
+            init(existing: [String], failOnPath: String) {
+                self.existing = Set(existing)
+                self.failOnPath = failOnPath
+            }
+
+            func itemExists(at url: URL) -> Bool { existing.contains(url.path) }
+
+            func moveExact(from source: URL, to destination: URL) throws {
+                guard existing.contains(source.path) else { throw FileUndoError.sourceMissing(source.lastPathComponent) }
+                existing.remove(source.path)
+                existing.insert(destination.path)
+                moves.append((source.path, destination.path))
+            }
+
+            func trashItem(at url: URL) throws -> URL? {
+                if url.path == failOnPath { throw FileUndoError.sourceMissing("simulated") }
+                counter += 1
+                let trashed = URL(fileURLWithPath: "/fake-trash/\(counter)-\(url.lastPathComponent)")
+                existing.remove(url.path)
+                existing.insert(trashed.path)
+                return trashed
+            }
+        }
+
+        let u1 = URL(fileURLWithPath: "/dir/first.txt")
+        let u2 = URL(fileURLWithPath: "/dir/second.txt")
+
+        // Missing output on undo preserves history.
+        let missingOps = FakeUndoExecutor(existing: [u1.path])
+        var missingStack = FileUndoStack()
+        missingStack.push(.create(kind: .copy, items: [u1, u2]))
+        #expect(throws: FileUndoError.sourceMissing("second.txt")) {
+            try missingStack.undo(using: missingOps)
+        }
+        #expect(missingStack.canUndo)
+        #expect(missingOps.itemExists(at: u1))
+
+        // Partial trash failure rolls back the item already moved to Trash (u2) and keeps history.
+        let partialOps = FailingTrashExecutor(existing: [u1.path, u2.path], failOnPath: u1.path)
+        var partialStack = FileUndoStack()
+        partialStack.push(.create(kind: .copy, items: [u1, u2]))
+        #expect(throws: FileUndoError.sourceMissing("simulated")) {
+            try partialStack.undo(using: partialOps)
+        }
+        #expect(partialOps.itemExists(at: u1) && partialOps.itemExists(at: u2))
+        #expect(partialStack.canUndo)
+
+        // Missing trashed item on redo preserves redo stack.
+        let redoOps = FakeUndoExecutor(existing: [u1.path])
+        var redoStack = FileUndoStack()
+        redoStack.push(.create(kind: .createFolder, items: [u1]))
+        try redoStack.undo(using: redoOps)
+        redoOps.existing.removeAll()
+        #expect(throws: FileUndoError.sourceMissing("1-first.txt")) {
+            try redoStack.redo(using: redoOps)
+        }
+        #expect(redoStack.canRedo)
+    }
 }

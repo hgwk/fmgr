@@ -179,6 +179,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
         do {
             let copied = try FileOperations.copyItems(urls, toDirectory: URL(fileURLWithPath: destPath))
+            if !copied.isEmpty { onRecordUndo?(.create(kind: .copy, items: copied)) }
             if let first = copied.first {
                 session.setSelectedPath(first.path, in: targetSide)
             }

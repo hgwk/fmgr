@@ -105,7 +105,7 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   lock/cloud/change/version/diff corner badges). Multi-select (`⌘A` / `⌥⌘A` /
   `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
-  move, and trash), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
+  move, trash, copy, new folder, and zip creation), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
   upscales), bidirectional drag-and-drop with Finder and external
   apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
@@ -215,7 +215,7 @@ guide automatically with no stale skill copy.
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Quick Look | `Space` |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
-| Undo / Redo file operation (rename, move, trash) | `⌘Z` / `⇧⌘Z` |
+| Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
 | Send selection to terminal pane (optional `rex` CLI) | `⌃⇧R` |

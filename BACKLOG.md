@@ -72,8 +72,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.4.0 — Depth & Robustness
 
-- [ ] **Undo Support for Copy, New Folder & Zip Creation**
-  - Extend `FileUndoAction` / `FileUndoStack` so `copy` (`⌘C`/`⌘V`, drag copy, Stash copy), `createFolder` (`⇧⌘N`), and `createZip` (`STASH`) can be safely undone by moving newly created outputs to Trash (with collision guards) and redone cleanly.
+- [x] **Undo Support for Copy, New Folder & Zip Creation**
+  - Extended `FileUndoAction` / `FileUndoStack` with `CreatedItemKind` (`.copy`, `.createFolder`, `.createZip`) so clipboard/drag/other-pane/Stash copy batches, `⇧⌘N` new folders, and `STASH` zips move to Trash on Undo (with partial-failure rollback) and restore with collision guards on Redo.
 - [ ] **Recursive Subtree Mode for Dual-Pane Compare & `fmgr diff -r`**
   - Optional recursive comparison across nested subdirectories (respecting ignore/cloud-only caps and timeout) so project trees can be diffed beyond depth 1.
 - [ ] **Persistent Trash Undo History Across Restarts**

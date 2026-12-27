@@ -10,16 +10,32 @@ public struct FileMoveRecord: Equatable, Sendable {
     }
 }
 
+public enum CreatedItemKind: String, Equatable, Sendable {
+    case copy
+    case createFolder
+    case createZip
+
+    public var menuTitle: String {
+        switch self {
+        case .copy: return "Copy"
+        case .createFolder: return "New Folder"
+        case .createZip: return "Create Zip"
+        }
+    }
+}
+
 public enum FileUndoAction: Equatable, Sendable {
     case rename(from: URL, to: URL)
     case move(items: [FileMoveRecord])
     case trash(items: [FileMoveRecord])
+    case create(kind: CreatedItemKind, items: [URL], trashed: [FileMoveRecord] = [])
 
     public var menuTitle: String {
         switch self {
         case .rename: return "Rename"
         case .move: return "Move"
         case .trash: return "Move to Trash"
+        case let .create(kind, _, _): return kind.menuTitle
         }
     }
 }
@@ -62,7 +78,7 @@ public struct LocalFileUndoExecutor: FileUndoExecutor {
     }
 }
 
-/// Collision-safe undo/redo history for Rename, Move, and Move to Trash operations.
+/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, and Create Zip.
 public struct FileUndoStack: Equatable, Sendable {
     public static let defaultMaxDepth = 50
 
@@ -81,7 +97,10 @@ public struct FileUndoStack: Equatable, Sendable {
 
     public mutating func push(_ action: FileUndoAction) {
         switch action {
-        case let .move(items) where items.isEmpty, let .trash(items) where items.isEmpty:
+        case let .move(items) where items.isEmpty,
+             let .trash(items) where items.isEmpty:
+            return
+        case let .create(_, urls, _) where urls.isEmpty:
             return
         default:
             break
@@ -97,11 +116,19 @@ public struct FileUndoStack: Equatable, Sendable {
     public mutating func undo(using ops: any FileUndoExecutor) throws -> FileUndoAction {
         guard let action = undoStack.popLast() else { throw FileUndoError.nothingToUndo }
         do {
-            let pairs = inverseMoves(for: action)
-            try validateMoves(pairs, using: ops)
-            try executeMoves(pairs, using: ops)
-            redoStack.append(action)
-            return action
+            let updated: FileUndoAction
+            if case let .create(kind, items, _) = action {
+                let trashed = try trashWithRollback(items, using: ops)
+                guard !trashed.isEmpty else { return action }
+                updated = .create(kind: kind, items: trashed.reversed().map(\.from), trashed: trashed)
+            } else {
+                let pairs = inverseMoves(for: action)
+                try validateMoves(pairs, using: ops)
+                try executeMoves(pairs, using: ops)
+                updated = action
+            }
+            redoStack.append(updated)
+            return updated
         } catch {
             undoStack.append(action)
             throw error
@@ -127,13 +154,14 @@ public struct FileUndoStack: Equatable, Sendable {
                 for item in items where !ops.itemExists(at: item.from) {
                     throw FileUndoError.sourceMissing(item.from.lastPathComponent)
                 }
-                var newRecords: [FileMoveRecord] = []
-                for item in items {
-                    if let trashedURL = try ops.trashItem(at: item.from) {
-                        newRecords.append(FileMoveRecord(from: item.from, to: trashedURL))
-                    }
-                }
-                updated = .trash(items: newRecords)
+                let newRecords = try trashWithRollback(items.map(\.from), using: ops)
+                updated = .trash(items: newRecords.reversed())
+            case let .create(kind, items, trashed):
+                guard !trashed.isEmpty else { throw FileUndoError.nothingToRedo }
+                let restorePairs = trashed.reversed().map { FileMoveRecord(from: $0.to, to: $0.from) }
+                try validateMoves(restorePairs, using: ops)
+                try executeMoves(restorePairs, using: ops)
+                updated = .create(kind: kind, items: items, trashed: [])
             }
             if case let .trash(newItems) = updated, newItems.isEmpty {
                 return updated
@@ -146,12 +174,34 @@ public struct FileUndoStack: Equatable, Sendable {
         }
     }
 
+    private func trashWithRollback(_ urls: [URL], using ops: any FileUndoExecutor) throws -> [FileMoveRecord] {
+        for url in urls where !ops.itemExists(at: url) {
+            throw FileUndoError.sourceMissing(url.lastPathComponent)
+        }
+        var trashed: [FileMoveRecord] = []
+        do {
+            for url in urls.reversed() {
+                if let trashedURL = try ops.trashItem(at: url) {
+                    trashed.append(FileMoveRecord(from: url, to: trashedURL))
+                }
+            }
+            return trashed
+        } catch {
+            for rec in trashed.reversed() where !ops.itemExists(at: rec.from) {
+                try? ops.moveExact(from: rec.to, to: rec.from)
+            }
+            throw error
+        }
+    }
+
     private func inverseMoves(for action: FileUndoAction) -> [FileMoveRecord] {
         switch action {
         case let .rename(from, to):
             return [FileMoveRecord(from: to, to: from)]
         case let .move(items), let .trash(items):
             return items.reversed().map { FileMoveRecord(from: $0.to, to: $0.from) }
+        case .create:
+            return []
         }
     }
 
