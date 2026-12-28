@@ -79,7 +79,7 @@ final class RemoteCommandListener {
             guard let path = command.path else { return }
             let leaf = DirectoryHistory.displayTitle(for: path)
             if let mark = command.mark {
-                let changed = session.addBookmark(path, mark: mark)
+                let changed = session.addBookmark(path, mark: mark, color: command.color, resetColor: command.clearColor == true)
                 if changed { session.saveNow() }
                 windowController?.dualPaneVC.activePaneVC.showTransientStatus(
                     changed ? "Marked \(leaf) •\(mark)" : "Already marked •\(mark)"
@@ -157,7 +157,7 @@ final class RemoteCommandListener {
         let changed: Bool
         if let mark = command.mark {
             changed = command.action == .addWorkspaceBookmark
-                ? session.addBookmark(path, mark: mark, inWorkspace: id)
+                ? session.addBookmark(path, mark: mark, color: command.color, resetColor: command.clearColor == true, inWorkspace: id)
                 : session.removeBookmark(path, withMark: mark, inWorkspace: id)
         } else if let section = command.section {
             changed = command.action == .addWorkspaceBookmark

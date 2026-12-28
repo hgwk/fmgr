@@ -27,10 +27,33 @@ extension SessionController {
         changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.removeBookmark(path, fromSection: section) }
     }
 
-    /// Adds or tags `path` with `mark` without switching workspaces. Preserves manual ownership.
+    /// Adds or tags `path` with `mark` (and optional color override) without switching workspaces. Preserves manual ownership.
     @discardableResult
-    public func addBookmark(_ path: String, mark: String, inWorkspace id: UUID? = nil) -> Bool {
-        changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.addBookmark(path, mark: mark) }
+    public func addBookmark(
+        _ path: String,
+        mark: String,
+        color: String? = nil,
+        resetColor: Bool = false,
+        inWorkspace id: UUID? = nil
+    ) -> Bool {
+        changeBookmarks(inWorkspace: id ?? activeWorkspace.id) {
+            $0.addBookmark(path, mark: mark, color: color, resetColor: resetColor)
+        }
+    }
+
+    /// Sets or clears the global indicator color for `tag` (`nil` resets to default preset).
+    public func setBookmarkMarkColor(_ color: String?, forTag tag: String) {
+        guard let normTag = BookmarkMark.normalizeTag(tag) else { return }
+        let normColor = BookmarkMarkColor.normalize(color)
+        var map = snapshot.bookmarkMarkColors ?? [:]
+        if map[normTag] == normColor { return }
+        if let normColor {
+            map[normTag] = normColor
+        } else {
+            map.removeValue(forKey: normTag)
+        }
+        mutateSnapshot { $0.bookmarkMarkColors = map.isEmpty ? nil : map }
+        didMutate()
     }
 
     /// Clears `mark` from `path`, deleting the bookmark only if it was auto-added.

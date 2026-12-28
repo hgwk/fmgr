@@ -15,7 +15,8 @@ enum SidebarSectionModel {
             depth: Int,
             hasChildren: Bool,
             isCollapsed: Bool,
-            markTag: String?
+            markTag: String?,
+            markColor: String?
         )
         case recentHeader
         case recent(path: String)
@@ -55,6 +56,8 @@ enum SidebarSectionModel {
                 let nodes = BookmarkTree.build(paths: group.paths, autoNest: autoNest, collapsed: collapsed)
                 for node in nodes {
                     let isCurrent = BookmarkTree.canonicalKey(node.path) == currentPath
+                    let mark = session.activeWorkspace.bookmarkMark(for: node.path)
+                    let resolvedColor = mark.map { BookmarkMarkColor.resolved(tag: $0.tag, itemColor: $0.color, tagColors: session.snapshot.bookmarkMarkColors) }
                     built.append(.bookmark(
                         path: node.path,
                         section: group.title,
@@ -63,7 +66,8 @@ enum SidebarSectionModel {
                         depth: node.depth,
                         hasChildren: node.hasChildren,
                         isCollapsed: node.isCollapsed,
-                        markTag: session.activeWorkspace.bookmarkMark(for: node.path)?.tag
+                        markTag: mark?.tag,
+                        markColor: resolvedColor
                     ))
                 }
             }
@@ -121,7 +125,7 @@ enum SidebarSectionModel {
             return DropDestination(section: title, indexInSection: countFor(title), highlightRow: row, highlightOperation: .on)
         case let .bookmarksEmptyHint(section):
             return DropDestination(section: section, indexInSection: 0, highlightRow: row, highlightOperation: .on)
-        case let .bookmark(_, section, idx, _, _, _, _, _):
+        case let .bookmark(_, section, idx, _, _, _, _, _, _):
             let op: NSTableView.DropOperation = (preferAboveLine || dropOperation == .above) ? .above : .on
             return DropDestination(section: section, indexInSection: idx, highlightRow: row, highlightOperation: op)
         case .recentHeader:

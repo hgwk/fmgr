@@ -181,6 +181,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
     public var isDownloadsCollapsed: Bool?
     public var foldSidecars: Bool?
     public var foldOlderVersions: Bool?
+    public var bookmarkMarkColors: [String: String]?
 
     public init(
         version: Int = SessionSnapshot.currentVersion,
@@ -194,7 +195,8 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         isLocationsCollapsed: Bool? = nil,
         isDownloadsCollapsed: Bool? = nil,
         foldSidecars: Bool? = nil,
-        foldOlderVersions: Bool? = nil
+        foldOlderVersions: Bool? = nil,
+        bookmarkMarkColors: [String: String]? = nil
     ) {
         precondition(!workspaces.isEmpty, "SessionSnapshot requires at least one workspace")
         self.version = version
@@ -211,5 +213,6 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         self.isDownloadsCollapsed = isDownloadsCollapsed
         self.foldSidecars = foldSidecars
         self.foldOlderVersions = foldOlderVersions
+        self.bookmarkMarkColors = bookmarkMarkColors
     }
 }

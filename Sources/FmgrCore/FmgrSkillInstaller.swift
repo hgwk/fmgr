@@ -114,7 +114,7 @@ public enum FmgrSkillInstaller {
     - `fmgr j <query>` — print top frecency/bookmark match (`--list`, `--open`, `-n N`).
     - `fmgr ws [list] [--json]` — list workspaces (`switch`, `new`, `rename`, `badge`, `rm`).
     - `fmgr bm [list] [--mark <tag>|--section <name>] [--ws <target>] [--json]` — list bookmarks (`add [path]`, `rm [path]`). Add `--ws <target>` to avoid switching workspaces, `--mark <tag>` for a single-list status dot, or `--section <name>` to scope to one section.
-    - Working-folder lifecycle: autonomously run `fmgr bm add --mark active <dir>` when actively working in a folder and `fmgr bm rm --mark active <dir>` when finished; pre-existing manual bookmarks are preserved (only the dot is cleared).
+    - Working-folder lifecycle: autonomously run `fmgr bm add --mark active [--color <preset|#RRGGBB>] <dir>` when actively working in a folder and `fmgr bm rm --mark active <dir>` when finished; pre-existing manual bookmarks are preserved (only the dot is cleared).
     - `fmgr tabs [--all] [--json]` — list open tabs (`tab pin|reset|close`, `reopen`).
     - `fmgr recent [-n N] [--json]` — list recent visited folders.
 

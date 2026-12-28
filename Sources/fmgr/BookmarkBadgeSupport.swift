@@ -3,17 +3,44 @@ import FmgrCore
 
 struct BookmarkBadgeState: Equatable {
     let markTag: String?
+    let resolvedColor: String?
+
+    init(markTag: String?, resolvedColor: String? = nil) {
+        self.markTag = markTag
+        self.resolvedColor = resolvedColor
+    }
 }
 
 @MainActor
 enum BookmarkBadgeSupport {
-    static func markColor(for tag: String) -> NSColor {
-        switch BookmarkMark.normalizeTag(tag) ?? tag {
-        case "active": return FmgrTheme.cobalt
-        case "hold", "paused", "warn": return SettingsEnvironment.warningColor
-        case "done", "ok": return SettingsEnvironment.positiveColor
+    private static let green = adaptive(dark: .systemGreen, light: NSColor(hex: 0x1E7A38))
+    private static let orange = adaptive(dark: .systemOrange, light: NSColor(hex: 0xB84E00))
+    private static let red = adaptive(dark: .systemRed, light: NSColor(hex: 0xC9342B))
+    private static let mint = adaptive(dark: .systemMint, light: NSColor(hex: 0x007F6E))
+    private static let purple = adaptive(dark: .systemPurple, light: NSColor(hex: 0x6F42C1))
+    private static let pink = adaptive(dark: .systemPink, light: NSColor(hex: 0xC2366F))
+
+    static func color(forResolved resolved: String) -> NSColor {
+        let key = BookmarkMarkColor.normalize(resolved) ?? "gray"
+        if key.hasPrefix("#"), key.count == 7,
+           let value = UInt32(key.dropFirst(), radix: 16) {
+            return NSColor(hex: value)
+        }
+        switch key {
+        case "cobalt": return FmgrTheme.cobalt
+        case "green": return green
+        case "orange": return orange
+        case "red": return red
+        case "mint": return mint
+        case "purple": return purple
+        case "pink": return pink
         default: return FmgrTheme.secondaryInk
         }
+    }
+
+    static func markColor(for tag: String, itemColor: String? = nil, tagColors: [String: String]? = nil) -> NSColor {
+        let resolved = BookmarkMarkColor.resolved(tag: tag, itemColor: itemColor, tagColors: tagColors)
+        return color(forResolved: resolved)
     }
 
     static func tintColor(for backgroundStyle: NSView.BackgroundStyle) -> NSColor {
@@ -22,13 +49,25 @@ enum BookmarkBadgeSupport {
             : FmgrTheme.cobalt.withAlphaComponent(0.88)
     }
 
-    static func badgeStates(for workspace: WorkspaceState) -> [String: BookmarkBadgeState] {
+    static func badgeStates(for workspace: WorkspaceState, tagColors: [String: String]?) -> [String: BookmarkBadgeState] {
         var result: [String: BookmarkBadgeState] = [:]
         for path in workspace.pinnedFolders {
             let key = RecentChangeTracker.canonicalKey(path)
-            result[key] = BookmarkBadgeState(markTag: workspace.bookmarkMark(for: path)?.tag)
+            if let mark = workspace.bookmarkMark(for: path) {
+                let resolved = BookmarkMarkColor.resolved(tag: mark.tag, itemColor: mark.color, tagColors: tagColors)
+                result[key] = BookmarkBadgeState(markTag: mark.tag, resolvedColor: resolved)
+            } else {
+                result[key] = BookmarkBadgeState(markTag: nil, resolvedColor: nil)
+            }
         }
         return result
+    }
+
+    private static func adaptive(dark: NSColor, light: NSColor) -> NSColor {
+        NSColor(name: nil) { app in
+            let m = app.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
+            return (m == .darkAqua || m == .vibrantDark) ? dark : light
+        }
     }
 }
 
@@ -129,11 +168,12 @@ final class BookmarkIndicatorView: NSView {
         let isEmphasized = currentBackgroundStyle == .emphasized
         starView.contentTintColor = BookmarkBadgeSupport.tintColor(for: currentBackgroundStyle)
         guard let tag = currentState?.markTag, !tag.isEmpty else { return }
-        if isEmphasized && tag == "active" {
+        let resolved = currentState?.resolvedColor ?? BookmarkMarkColor.defaultPreset(forTag: tag)
+        if isEmphasized && resolved == "cobalt" {
             markDot.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.95).cgColor
             markDot.layer?.borderWidth = 0
         } else {
-            markDot.layer?.backgroundColor = FmgrTheme.cgColor(BookmarkBadgeSupport.markColor(for: tag), for: app)
+            markDot.layer?.backgroundColor = FmgrTheme.cgColor(BookmarkBadgeSupport.color(forResolved: resolved), for: app)
             markDot.layer?.borderWidth = isEmphasized ? 1.0 : 0
             markDot.layer?.borderColor = isEmphasized ? NSColor.white.withAlphaComponent(0.9).cgColor : nil
         }
@@ -142,7 +182,7 @@ final class BookmarkIndicatorView: NSView {
 
 extension PaneViewController {
     func syncBookmarkedKeys(from workspace: WorkspaceState) {
-        let states = BookmarkBadgeSupport.badgeStates(for: workspace)
+        let states = BookmarkBadgeSupport.badgeStates(for: workspace, tagColors: session.snapshot.bookmarkMarkColors)
         listVC.setBookmarkStates(states)
         columnVC.setBookmarkStates(states)
         gridVC.setBookmarkStates(states)

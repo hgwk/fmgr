@@ -20,7 +20,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case workspaceBadge(target: String, badge: String?)
     case workspaceRemove(target: String)
     case bookmarksList(json: Bool, workspace: String? = nil, section: String? = nil, mark: String? = nil)
-    case bookmarkAdd(path: String, workspace: String? = nil, section: String? = nil, mark: String? = nil)
+    case bookmarkAdd(path: String, workspace: String? = nil, section: String? = nil, mark: String? = nil, color: String? = nil, resetColor: Bool = false)
     case bookmarkRemove(path: String, workspace: String? = nil, section: String? = nil, mark: String? = nil)
     case diff(leftPath: String, rightPath: String, recursive: Bool = false, json: Bool)
     case skill(FmgrSkillSubcommand)

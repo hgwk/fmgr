@@ -9,6 +9,7 @@ final class SidebarActionRowView: NSTableCellView {
     private let addButton = NSButton()
     private let markDot = NSView()
     private let markTag: String?
+    private let markColor: String?
     private var onAdd: (() -> Void)?
     private var onToggleCollapse: (() -> Void)?
 
@@ -23,11 +24,13 @@ final class SidebarActionRowView: NSTableCellView {
         hasChildren: Bool = false,
         isCollapsed: Bool = false,
         markTag: String? = nil,
+        markColor: String? = nil,
         addTooltip: String? = nil,
         onAdd: (() -> Void)? = nil,
         onToggleCollapse: (() -> Void)? = nil
     ) {
         self.markTag = BookmarkMark.normalizeTag(markTag)
+        self.markColor = markColor
         self.onAdd = onAdd
         self.onToggleCollapse = onToggleCollapse
         super.init(frame: .zero)
@@ -154,7 +157,8 @@ final class SidebarActionRowView: NSTableCellView {
 
     private func refreshMarkDot() {
         guard let tag = markTag else { return }
-        markDot.layer?.backgroundColor = FmgrTheme.cgColor(BookmarkBadgeSupport.markColor(for: tag), for: effectiveAppearance)
+        let color = markColor.map(BookmarkBadgeSupport.color(forResolved:)) ?? BookmarkBadgeSupport.markColor(for: tag)
+        markDot.layer?.backgroundColor = FmgrTheme.cgColor(color, for: effectiveAppearance)
     }
 
     @objc private func addClicked() { onAdd?() }

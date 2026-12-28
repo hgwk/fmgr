@@ -57,6 +57,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     public let badge: String?
     public let section: String?
     public let mark: String?
+    public let color: String?
+    public let clearColor: Bool?
     public let index: Int?
     public let summary: String?
     public let from: String?
@@ -74,6 +76,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         badge: String? = nil,
         section: String? = nil,
         mark: String? = nil,
+        color: String? = nil,
+        clearColor: Bool? = nil,
         index: Int? = nil,
         summary: String? = nil,
         from: String? = nil,
@@ -90,6 +94,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         self.badge = badge
         self.section = section
         self.mark = mark
+        self.color = color
+        self.clearColor = clearColor
         self.index = index
         self.summary = summary
         self.from = from

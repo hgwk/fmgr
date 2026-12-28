@@ -100,6 +100,8 @@ final class SettingsSheetController: NSWindowController {
             FmgrTheme.hairlineView(horizontal: true),
             makeSection("Signing & Permissions", [row(signingStatusLabel, [copyInstallButton]), signingNote]),
             FmgrTheme.hairlineView(horizontal: true),
+            makeSection("Indicator Colors", [SettingsMarkColorsView(session: session)]),
+            FmgrTheme.hairlineView(horizontal: true),
             makeSection("Defaults", [autoNestCheck, sidecarsCheck, versionsCheck]),
         ])
         sections.orientation = .vertical

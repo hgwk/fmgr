@@ -152,6 +152,7 @@ fmgr bm add --ws 💼 ~/Projects/acme    # 그 워크스페이스에 추가 (활
 fmgr bm rm --ws Works ~/Projects/acme  # 그 워크스페이스에서만 제거
 fmgr bm list --ws Works --mark active --json
 fmgr bm add --ws Works --mark active ~/Projects/acme
+fmgr bm add --ws Works --mark active --color purple ~/Projects/acme   # 점 색상 지정 (#RRGGBB / default 지원)
 fmgr bm rm --ws Works --mark active ~/Projects/acme   # 점만 제거하고 수동 북마크는 유지
 fmgr bm list --ws Works --section Active --json
 fmgr bm add --ws Works --section Active ~/Projects/acme

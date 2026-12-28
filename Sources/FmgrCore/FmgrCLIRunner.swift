@@ -90,8 +90,8 @@ public enum FmgrCLIRunner {
             return try dispatchMutation(RemoteCommand(action: .deleteWorkspace, workspaceQuery: target), fallback: { try FmgrCLIOfflineActions.deleteWorkspace(target: target, store: env.store) }, env: env)
         case let .bookmarksList(json, workspace, section, mark):
             return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, section: section, mark: mark, env: env)
-        case let .bookmarkAdd(path, workspace, section, mark):
-            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, mark: mark, env: env)
+        case let .bookmarkAdd(path, workspace, section, mark, color, resetColor):
+            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor, env: env)
         case let .bookmarkRemove(path, workspace, section, mark):
             return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, section: section, mark: mark, env: env)
         case let .diff(leftPath, rightPath, recursive, json):

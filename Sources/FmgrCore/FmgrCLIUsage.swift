@@ -21,8 +21,9 @@ enum FmgrCLIUsage {
       fmgr ws rm <target>                     Delete a workspace
       fmgr bm|bookmarks [list] [--mark <tag>|--section <name>] [--ws <target>] [--json]
                                               List bookmarks (optionally filtered by --mark, --section, or --ws)
-      fmgr bm add|rm [path] [--mark <tag>|--section <name>] [--ws <target>]
+      fmgr bm add|rm [path] [--mark <tag> [--color <c>]|--section <name>] [--ws <target>]
                                               Add/tag or remove a bookmark (default: .); --mark shows a trailing dot
+                                              (--color: cobalt, green, orange, red, mint, purple, pink, gray, #RRGGBB, default)
                                               and preserves manual bookmarks when removed
                                               --ws: workspace by index, badge, or name; never switches to it
       fmgr tabs [--all] [--json]              List open tabs (--all includes all workspaces)

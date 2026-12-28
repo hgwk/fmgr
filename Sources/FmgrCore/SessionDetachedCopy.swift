@@ -38,7 +38,8 @@ extension SessionController {
             isLocationsCollapsed: snapshot.isLocationsCollapsed,
             isDownloadsCollapsed: snapshot.isDownloadsCollapsed,
             foldSidecars: snapshot.foldSidecars,
-            foldOlderVersions: snapshot.foldOlderVersions
+            foldOlderVersions: snapshot.foldOlderVersions,
+            bookmarkMarkColors: snapshot.bookmarkMarkColors
         )
         return SessionController(snapshot: detachedSnapshot, store: store, persistsToDisk: false)
     }
