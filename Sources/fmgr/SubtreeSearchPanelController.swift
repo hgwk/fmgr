@@ -3,21 +3,21 @@ import FmgrCore
 
 @MainActor
 final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSSearchFieldDelegate, NSWindowDelegate {
-    private static let maxResults = 200
-    private let scopeURL: URL
+    static let maxResults = 200
+    let scopeURL: URL
     private let onOpen: (URL, QuickJumpPanelController.OpenDestination) -> Void
     private let onQuickLook: (([URL]) -> Void)?
 
-    private let searchField = NSSearchField()
-    private let extField = NSTextField()
-    private let recencyPopup = NSPopUpButton()
-    private let statusLabel = NSTextField(labelWithString: "")
-    private let tableView = SubtreeSearchTableView()
+    let searchField = NSSearchField()
+    let extField = NSTextField()
+    let recencyPopup = NSPopUpButton()
+    let statusLabel = NSTextField(labelWithString: "")
+    let tableView = SubtreeSearchTableView()
 
-    private var results: [SubtreeHit] = []
-    private var activeQuery: NSMetadataQuery?
-    private var queryObservers: [any NSObjectProtocol] = []
-    private var debounceWork: DispatchWorkItem?
+    var results: [SubtreeHit] = []
+    var activeQuery: NSMetadataQuery?
+    var queryObservers: [any NSObjectProtocol] = []
+    var debounceWork: DispatchWorkItem?
     private var selfRetain: SubtreeSearchPanelController?
 
     init(
@@ -148,98 +148,6 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
 
     func controlTextDidChange(_ obj: Notification) { scheduleSearch() }
     @objc private func filterChanged() { scheduleSearch() }
-
-    private func scheduleSearch() {
-        debounceWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.runSearch() }
-        }
-        debounceWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: work)
-    }
-
-    private func runSearch() {
-        stopQuery()
-        let recency = SearchRecency.allCases.indices.contains(recencyPopup.indexOfSelectedItem)
-            ? SearchRecency.allCases[recencyPopup.indexOfSelectedItem] : .anyTime
-        let options = SubtreeSearchOptions(query: searchField.stringValue, fileExtension: extField.stringValue, recency: recency)
-        guard let predicate = SubtreeSearchQuery.buildPredicate(options: options) else {
-            results = []
-            statusLabel.stringValue = SubtreeSearchTableView.EmptyState.idle.statusText
-            tableView.setEmptyState(.idle)
-            tableView.reloadData()
-            return
-        }
-
-        let query = NSMetadataQuery()
-        query.predicate = predicate
-        query.searchScopes = [scopeURL.resolvingSymlinksInPath()]
-        query.sortDescriptors = [NSSortDescriptor(key: kMDItemFSContentChangeDate as String, ascending: false)]
-        activeQuery = query
-        results = []
-        statusLabel.stringValue = SubtreeSearchTableView.EmptyState.searching.statusText
-        tableView.setEmptyState(.searching)
-        tableView.reloadData()
-
-        let center = NotificationCenter.default
-        queryObservers = [
-            center.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.collectResults(finished: true) }
-            },
-            center.addObserver(forName: .NSMetadataQueryDidUpdate, object: query, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.collectResults(finished: false) }
-            },
-        ]
-        query.start()
-    }
-
-    private func collectResults(finished: Bool) {
-        guard let query = activeQuery else { return }
-        query.disableUpdates()
-        let total = query.resultCount
-        var collected: [SubtreeHit] = []
-        collected.reserveCapacity(min(total, Self.maxResults))
-        for idx in 0..<min(total, Self.maxResults) {
-            guard let item = query.result(at: idx) as? NSMetadataItem,
-                  let path = item.value(forAttribute: NSMetadataItemPathKey) as? String else { continue }
-            let url = URL(fileURLWithPath: path)
-            let modified = item.value(forAttribute: NSMetadataItemFSContentChangeDateKey) as? Date
-            collected.append(SubtreeHit(
-                url: url,
-                name: url.lastPathComponent,
-                relativePath: SubtreeSearchQuery.relativePath(of: url, under: scopeURL),
-                modifiedAt: modified
-            ))
-        }
-        query.enableUpdates()
-        results = collected
-        if finished && total == 0 {
-            statusLabel.stringValue = SubtreeSearchTableView.EmptyState.noMatches.statusText
-            tableView.setEmptyState(.noMatches)
-        } else if total > Self.maxResults {
-            statusLabel.stringValue = "\(total) results (showing first \(Self.maxResults))"
-            tableView.setEmptyState(nil)
-        } else {
-            statusLabel.stringValue = "\(total) \(total == 1 ? "result" : "results")"
-            tableView.setEmptyState(total == 0 ? .searching : nil)
-        }
-        tableView.reloadData()
-        if tableView.selectedRow < 0 && !results.isEmpty {
-            tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
-        }
-    }
-
-    private func stopQuery() {
-        debounceWork?.cancel()
-        debounceWork = nil
-        if let query = activeQuery {
-            query.stop()
-            activeQuery = nil
-        }
-        let center = NotificationCenter.default
-        for observer in queryObservers { center.removeObserver(observer) }
-        queryObservers.removeAll()
-    }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         switch commandSelector {

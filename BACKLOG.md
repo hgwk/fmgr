@@ -95,8 +95,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Added adaptive `FmgrTheme.sidebarSelectionFill` (`white @ 0.11` dark / `black @ 0.085` light) drawn with `effectiveAppearance.performAsCurrentDrawingAppearance` in `SidebarRowView` so Light Mode selection pills separate crisply on the frosted white card while preserving Dark Mode look.
 - [x] **Optional `--ws-exact` Guard & Bookmark Alias Labels**
   - Added `--ws-exact` on `fmgr bm` (disabling substring workspace matching via `findWorkspaceIndex(..., exact: true)`), plus `bookmarkLabels` on `WorkspaceState`, CLI `--label <text|clear>` on `fmgr bm add`, and Sidebar `"Rename Label…"` / `"Clear Label"` context actions preserving the real folder path and tooltip.
-- [ ] **Structural Split of Near-300-Line Files**
-  - Split `SessionController.swift` (300), `HistoryPanelController.swift` (299), `SubtreeSearchPanelController.swift` (298), `PaneViewController.swift` (296), and `StashTrayView.swift` (295) cleanly to restore headroom below the 300-line cap.
+- [x] **Structural Split of Near-300-Line Files**
+  - Split 5 files with zero behavior changes: `SessionController.swift` (300 → 186) + `SessionChromeActions.swift` (124), `HistoryPanelController.swift` (299 → 229) + `HistoryPanelRowView.swift` (75), `SubtreeSearchPanelController.swift` (298 → 206) + `SubtreeSearchExecution.swift` (96), `PaneViewController.swift` (298 → 185) + `PaneReloadAndStatus.swift` (117), and `StashTrayView.swift` (295 → 222) + `StashDragAndDrop.swift` (76).
 - [x] **Folder Usage Description Strings in `Info.plist`**
   - Added concise `NSDesktopFolderUsageDescription`, `NSDocumentsFolderUsageDescription`, and `NSDownloadsFolderUsageDescription` copy in `Resources/Info.plist`.
 
@@ -108,4 +108,10 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure `ZipArchiveSummary` inspects local `.zip` files via `/usr/bin/bsdtar -tf` (libarchive UTF-8/Korean safe; 1.5s timeout, 256 KB / 1,000-line cap, filters `__MACOSX`/`.DS_Store`, skips cloud-only files) and renders `Archive` count + selectable `Contents` preview inside Inspector Rich Info *(inspired by Yazi & Marta archive previews)*.
 - [x] **Dual-Pane Copy/Move Keyboard Shortcuts (`F5` / `F6`) & Tab Cycle**
   - Added `F5` (`Copy to Other Pane`), `F6` (`Move to Other Pane`, skipping same-directory self-moves), and `⇧⌘[` / `⇧⌘]` (`Show Previous Tab` / `Show Next Tab` via pure `TabCycleCalculator`), with live `NSMenuItemValidation` disabling `F5`/`F6` when split view is closed, selection is empty, or focus is in a text field *(inspired by Double Commander & Marta)*.
+
+## v0.7.0 — Selection & Storage Clarity
+
+- [ ] **Invert Selection (`Edit → Invert Selection`)** *(inspired by Yazi `Ctrl+R` & nnn `A`)* — flip selection across visible entries in List, Column, and Grid views (also surfaced in Command Palette).
+- [ ] **On-Demand Folder Size Calculation in Inspector** *(inspired by Yazi `what-size` / Files toggle / nnn disk usage)* — bounded async recursive byte tally for a selected local folder with timeout, entry cap, and cloud-only skip so large trees never block UI.
+- [ ] **Select by Pattern (Glob / Substring)** *(inspired by nnn `/` filter & Double Commander `Num+`)* — select matching items inside the active directory without hiding non-matching entries.
 
