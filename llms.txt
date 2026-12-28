@@ -39,8 +39,8 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr ws rename <target> <new-name>` — rename workspace
 - `fmgr ws badge <target> <emoji|clear>` — set or clear workspace badge
 - `fmgr ws rm <target>` — delete workspace (last-workspace guard enforced)
-- `fmgr bm|bookmarks [list] [--section <name>] [--ws <target>] [--json]` — list active workspace bookmarks, or those matching `--ws` and/or `--section` (returns `[]` when a section is absent/empty)
-- `fmgr bm add|rm [path] [--section <name>] [--ws <target>]` — add or remove bookmark (default `.`; file paths bookmark their parent directory); `--ws` resolves like `ws switch` (1-based index, badge, or name) without switching workspaces, `--section` creates/scopes to one named section (case-insensitive) and `rm --section` never removes ungrouped or other-section bookmarks, and `add` never duplicates
+- `fmgr bm|bookmarks [list] [--mark <tag>|--section <name>] [--ws <target>] [--json]` — list active workspace bookmarks, or those matching `--ws`, `--mark`, or `--section` (returns `[]` when none; `--mark` and `--section` are mutually exclusive)
+- `fmgr bm add|rm [path] [--mark <tag>|--section <name>] [--ws <target>]` — add/tag or remove bookmark (default `.`; file paths bookmark their parent directory); `--ws` resolves like `ws switch` (1-based index, badge, or name) without switching workspaces; `--mark` displays a trailing status dot (`active` cobalt, `hold`/`paused`/`warn` amber, `done`/`ok` green, others muted) and `rm --mark` preserves pre-existing manual bookmarks (clearing only the dot); `--section` scopes to one named section
 - `fmgr tabs [--all] [--json]` — list open tabs (`--all` spans all workspaces)
 - `fmgr tab close [index] | pin | reset` — close active/1-based tab, toggle pin, or return pinned tab to its home folder
 - `fmgr reopen` — reopen last closed tab (stack cap 50)
@@ -51,17 +51,21 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
 - `fmgr --help | --version` — help or version (`0.3.0`)
 
-## External Bookmark Sync Pattern
+## External Bookmark Sync Pattern (Recommended: Single-List `--mark`)
 
-Any external script or tracker can keep a dedicated sidebar section in sync without touching manual bookmarks or switching workspaces:
+Keep bookmarks in one unified list with subtle status dots (`active` = cobalt, `hold`/`paused`/`warn` = amber, `done`/`ok` = green):
 
 ```sh
-# 1. Compute desired absolute folder paths from your source of truth (one per line).
-# 2. Read current managed entries: fmgr bm list --ws Works --section Active --json
-# 3. For each desired path not present: fmgr bm add --ws Works --section Active "$path"
-# 4. For each present path no longer desired: fmgr bm rm --ws Works --section Active "$path"
-# Safe to repeat on a schedule: add/rm are idempotent, quiet when unchanged, and never raise the window.
+# 1. Read currently marked entries: fmgr bm list --ws Works --mark active --json
+# 2. For each desired path not marked: fmgr bm add --ws Works --mark active "$path"
+# 3. For each marked path no longer desired: fmgr bm rm --ws Works --mark active "$path"
+# Pre-existing manual bookmarks are preserved (only the dot is stripped on removal).
+# Prefer a separate section instead? Replace `--mark active` with `--section Active`.
 ```
+
+## LLM Working-Folder Lifecycle
+
+Any AI agent can autonomously run `fmgr bm add --mark active <dir>` when actively working in a folder and `fmgr bm rm --mark active <dir>` when finished. Removing the mark never deletes a pre-existing manual bookmark (it clears only the dot) and never switches the active workspace or raises the window.
 
 ## Docs
 

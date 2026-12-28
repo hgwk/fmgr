@@ -7,6 +7,8 @@ final class SidebarActionRowView: NSTableCellView {
     private let iconView = NSImageView()
     private let label = NSTextField(labelWithString: "")
     private let addButton = NSButton()
+    private let markDot = NSView()
+    private let markTag: String?
     private var onAdd: (() -> Void)?
     private var onToggleCollapse: (() -> Void)?
 
@@ -20,10 +22,12 @@ final class SidebarActionRowView: NSTableCellView {
         depth: Int = 0,
         hasChildren: Bool = false,
         isCollapsed: Bool = false,
+        markTag: String? = nil,
         addTooltip: String? = nil,
         onAdd: (() -> Void)? = nil,
         onToggleCollapse: (() -> Void)? = nil
     ) {
+        self.markTag = BookmarkMark.normalizeTag(markTag)
         self.onAdd = onAdd
         self.onToggleCollapse = onToggleCollapse
         super.init(frame: .zero)
@@ -93,9 +97,28 @@ final class SidebarActionRowView: NSTableCellView {
                 iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
                 iconView.widthAnchor.constraint(equalToConstant: 15),
                 label.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
-                label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
                 label.centerYAnchor.constraint(equalTo: centerYAnchor),
             ]
+            if let tag = self.markTag {
+                markDot.wantsLayer = true
+                markDot.layer?.cornerRadius = 3
+                markDot.toolTip = tag.capitalized
+                markDot.setAccessibilityElement(true)
+                markDot.setAccessibilityRole(.image)
+                markDot.setAccessibilityLabel("Mark: \(tag)")
+                markDot.translatesAutoresizingMaskIntoConstraints = false
+                addSubview(markDot)
+                constraints.append(contentsOf: [
+                    markDot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+                    markDot.centerYAnchor.constraint(equalTo: centerYAnchor),
+                    markDot.widthAnchor.constraint(equalToConstant: 6),
+                    markDot.heightAnchor.constraint(equalToConstant: 6),
+                    label.trailingAnchor.constraint(equalTo: markDot.leadingAnchor, constant: -8),
+                ])
+                refreshMarkDot()
+            } else {
+                constraints.append(label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10))
+            }
             if hasChildren {
                 disclosureButton.image = NSImage(
                     systemSymbolName: isCollapsed ? "chevron.right" : "chevron.down",
@@ -122,6 +145,23 @@ final class SidebarActionRowView: NSTableCellView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is unavailable")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshMarkDot()
+    }
+
+    private func refreshMarkDot() {
+        guard let tag = markTag else { return }
+        let color: NSColor
+        switch tag {
+        case "active": color = FmgrTheme.cobalt
+        case "hold", "paused", "warn": color = SettingsEnvironment.warningColor
+        case "done", "ok": color = SettingsEnvironment.positiveColor
+        default: color = FmgrTheme.secondaryInk
+        }
+        markDot.layer?.backgroundColor = FmgrTheme.cgColor(color, for: effectiveAppearance)
     }
 
     @objc private func addClicked() { onAdd?() }

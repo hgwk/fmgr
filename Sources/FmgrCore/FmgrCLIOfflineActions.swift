@@ -41,8 +41,7 @@ enum FmgrCLIOfflineActions {
     static func addBookmark(path: String, store: SessionStore) throws -> String {
         var snap = FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
-        if !snap.workspaces[wsIdx].pinnedFolders.contains(path) {
-            snap.workspaces[wsIdx].pinnedFolders.append(path)
+        if snap.workspaces[wsIdx].addBookmark(path) {
             try store.save(snap)
         }
         return "Bookmarked \(path)"
@@ -51,8 +50,9 @@ enum FmgrCLIOfflineActions {
     static func removeBookmark(path: String, store: SessionStore) throws -> String {
         var snap = FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
-        snap.workspaces[wsIdx].pinnedFolders.removeAll { $0 == path }
-        try store.save(snap)
+        if snap.workspaces[wsIdx].removeBookmark(path) {
+            try store.save(snap)
+        }
         return "Removed bookmark \(path)"
     }
 

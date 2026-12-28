@@ -27,6 +27,18 @@ extension SessionController {
         changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.removeBookmark(path, fromSection: section) }
     }
 
+    /// Adds or tags `path` with `mark` without switching workspaces. Preserves manual ownership.
+    @discardableResult
+    public func addBookmark(_ path: String, mark: String, inWorkspace id: UUID? = nil) -> Bool {
+        changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.addBookmark(path, mark: mark) }
+    }
+
+    /// Clears `mark` from `path`, deleting the bookmark only if it was auto-added.
+    @discardableResult
+    public func removeBookmark(_ path: String, withMark mark: String, inWorkspace id: UUID? = nil) -> Bool {
+        changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.removeBookmark(path, withMark: mark) }
+    }
+
     /// The workspace a remote command names: its UUID (as the CLI sends it), else `ws switch` matching.
     public func workspaceID(forTarget target: String?) -> UUID? {
         guard let target else { return nil }

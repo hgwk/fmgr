@@ -14,7 +14,8 @@ enum SidebarSectionModel {
             isCurrent: Bool,
             depth: Int,
             hasChildren: Bool,
-            isCollapsed: Bool
+            isCollapsed: Bool,
+            markTag: String?
         )
         case recentHeader
         case recent(path: String)
@@ -61,7 +62,8 @@ enum SidebarSectionModel {
                         isCurrent: isCurrent,
                         depth: node.depth,
                         hasChildren: node.hasChildren,
-                        isCollapsed: node.isCollapsed
+                        isCollapsed: node.isCollapsed,
+                        markTag: session.activeWorkspace.bookmarkMark(for: node.path)?.tag
                     ))
                 }
             }
@@ -119,7 +121,7 @@ enum SidebarSectionModel {
             return DropDestination(section: title, indexInSection: countFor(title), highlightRow: row, highlightOperation: .on)
         case let .bookmarksEmptyHint(section):
             return DropDestination(section: section, indexInSection: 0, highlightRow: row, highlightOperation: .on)
-        case let .bookmark(_, section, idx, _, _, _, _):
+        case let .bookmark(_, section, idx, _, _, _, _, _):
             let op: NSTableView.DropOperation = (preferAboveLine || dropOperation == .above) ? .above : .on
             return DropDestination(section: section, indexInSection: idx, highlightRow: row, highlightOperation: op)
         case .recentHeader:

@@ -106,7 +106,7 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         tableView.reloadData()
         tableView.sizeLastColumnToFit()
         if let activeRow = rows.firstIndex(where: {
-            if case let .bookmark(_, _, _, isCurrent, _, _, _) = $0 { return isCurrent }
+            if case let .bookmark(_, _, _, isCurrent, _, _, _, _) = $0 { return isCurrent }
             return false
         }) ?? rows.firstIndex(where: {
             if case let .location(_, _, _, isCurrent) = $0 { return isCurrent }
@@ -153,15 +153,16 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         case let .bookmarksEmptyHint(section):
             let text = section == nil ? "Drop folder to bookmark" : "Drop folder or bookmark here"
             return SidebarActionRowView(title: text, symbol: "plus.circle.dashed", tooltip: text, symbolTint: .tertiaryLabelColor)
-        case let .bookmark(path, _, _, isCurrent, depth, hasChildren, isCollapsed):
+        case let .bookmark(path, _, _, isCurrent, depth, hasChildren, isCollapsed, markTag):
             return SidebarActionRowView(
                 title: DirectoryHistory.displayTitle(for: path),
                 symbol: isCurrent ? "star.fill" : "folder",
-                tooltip: path,
+                tooltip: markTag.map { "\(path) (\($0))" } ?? path,
                 isCurrent: isCurrent,
                 depth: depth,
                 hasChildren: hasChildren,
                 isCollapsed: isCollapsed,
+                markTag: markTag,
                 onToggleCollapse: hasChildren ? { [weak self] in self?.session.toggleBookmarkCollapsed(path) } : nil
             )
         case .recentHeader:
@@ -198,7 +199,7 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         guard rows.indices.contains(row) else { return }
         let openInNewTab = NSApp.currentEvent?.modifierFlags.contains(.command) == true
         switch rows[row] {
-        case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _):
+        case let .bookmark(path, _, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _):
             if openInNewTab { onOpenFolderNewTab?(path) } else { onOpenFolder?(path) }
         case let .download(_, path, isDirectory):
             if isDirectory {
@@ -217,7 +218,7 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     private func handleMiddleClick(_ row: Int) {
         guard rows.indices.contains(row) else { return }
         switch rows[row] {
-        case let .bookmark(path, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _): onOpenFolderNewTab?(path)
+        case let .bookmark(path, _, _, _, _, _, _, _), let .recent(path), let .location(_, path, _, _): onOpenFolderNewTab?(path)
         case let .download(_, path, isDirectory):
             if isDirectory { onOpenFolderNewTab?(path) } else { onOpenFile?(path, true) }
         default: break

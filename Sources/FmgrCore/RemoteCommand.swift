@@ -56,6 +56,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     public let name: String?
     public let badge: String?
     public let section: String?
+    public let mark: String?
     public let index: Int?
     public let summary: String?
     public let from: String?
@@ -72,6 +73,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         name: String? = nil,
         badge: String? = nil,
         section: String? = nil,
+        mark: String? = nil,
         index: Int? = nil,
         summary: String? = nil,
         from: String? = nil,
@@ -87,6 +89,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         self.name = name
         self.badge = badge
         self.section = section
+        self.mark = mark
         self.index = index
         self.summary = summary
         self.from = from
@@ -98,12 +101,13 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         let leaf = (selectPath ?? path).map(DirectoryHistory.displayTitle(for:))
         var base: String
         let secTag = section.flatMap { $0.isEmpty ? nil : " [\($0)]" } ?? ""
+        let markTag = mark.flatMap { $0.isEmpty ? nil : " •\($0)" } ?? ""
         switch action {
         case .open: base = "open \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
-        case .addBookmark: base = "bm add \(leaf ?? "")\(secTag)".trimmingCharacters(in: .whitespaces)
-        case .removeBookmark: base = "bm rm \(leaf ?? "")\(secTag)".trimmingCharacters(in: .whitespaces)
-        case .addWorkspaceBookmark: base = "bm add \(leaf ?? "") → \(name ?? "")\(secTag)".trimmingCharacters(in: .whitespaces)
-        case .removeWorkspaceBookmark: base = "bm rm \(leaf ?? "") → \(name ?? "")\(secTag)".trimmingCharacters(in: .whitespaces)
+        case .addBookmark: base = "bm add \(leaf ?? "")\(secTag)\(markTag)".trimmingCharacters(in: .whitespaces)
+        case .removeBookmark: base = "bm rm \(leaf ?? "")\(secTag)\(markTag)".trimmingCharacters(in: .whitespaces)
+        case .addWorkspaceBookmark: base = "bm add \(leaf ?? "") → \(name ?? "")\(secTag)\(markTag)".trimmingCharacters(in: .whitespaces)
+        case .removeWorkspaceBookmark: base = "bm rm \(leaf ?? "") → \(name ?? "")\(secTag)\(markTag)".trimmingCharacters(in: .whitespaces)
         case .reopen: base = "reopen"
         case .switchWorkspace: base = "ws switch \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
         case .newWorkspace: base = "ws new \(name ?? "")".trimmingCharacters(in: .whitespaces)

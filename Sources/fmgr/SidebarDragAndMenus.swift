@@ -5,7 +5,7 @@ extension SidebarViewController {
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
         guard rows.indices.contains(row) else { return nil }
         switch rows[row] {
-        case let .bookmark(path, _, _, _, _, _, _):
+        case let .bookmark(path, _, _, _, _, _, _, _):
             let item = NSPasteboardItem()
             item.setString(path, forType: Self.bookmarkDragType)
             return item
@@ -107,7 +107,7 @@ extension SidebarViewController {
             nestItem.state = session.autoNestBookmarksEnabled ? .on : .off
             menu.addItem(nestItem)
             return menu
-        case let .bookmark(path, _, _, _, _, _, _):
+        case let .bookmark(path, _, _, _, _, _, _, _):
             let menu = NSMenu()
             menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
             menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })

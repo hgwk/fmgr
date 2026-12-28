@@ -150,6 +150,9 @@ fmgr bm rm .                           # 북마크 제거
 fmgr bm --ws 2 --json                  # 다른 워크스페이스 북마크 목록 (번호/배지/이름)
 fmgr bm add --ws 💼 ~/Projects/acme    # 그 워크스페이스에 추가 (활성 워크스페이스는 그대로)
 fmgr bm rm --ws Works ~/Projects/acme  # 그 워크스페이스에서만 제거
+fmgr bm list --ws Works --mark active --json
+fmgr bm add --ws Works --mark active ~/Projects/acme
+fmgr bm rm --ws Works --mark active ~/Projects/acme   # 점만 제거하고 수동 북마크는 유지
 fmgr bm list --ws Works --section Active --json
 fmgr bm add --ws Works --section Active ~/Projects/acme
 fmgr bm rm --ws Works --section Active ~/Projects/acme

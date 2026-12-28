@@ -78,7 +78,13 @@ final class RemoteCommandListener {
         case .addBookmark:
             guard let path = command.path else { return }
             let leaf = DirectoryHistory.displayTitle(for: path)
-            if let section = command.section {
+            if let mark = command.mark {
+                let changed = session.addBookmark(path, mark: mark)
+                if changed { session.saveNow() }
+                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
+                    changed ? "Marked \(leaf) •\(mark)" : "Already marked •\(mark)"
+                )
+            } else if let section = command.section {
                 let changed = session.addBookmark(path, toSection: section)
                 if changed { session.saveNow() }
                 windowController?.dualPaneVC.activePaneVC.showTransientStatus(
@@ -93,7 +99,9 @@ final class RemoteCommandListener {
             }
         case .removeBookmark:
             guard let path = command.path else { return }
-            if let section = command.section {
+            if let mark = command.mark {
+                if session.removeBookmark(path, withMark: mark) { session.saveNow() }
+            } else if let section = command.section {
                 if session.removeBookmark(path, fromSection: section) { session.saveNow() }
             } else if session.isFolderPinned(path) {
                 session.togglePinFolder(path); session.saveNow()
@@ -147,7 +155,11 @@ final class RemoteCommandListener {
     private func changeWorkspaceBookmark(_ command: RemoteCommand, in session: SessionController) {
         guard let path = command.path, let id = session.workspaceID(forTarget: command.workspaceQuery) else { return }
         let changed: Bool
-        if let section = command.section {
+        if let mark = command.mark {
+            changed = command.action == .addWorkspaceBookmark
+                ? session.addBookmark(path, mark: mark, inWorkspace: id)
+                : session.removeBookmark(path, withMark: mark, inWorkspace: id)
+        } else if let section = command.section {
             changed = command.action == .addWorkspaceBookmark
                 ? session.addBookmark(path, toSection: section, inWorkspace: id)
                 : session.removeBookmark(path, fromSection: section, inWorkspace: id)
