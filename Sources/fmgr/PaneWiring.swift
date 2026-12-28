@@ -59,17 +59,21 @@ extension PaneViewController {
         ))
     }
 
+    func moveSelection(delta: Int) {
+        guard let tab = session.activeTab(in: side) else { return }
+        switch tab.viewMode {
+        case .list: listVC.moveSelection(delta: delta)
+        case .column: columnVC.moveSelection(delta: delta)
+        case .grid: gridVC.moveSelection(delta: delta)
+        }
+    }
+
     func wireCallbacks() {
         findBar.onQueryChange = { [weak self] query in
             self?.handleFindQueryChange(query)
         }
         findBar.onMoveSelection = { [weak self] delta in
-            guard let self, let tab = self.session.activeTab(in: self.side) else { return }
-            switch tab.viewMode {
-            case .list: self.listVC.moveSelection(delta: delta)
-            case .column: self.columnVC.moveSelection(delta: delta)
-            case .grid: self.gridVC.moveSelection(delta: delta)
-            }
+            self?.moveSelection(delta: delta)
         }
         findBar.onOpenSelected = { [weak self] in
             guard let self, let tab = self.session.activeTab(in: self.side) else { return }

@@ -34,6 +34,9 @@ extension MainWindowController {
         sidebarVC.onDeleteBookmarkSection = { [weak self] title in self?.confirmDeleteBookmarkSection(title: title) }
 
         dualPaneVC.onQuickLook = { [weak self] urls in self?.quickLook.toggle(urls: urls) }
+        quickLook.onMoveSelection = { [weak self] delta in
+            self?.dualPaneVC.activePaneVC.moveSelection(delta: delta)
+        }
         dualPaneVC.onSelectionUpdated = { [weak self] urls in
             self?.quickLook.update(urls: urls)
             self?.updateInspector(explicitURLs: urls)
@@ -77,8 +80,12 @@ extension MainWindowController {
                 return nil
             }
             if flags.isEmpty, event.keyCode == 49, !(self.window?.firstResponder is NSTextView) {
+                if self.quickLook.isVisible { self.quickLook.close(); return nil }
                 let urls = self.dualPaneVC.activePaneVC.selectedEntries().map(\.url)
                 if !urls.isEmpty { self.quickLook.toggle(urls: urls); return nil }
+            }
+            if flags.isEmpty, event.keyCode == 53, !(self.window?.firstResponder is NSTextView), self.quickLook.isVisible {
+                self.quickLook.close(); return nil
             }
             return event
         }
