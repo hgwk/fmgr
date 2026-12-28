@@ -34,6 +34,7 @@ enum MainMenu {
         let menu = NSMenu(title: "fmgr")
         menu.addItem(item("About fmgr", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), mods: []))
         menu.addItem(.separator())
+        menu.addItem(item("Settings…", action: #selector(MainWindowController.openSettingsAction(_:)), key: ",", target: target))
         menu.addItem(item("Set Up Agent Skill…", action: #selector(MainWindowController.setupAgentSkillAction(_:)), mods: [], target: target))
         menu.addItem(.separator())
         menu.addItem(item("Hide fmgr", action: #selector(NSApplication.hide(_:)), key: "h"))

@@ -185,7 +185,8 @@ fmgr skill show                        # 현재 바이너리 기준 에이전트
 fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링크 제거
 ```
 
-메뉴 막대의 **fmgr → Set Up Agent Skill…**에서도 바로 실행할 수 있습니다.
+메뉴 막대의 **fmgr → Settings… (`⌘,`)**(CLI 링크·스킬·서명 상태 및 기본 표시 설정 포함)
+또는 **fmgr → Set Up Agent Skill…**에서도 바로 실행할 수 있습니다.
 스텁이 `fmgr skill show`를 호출하도록 되어 있어 앱을 업그레이드해도 별도 스킬
 복사본을 갱신할 필요가 없습니다.
 
@@ -193,6 +194,7 @@ fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링�
 
 | 동작 | 단축키 |
 | --- | --- |
+| 설정 시트 (CLI·스킬·서명·기본값) | `⌘,` |
 | 주소창 / Omnibox 편집 | `⌘L` |
 | Quick Jump / Go to Folder | `⌘K` 또는 `⌘P` / `⇧⌘G` |
 | 전체 방문 히스토리 패널 | `⌘Y` |

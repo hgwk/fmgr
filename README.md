@@ -196,7 +196,9 @@ fmgr skill show                        # Print the live CLI guide from this bina
 fmgr skill remove                      # Cleanly remove stub and managed symlinks
 ```
 
-You can also run setup from the menu bar via **fmgr → Set Up Agent Skill…**.
+You can also run setup from the menu bar via **fmgr → Settings… (`⌘,`)**
+(which also manages `~/.local/bin/fmgr`, shows signing status, and toggles
+browsing defaults) or **fmgr → Set Up Agent Skill…**.
 Because the stub delegates to `fmgr skill show`, upgrading `fmgr` updates the
 guide automatically with no stale skill copy.
 
@@ -204,6 +206,7 @@ guide automatically with no stale skill copy.
 
 | Action | Shortcut |
 | --- | --- |
+| Settings sheet (CLI, skill, signing, defaults) | `⌘,` |
 | Focus address bar / omnibox | `⌘L` |
 | Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
 | Full visit history panel | `⌘Y` |
