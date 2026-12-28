@@ -85,3 +85,18 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Multi-Window UI (`⌘N` New Window / `⇧⌘W` Close Window)**
   - Secondary windows use `SessionController(persistsToDisk: false)` via `makeDetachedCopy()` with isolated `WindowRuntimeState` (no `session.json` or `trash-undo-history.json` write races), responder-chain menu routing (`target: nil`), cascaded placement, and clean close lifecycle. Also added `totalCostLimit` on `IconCache` (16 MB) and `GridThumbnailCache` (48 MB).
 
+## v0.5.0 — Polish & Flexibility
+
+- [ ] **Clamped Default Pane Proportions (`1:8:1` / `1:4:4:1`) & Reset Layout**
+  - Compute initial Sidebar / Center / Inspector proportions clamped to practical min/max bounds (`200–314pt` sidebar, `286–394pt` inspector, `0.5` split ratio) and add `View → Reset Layout Proportions` while preserving user-dragged widths.
+- [ ] **Per-Side `maxEntries` Cap in `DirectoryDiffRecursive`**
+  - Track scan caps independently for left and right subtrees so hitting `maxEntries` on the left never prematurely empties the right scan while keeping `truncated` / `truncationReason` reporting intact.
+- [ ] **Light Mode Sidebar Selection Pill Contrast Polish**
+  - Tighten `SidebarRowView` selection fill in Light Mode (noted as slightly faint on white frosted card fill during mark-dot QA) and verify active/inactive contrast in both appearances.
+- [ ] **Optional `--ws-exact` Guard & Bookmark Alias Labels**
+  - Add a generic exact-match workspace option to prevent partial-match collisions in automation scripts, plus optional short sidebar display labels for deeply named folders.
+- [ ] **Structural Split of Near-300-Line Files**
+  - Split `SessionController.swift` (300), `HistoryPanelController.swift` (299), `SubtreeSearchPanelController.swift` (298), `PaneViewController.swift` (296), and `StashTrayView.swift` (295) cleanly to restore headroom below the 300-line cap.
+- [ ] **Folder Usage Description Strings in `Info.plist`**
+  - Add concise `NSDesktopFolderUsageDescription`, `NSDocumentsFolderUsageDescription`, and `NSDownloadsFolderUsageDescription` copy for clearer first-time macOS permission prompts.
+

@@ -1,7 +1,7 @@
 import Foundation
 
 enum FmgrCLIUsage {
-    static let versionString = "0.3.0"
+    static let versionString = "0.4.0"
 
     static let text = """
     fmgr \(versionString) — context-preserving macOS file manager CLI

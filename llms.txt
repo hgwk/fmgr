@@ -13,7 +13,7 @@
      `mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr`
   4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
   5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.
-- Package release archive: `make release-zip` (`dist/fmgr-0.3.0-arm64.zip` + `.sha256`).
+- Package release archive: `make release-zip` (`dist/fmgr-0.4.0-arm64.zip` + `.sha256`).
 - Signing & persistent folder permissions (local source builds):
   - Default builds are ad-hoc signed (`CODESIGN_ID=-`), so designated requirement is `cdhash` and macOS TCC re-prompts for folder access after every rebuild.
   - Do NOT bypass or modify TCC databases. Instead, check `security find-identity -p codesigning`; if no persistent identity exists (and the user wants stable local permissions), create a self-signed Code Signing cert named `fmgr Local` in the login keychain using `/usr/bin/openssl` (macOS LibreSSL — avoids OpenSSL 3/4 PKCS#12 import failures), import with `security import "$TMP/fmgr.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$PASS" -T /usr/bin/codesign` (deleting temp keys immediately), and install via `CODESIGN_ID="fmgr Local" make install`. See the "Signing and permissions" section in `README.md` for the exact snippet.
@@ -49,7 +49,7 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr diff <dirA> <dirB> [--json]` — compare two directories by canonical name/size/mtime/SHA-256 (`--json` outputs `DiffSummary` without launching GUI)
 - `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
-- `fmgr --help | --version` — help or version (`0.3.0`)
+- `fmgr --help | --version` — help or version (`0.4.0`)
 
 ## External Bookmark Sync Pattern (Recommended: Single-List `--mark`)
 

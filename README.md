@@ -35,7 +35,7 @@ agent workflows.
 
 **Option 1 — Download `.zip` (GitHub Releases)**
 
-Download `fmgr-0.3.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
+Download `fmgr-0.4.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
 unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
 ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
 launch until you clear its quarantine attribute:
