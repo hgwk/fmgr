@@ -19,9 +19,9 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case workspaceRename(target: String, newName: String)
     case workspaceBadge(target: String, badge: String?)
     case workspaceRemove(target: String)
-    case bookmarksList(json: Bool)
-    case bookmarkAdd(path: String)
-    case bookmarkRemove(path: String)
+    case bookmarksList(json: Bool, workspace: String? = nil)
+    case bookmarkAdd(path: String, workspace: String? = nil)
+    case bookmarkRemove(path: String, workspace: String? = nil)
     case diff(leftPath: String, rightPath: String, recursive: Bool = false, json: Bool)
     case skill(FmgrSkillSubcommand)
 
@@ -61,7 +61,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
             guard !query.isEmpty else { throw FmgrCLIError.invalidArguments("Usage: fmgr switch <target>") }
             return .workspaceSwitch(query: query)
         case "workspaces", "ws": return try parseWorkspaces(rest)
-        case "bookmarks", "bm": return try parseBookmarks(rest, cwd: currentDirectory)
+        case "bookmarks", "bm": return try FmgrCLIBookmarkActions.parseArgs(rest, cwd: currentDirectory)
         case "diff": return try FmgrCLIDiffActions.parseDiffArgs(rest, cwd: currentDirectory)
         case "skill": return try parseSkill(rest)
         default:
@@ -241,28 +241,6 @@ public enum FmgrCLICommand: Equatable, Sendable {
             return .workspaceRemove(target: q)
         default:
             throw FmgrCLIError.invalidArguments("Unknown workspace subcommand: \(sub)")
-        }
-    }
-
-    private static func parseBookmarks(_ args: [String], cwd: String) throws -> FmgrCLICommand {
-        guard let sub = args.first else { return .bookmarksList(json: false) }
-        if sub == "--json" {
-            guard args.count == 1 else { throw FmgrCLIError.invalidArguments("Unexpected arguments after --json") }
-            return .bookmarksList(json: true)
-        }
-        let rest = Array(args.dropFirst())
-        switch sub {
-        case "list":
-            guard rest.isEmpty || rest == ["--json"] else { throw FmgrCLIError.invalidArguments("Usage: fmgr bm list [--json]") }
-            return .bookmarksList(json: rest == ["--json"])
-        case "add":
-            guard rest.count <= 1 else { throw FmgrCLIError.invalidArguments("Usage: fmgr bm add [path]") }
-            return .bookmarkAdd(path: resolvePath(rest.first ?? ".", relativeTo: cwd))
-        case "rm", "remove":
-            guard rest.count <= 1 else { throw FmgrCLIError.invalidArguments("Usage: fmgr bm rm [path]") }
-            return .bookmarkRemove(path: resolvePath(rest.first ?? ".", relativeTo: cwd))
-        default:
-            throw FmgrCLIError.invalidArguments("Unknown bookmarks subcommand: \(sub)")
         }
     }
 

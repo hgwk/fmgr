@@ -147,6 +147,9 @@ fmgr ws rm Experiments                 # 워크스페이스 삭제 (마지막 1�
 fmgr bm                                # 활성 워크스페이스 북마크 목록 (bm list --json)
 fmgr bm add .                          # 북마크 추가 (파일 경로면 상위 폴더 추가)
 fmgr bm rm .                           # 북마크 제거
+fmgr bm --ws 2 --json                  # 다른 워크스페이스 북마크 목록 (번호/배지/이름)
+fmgr bm add --ws 💼 ~/Projects/acme    # 그 워크스페이스에 추가 (활성 워크스페이스는 그대로)
+fmgr bm rm --ws Works ~/Projects/acme  # 그 워크스페이스에서만 제거
 
 fmgr tabs --all --json                 # 열린 탭 조회 (--all은 전체 워크스페이스)
 fmgr tab pin                           # 현재 탭 고정 토글
@@ -159,6 +162,13 @@ fmgr current --json                    # 실행 중인 GUI 워크스페이스/�
 fmgr diff [-r] dirA dirB --json        # 두 폴더 비교 (-r 하위 트리 비교, -r/--json 생략 시 GUI 비교 모드 실행)
 fmgr selection --null                  # 선택 경로 NUL 구분 출력 (별칭: sel, -0, --json)
 ```
+
+`bm`, `bm list`, `bm add`, `bm rm`에 `--ws <target>`을 붙이면 활성 워크스페이스를
+바꾸지 않고 다른 워크스페이스의 북마크를 다룹니다. `<target>`은 `ws switch`처럼
+번호(1부터)·배지·이름으로 찾고, 맞는 워크스페이스가 없으면 아무것도 바꾸지 않고
+종료코드 1로 끝납니다. 이미 있는 북마크를 다시 `add`해도 중복되지 않습니다. 앱이
+실행 중이면 이 변경도 `DistributedNotificationCenter`로 전달되어 `session.json`
+단일 라이터 원칙을 지킵니다.
 
 **`⇧⌥⌘C`**(또는 우클릭 **Copy Agent Paths (NFC)**)를 누르면 macOS NFD 경로를
 NFC로 정규화해 줄바꿈으로 구분하여 클립보드에 복사합니다.

@@ -88,14 +88,12 @@ public enum FmgrCLIRunner {
             return try dispatchMutation(RemoteCommand(action: .setWorkspaceBadge, workspaceQuery: target, badge: badge), fallback: { try FmgrCLIOfflineActions.setWorkspaceBadge(target: target, badge: badge, store: env.store) }, env: env)
         case let .workspaceRemove(target):
             return try dispatchMutation(RemoteCommand(action: .deleteWorkspace, workspaceQuery: target), fallback: { try FmgrCLIOfflineActions.deleteWorkspace(target: target, store: env.store) }, env: env)
-        case let .bookmarksList(json):
-            return try handleBookmarksList(json: json, env: env)
-        case let .bookmarkAdd(path):
-            let target = try resolveTarget(path)
-            return try dispatchMutation(RemoteCommand(action: .addBookmark, path: target.directory), fallback: { try FmgrCLIOfflineActions.addBookmark(path: target.directory, store: env.store) }, env: env)
-        case let .bookmarkRemove(path):
-            let normalized = DirectoryHistory.normalize(path)
-            return try dispatchMutation(RemoteCommand(action: .removeBookmark, path: normalized), fallback: { try FmgrCLIOfflineActions.removeBookmark(path: normalized, store: env.store) }, env: env)
+        case let .bookmarksList(json, workspace):
+            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, env: env)
+        case let .bookmarkAdd(path, workspace):
+            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, env: env)
+        case let .bookmarkRemove(path, workspace):
+            return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, env: env)
         case let .diff(leftPath, rightPath, recursive, json):
             return try FmgrCLIDiffActions.handleDiff(leftPath: leftPath, rightPath: rightPath, recursive: recursive, json: json, env: env)
         case let .skill(subcommand):
@@ -122,7 +120,7 @@ public enum FmgrCLIRunner {
         snap.workspaces.firstIndex(where: { $0.id == snap.activeWorkspaceID }) ?? 0
     }
 
-    private static func resolveTarget(_ path: String) throws -> (directory: String, selectFile: String?) {
+    static func resolveTarget(_ path: String) throws -> (directory: String, selectFile: String?) {
         let normalized = DirectoryHistory.normalize(path)
         guard FileManager.default.fileExists(atPath: normalized) else { throw FmgrCLIError.pathNotFound(normalized) }
         if LocalFileSystemEngine().directoryExists(at: URL(fileURLWithPath: normalized)) {
@@ -160,7 +158,7 @@ public enum FmgrCLIRunner {
         return FmgrCLIResult(exitCode: 0, stdout: message + "\n")
     }
 
-    private static func dispatchMutation(
+    static func dispatchMutation(
         _ command: RemoteCommand,
         fallback: () throws -> String,
         env: FmgrCLIEnvironment
@@ -175,7 +173,7 @@ public enum FmgrCLIRunner {
         return FmgrCLIResult(exitCode: 0, stdout: try fallback() + "\n")
     }
 
-    private static func pingIfRunning(_ summary: String, env: FmgrCLIEnvironment) {
+    static func pingIfRunning(_ summary: String, env: FmgrCLIEnvironment) {
         guard env.isGUIRunning() else { return }
         _ = env.sendRemote(RemoteCommand(action: .activityPing, summary: summary))
     }
@@ -229,15 +227,7 @@ public enum FmgrCLIRunner {
         return FmgrCLIResult(exitCode: 0, stdout: lines.joined(separator: "\n") + "\n")
     }
 
-    private static func handleBookmarksList(json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        pingIfRunning("bm list", env: env)
-        let snap = loadSnapshot(env.store)
-        let folders = snap.workspaces[activeWorkspaceIndex(in: snap)].pinnedFolders
-        if json { return FmgrCLIResult(exitCode: 0, stdout: try encodeJSON(folders) + "\n") }
-        return FmgrCLIResult(exitCode: 0, stdout: folders.isEmpty ? "" : folders.joined(separator: "\n") + "\n")
-    }
-
-    private static func encodeJSON<T: Encodable>(_ value: T) throws -> String {
+    static func encodeJSON<T: Encodable>(_ value: T) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601

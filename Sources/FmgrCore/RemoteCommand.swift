@@ -6,6 +6,7 @@ public enum FmgrCLIError: Error, LocalizedError, Equatable, Sendable {
     case pathNotFound(String)
     case notADirectory(String)
     case noMatch(String)
+    case workspaceNotFound(String)
     case cannotDeleteLastWorkspace
     case cannotCloseLastTab
 
@@ -16,6 +17,7 @@ public enum FmgrCLIError: Error, LocalizedError, Equatable, Sendable {
         case let .pathNotFound(path): return "Path not found: \(path)"
         case let .notADirectory(path): return "Not a directory: \(path)"
         case let .noMatch(query): return "No matching target for '\(query)'"
+        case let .workspaceNotFound(query): return "No workspace matches '\(query)' (see fmgr ws list)"
         case .cannotDeleteLastWorkspace: return "Cannot delete the last remaining workspace"
         case .cannotCloseLastTab: return "Cannot close the last remaining tab"
         }
@@ -29,6 +31,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case open
         case addBookmark
         case removeBookmark
+        case addWorkspaceBookmark
+        case removeWorkspaceBookmark
         case reopen
         case switchWorkspace
         case newWorkspace
@@ -94,6 +98,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case .open: base = "open \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
         case .addBookmark: base = "bm add \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
         case .removeBookmark: base = "bm rm \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
+        case .addWorkspaceBookmark: base = "bm add \(leaf ?? "") → \(name ?? "")".trimmingCharacters(in: .whitespaces)
+        case .removeWorkspaceBookmark: base = "bm rm \(leaf ?? "") → \(name ?? "")".trimmingCharacters(in: .whitespaces)
         case .reopen: base = "reopen"
         case .switchWorkspace: base = "ws switch \(workspaceQuery ?? "")".trimmingCharacters(in: .whitespaces)
         case .newWorkspace: base = "ws new \(name ?? "")".trimmingCharacters(in: .whitespaces)

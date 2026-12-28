@@ -127,6 +127,26 @@ public struct WorkspaceState: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension WorkspaceState {
+    /// Appends `path` (normalized) to the bookmarks; false when it is already there.
+    public mutating func addBookmark(_ path: String) -> Bool {
+        let normalized = DirectoryHistory.normalize(path)
+        guard !pinnedFolders.contains(normalized) else { return false }
+        pinnedFolders.append(normalized)
+        return true
+    }
+
+    /// Removes `path` (normalized) and its section entry from the bookmarks; false when it was not there.
+    public mutating func removeBookmark(_ path: String) -> Bool {
+        let normalized = DirectoryHistory.normalize(path)
+        guard let idx = pinnedFolders.firstIndex(of: normalized) else { return false }
+        pinnedFolders.remove(at: idx)
+        bookmarkSectionByPath?.removeValue(forKey: normalized)
+        if bookmarkSectionByPath?.isEmpty == true { bookmarkSectionByPath = nil }
+        return true
+    }
+}
+
 public struct WindowFrameRecord: Codable, Equatable, Sendable {
     public let x: Double
     public let y: Double

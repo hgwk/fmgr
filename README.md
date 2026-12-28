@@ -157,6 +157,9 @@ fmgr ws rm Experiments                 # Delete workspace (guards last remaining
 fmgr bm                                # List active workspace bookmarks (bm list --json)
 fmgr bm add .                          # Bookmark directory (file paths bookmark parent folder)
 fmgr bm rm .                           # Remove bookmark
+fmgr bm --ws 2 --json                  # List another workspace's bookmarks (index, badge, or name)
+fmgr bm add --ws 💼 ~/Projects/acme    # Bookmark into that workspace; the active one stays put
+fmgr bm rm --ws Works ~/Projects/acme  # Remove from that workspace only
 
 fmgr tabs --all --json                 # List open tabs (--all includes all workspaces)
 fmgr tab pin                           # Toggle pin on active tab
@@ -169,6 +172,13 @@ fmgr current --json                    # Live GUI workspace, pane paths, and sel
 fmgr diff [-r] dirA dirB --json        # Compare two directories (-r recursive subtree, or omit -r/--json for GUI diff)
 fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
 ```
+
+`--ws <target>` on `bm`, `bm list`, `bm add` and `bm rm` works on another
+workspace without switching to it. `<target>` resolves like `ws switch` (1-based
+index, badge, or name); an unknown target exits 1 and changes nothing, and `add`
+never duplicates a bookmark that is already there. With the GUI running the
+change still goes through `DistributedNotificationCenter`, so `session.json`
+keeps a single writer.
 
 Use **`⇧⌥⌘C`** (or the context menu's **Copy Agent Paths (NFC)**) to copy
 selected paths normalized from macOS NFD to NFC and joined by newlines.

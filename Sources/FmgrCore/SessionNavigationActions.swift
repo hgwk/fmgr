@@ -6,13 +6,7 @@ extension SessionController {
     public func togglePinFolder(_ path: String) {
         let normalized = DirectoryHistory.normalize(path)
         mutateWorkspace { ws in
-            if let idx = ws.pinnedFolders.firstIndex(of: normalized) {
-                ws.pinnedFolders.remove(at: idx)
-                ws.bookmarkSectionByPath?.removeValue(forKey: normalized)
-                if ws.bookmarkSectionByPath?.isEmpty == true { ws.bookmarkSectionByPath = nil }
-            } else {
-                ws.pinnedFolders.append(normalized)
-            }
+            if !ws.removeBookmark(normalized) { ws.pinnedFolders.append(normalized) }
         }
     }
 

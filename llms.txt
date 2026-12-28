@@ -36,8 +36,8 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr ws rename <target> <new-name>` — rename workspace
 - `fmgr ws badge <target> <emoji|clear>` — set or clear workspace badge
 - `fmgr ws rm <target>` — delete workspace (last-workspace guard enforced)
-- `fmgr bm|bookmarks [list] [--json]` — list active workspace bookmarks
-- `fmgr bm add|rm [path]` — add or remove bookmark (default `.`; file paths bookmark their parent directory)
+- `fmgr bm|bookmarks [list] [--json] [--ws <target>]` — list active workspace bookmarks, or those of the `--ws` workspace
+- `fmgr bm add|rm [path] [--ws <target>]` — add or remove bookmark (default `.`; file paths bookmark their parent directory); `--ws` resolves like `ws switch` (1-based index, badge, or name), changes only that workspace without switching to it, exits 1 when no workspace matches, and `add` never duplicates
 - `fmgr tabs [--all] [--json]` — list open tabs (`--all` spans all workspaces)
 - `fmgr tab close [index] | pin | reset` — close active/1-based tab, toggle pin, or return pinned tab to its home folder
 - `fmgr reopen` — reopen last closed tab (stack cap 50)

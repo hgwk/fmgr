@@ -85,6 +85,8 @@ final class RemoteCommandListener {
         case .removeBookmark:
             guard let path = command.path, session.isFolderPinned(path) else { return }
             session.togglePinFolder(path); session.saveNow()
+        case .addWorkspaceBookmark, .removeWorkspaceBookmark:
+            changeWorkspaceBookmark(command, in: session)
         case .reopen:
             _ = session.reopenClosedTab(); session.saveNow(); activateWindow()
         case .switchWorkspace:
@@ -125,6 +127,19 @@ final class RemoteCommandListener {
             windowController?.enableCompareMode()
             activateWindow()
         }
+    }
+
+    /// `fmgr bm add|rm --ws`: another workspace's bookmarks. No workspace switch and no window raise;
+    /// the inbox records only a real change, so a repeated sync stays quiet.
+    private func changeWorkspaceBookmark(_ command: RemoteCommand, in session: SessionController) {
+        guard let path = command.path, let id = session.workspaceID(forTarget: command.workspaceQuery) else { return }
+        let changed = command.action == .addWorkspaceBookmark
+            ? session.addBookmark(path, toWorkspace: id)
+            : session.removeBookmark(path, fromWorkspace: id)
+        guard changed else { return }
+        session.saveNow()
+        dropHistory.record(path: path, sender: command.from, note: command.note, actionSummary: command.descriptionSummary)
+        inboxPopover.update(records: dropHistory.records)
     }
 
     private func resolveWorkspace(_ query: String?, in session: SessionController) -> Int? {
