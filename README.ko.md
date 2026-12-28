@@ -222,12 +222,56 @@ fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링�
 
 ## 서명 및 권한
 
-기본 빌드는 ad-hoc 서명(`CODESIGN_ID=-`)을 사용합니다. 재빌드 후에도 macOS 폴더
-접근 권한을 유지하려면 키체인 인증서로 서명하세요.
+기본 빌드는 ad-hoc 서명(`CODESIGN_ID=-`)을 사용하므로 macOS 폴더 접근 권한
+(데스크톱·문서·다운로드·iCloud/Google Drive 등)이 바이너리 `cdhash`에
+묶입니다. 재빌드할 때마다 `cdhash`가 바뀌어 macOS TCC가 새 앱으로 인식하고
+폴더 권한을 다시 묻습니다.
+
+Apple 개발자 계정 없이 로컬 재빌드 시 권한을 유지하려면($0) 로그인 키체인에
+자체 서명 **코드 서명(Code Signing)** 인증서 `fmgr Local`을 1회 만듭니다.
+**키체인 접근 → 인증서 지원 → 인증서 생성…**(`자체 서명 루트` / `코드 서명`)을
+쓰거나, macOS 기본 LibreSSL로 바로 생성·등록할 수 있습니다.
 
 ```sh
-CODESIGN_ID="My Cert" make install
+TMP=$(mktemp -d) && trap 'rm -rf "$TMP"' EXIT && chmod 700 "$TMP"
+cat > "$TMP/ext.cnf" <<'EOF'
+[req]
+distinguished_name = dn
+x509_extensions = ext
+prompt = no
+[dn]
+CN = fmgr Local
+[ext]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning
+subjectKeyIdentifier = hash
+EOF
+/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+  -keyout "$TMP/key.pem" -out "$TMP/cert.pem" -config "$TMP/ext.cnf" -extensions ext
+PASS=$(/usr/bin/openssl rand -hex 16)
+/usr/bin/openssl pkcs12 -export -out "$TMP/fmgr.p12" \
+  -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -passout "pass:$PASS"
+security import "$TMP/fmgr.p12" -k "$HOME/Library/Keychains/login.keychain-db" \
+  -P "$PASS" -T /usr/bin/codesign
 ```
+
+*(Homebrew OpenSSL 3/4의 PKCS#12 호환 이슈를 피하려고 `/usr/bin/openssl`을
+직접 지정합니다.)*
+
+이후 아래 명령으로 설치하고 지정 요구사항을 확인합니다.
+
+```sh
+CODESIGN_ID="fmgr Local" make install
+codesign -dr - /Applications/fmgr.app
+```
+
+결과에 `cdhash` 대신 `identifier "com.hgwk.fmgr" and certificate leaf = H"..."`가
+보이면 정상입니다. ad-hoc에서 전환된 직후에는 마지막으로 1번만 다시 허용하면
+되며, 이후 `CODESIGN_ID="fmgr Local"`로 설치하는 한 동일한 신원이 유지됩니다.
+미신뢰 자체 서명 인증서 때문에 다음 재빌드에서도 다시 묻는다면 **키체인 접근 →
+`fmgr Local` → 신뢰 → 코드 서명: 항상 신뢰**로 1회 변경하세요. 배포용 `.zip`은
+Developer ID가 없는 한 기존대로 ad-hoc(`CODESIGN_ID=-`)으로 빌드합니다.
 
 `make install`은 실행 중인 `fmgr`에 `SIGTERM`을 보내 `session.json` 저장과
 `live-state.json` 정리를 마친 뒤 앱 번들을 교체합니다.

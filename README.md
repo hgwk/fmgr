@@ -233,13 +233,59 @@ guide automatically with no stale skill copy.
 
 ## Signing and permissions
 
-By default `fmgr` is signed ad hoc (`CODESIGN_ID=-`). To keep macOS folder
-permissions stable across rebuilds, sign with a persistent certificate from your
-keychain:
+By default `fmgr` is signed ad hoc (`CODESIGN_ID=-`), so macOS ties folder
+access permissions (Desktop, Documents, Downloads, iCloud/Google Drive) to the
+binary's `cdhash`. Because every rebuild changes the `cdhash`, macOS TCC treats
+the rebuilt app as a new app and re-prompts for folder access.
+
+To keep folder permissions stable across local rebuilds without an Apple
+Developer account ($0), create a self-signed **Code Signing** certificate named
+`fmgr Local` in your login keychain (either via **Keychain Access → Certificate
+Assistant → Create a Certificate…** with Identity Type *Self-Signed Root* and
+Certificate Type *Code Signing*, or via macOS's built-in LibreSSL):
 
 ```sh
-CODESIGN_ID="My Cert" make install
+TMP=$(mktemp -d) && trap 'rm -rf "$TMP"' EXIT && chmod 700 "$TMP"
+cat > "$TMP/ext.cnf" <<'EOF'
+[req]
+distinguished_name = dn
+x509_extensions = ext
+prompt = no
+[dn]
+CN = fmgr Local
+[ext]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning
+subjectKeyIdentifier = hash
+EOF
+/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+  -keyout "$TMP/key.pem" -out "$TMP/cert.pem" -config "$TMP/ext.cnf" -extensions ext
+PASS=$(/usr/bin/openssl rand -hex 16)
+/usr/bin/openssl pkcs12 -export -out "$TMP/fmgr.p12" \
+  -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -passout "pass:$PASS"
+security import "$TMP/fmgr.p12" -k "$HOME/Library/Keychains/login.keychain-db" \
+  -P "$PASS" -T /usr/bin/codesign
 ```
+
+*(Uses `/usr/bin/openssl` LibreSSL so PKCS#12 imports cleanly into Keychain even
+if Homebrew OpenSSL 3/4 is installed.)*
+
+Then build and install with that certificate:
+
+```sh
+CODESIGN_ID="fmgr Local" make install
+codesign -dr - /Applications/fmgr.app
+```
+
+Confirm the designated requirement prints
+`identifier "com.hgwk.fmgr" and certificate leaf = H"..."` instead of
+`cdhash`. Switching from ad-hoc triggers one final prompt; afterwards, rebuilds
+signed with `CODESIGN_ID="fmgr Local"` keep the same identity. If macOS still
+re-prompts for an untrusted self-signed cert, open **Keychain Access →
+`fmgr Local` → Trust → Code Signing → Always Trust**. Release `.zip` archives
+continue to use ad-hoc signing (`CODESIGN_ID=-`) unless you supply a Developer
+ID certificate.
 
 `make install` sends `SIGTERM` to a running `fmgr` and waits briefly so
 `session.json` is flushed and `live-state.json` is cleaned up before the bundle

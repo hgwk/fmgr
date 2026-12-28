@@ -14,7 +14,10 @@
   4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
   5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.
 - Package release archive: `make release-zip` (`dist/fmgr-0.3.0-arm64.zip` + `.sha256`).
-- Signing: ad hoc by default (`CODESIGN_ID=-`). Use `CODESIGN_ID="My Cert" make install` to preserve permissions across rebuilds.
+- Signing & persistent folder permissions (local source builds):
+  - Default builds are ad-hoc signed (`CODESIGN_ID=-`), so designated requirement is `cdhash` and macOS TCC re-prompts for folder access after every rebuild.
+  - Do NOT bypass or modify TCC databases. Instead, check `security find-identity -p codesigning`; if no persistent identity exists (and the user wants stable local permissions), create a self-signed Code Signing cert named `fmgr Local` in the login keychain using `/usr/bin/openssl` (macOS LibreSSL — avoids OpenSSL 3/4 PKCS#12 import failures), import with `security import "$TMP/fmgr.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$PASS" -T /usr/bin/codesign` (deleting temp keys immediately), and install via `CODESIGN_ID="fmgr Local" make install`. See the "Signing and permissions" section in `README.md` for the exact snippet.
+  - Verify `codesign -dr - /Applications/fmgr.app` prints `identifier "com.hgwk.fmgr" and certificate leaf = H"..."` (not `cdhash`). Note that switching from ad-hoc prompts once, and if macOS still re-prompts for an untrusted self-signed cert, tell the user to set **Keychain Access → `fmgr Local` → Trust → Code Signing → Always Trust** manually (do not silently alter trust settings). Keep release `.zip` builds ad-hoc (`CODESIGN_ID=-`) unless a Developer ID certificate is supplied.
 
 ## State & IPC
 
