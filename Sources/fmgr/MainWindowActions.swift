@@ -91,6 +91,7 @@ extension MainWindowController {
         }
     }
 
+    @objc func newWindowAction(_ sender: Any?) { onNewWindow?(self) }
     @objc func newTabAction(_ sender: Any?) { session.openTab(path: session.activeTab()?.currentPath ?? NSHomeDirectory(), in: session.activePaneSide) }
     @objc func closeTabAction(_ sender: Any?) { _ = session.closeTab() }
     @objc func reopenClosedTabAction(_ sender: Any?) { _ = session.reopenClosedTab() }

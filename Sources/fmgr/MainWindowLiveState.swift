@@ -3,6 +3,7 @@ import FmgrCore
 
 extension MainWindowController {
     func scheduleLiveStatePublish() {
+        guard isPrimary else { return }
         runtimeState.liveStateDebounceWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated { self?.publishLiveStateNow() }
@@ -12,6 +13,7 @@ extension MainWindowController {
     }
 
     func publishLiveStateNow() {
+        guard isPrimary else { return }
         runtimeState.liveStateDebounceWork?.cancel()
         runtimeState.liveStateDebounceWork = nil
         let ws = session.activeWorkspace

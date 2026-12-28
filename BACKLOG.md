@@ -82,6 +82,6 @@ Planned improvements and ideas, roughly ordered by priority.
   - Stored `activeDiffBadges` / `hideIdenticalInCompare` on `ColumnViewController` so async `render()` and `applyFilter()` preserve Compare badges, `Differences Only` filtering, `activeColumnCount`, and unified status summaries across List, Column, and Grid views.
 - [x] **Light Mode Audit of Sheets & Popovers + Empty-State Polish**
   - Audited and visually captured `STASH` tray, `BatchRename` sheet, `History` sheet, `SubtreeSearch` sheet, `TerminalPane` popover, and `RX` Inbox popover in both Light and Dark appearances; fixed collapsed `Replace`/`Suffix` inputs in `BatchRename`, added centered empty states without zebra stripes in `History` & `SubtreeSearch`, replaced faint `.tertiaryLabelColor` hints/empty labels and missing-stash orange with adaptive high-contrast colors, added keyboard `Return`/`Esc` navigation to `AgentInbox`, and added accessibility labels/tooltips across controls.
-- [ ] **Multi-Window UI (`⇧⌘N` / `⌘N` New Window Support)**
-  - Leverage the already-isolated `WindowRuntimeState` to support opening independent windows (with shared `SessionStore` safety and clean close lifecycle).
+- [x] **Multi-Window UI (`⌘N` New Window / `⇧⌘W` Close Window)**
+  - Secondary windows use `SessionController(persistsToDisk: false)` via `makeDetachedCopy()` with isolated `WindowRuntimeState` (no `session.json` or `trash-undo-history.json` write races), responder-chain menu routing (`target: nil`), cascaded placement, and clean close lifecycle. Also added `totalCostLimit` on `IconCache` (16 MB) and `GridThumbnailCache` (48 MB).
 

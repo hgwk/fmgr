@@ -11,6 +11,14 @@ final class IconCache {
 
     private init() {
         cache.countLimit = 512
+        cache.totalCostLimit = 16 * 1024 * 1024
+    }
+
+    static func estimatedBitmapCost(_ image: NSImage) -> Int {
+        if let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            return max(1, cg.width * cg.height * 4)
+        }
+        return max(1, Int(ceil(image.size.width * image.size.height * 16)))
     }
 
     func icon(for entry: FileEntry, size: CGFloat = 16) -> NSImage {
@@ -35,7 +43,7 @@ final class IconCache {
         }
         let copy = (image.copy() as? NSImage) ?? image
         copy.size = NSSize(width: size, height: size)
-        cache.setObject(copy, forKey: key as NSString)
+        cache.setObject(copy, forKey: key as NSString, cost: Self.estimatedBitmapCost(copy))
         return copy
     }
 
@@ -52,7 +60,7 @@ final class IconCache {
         let image = NSWorkspace.shared.icon(forFile: path)
         let copy = (image.copy() as? NSImage) ?? image
         copy.size = NSSize(width: size, height: size)
-        cache.setObject(copy, forKey: key as NSString)
+        cache.setObject(copy, forKey: key as NSString, cost: Self.estimatedBitmapCost(copy))
         return copy
     }
 }

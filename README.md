@@ -219,6 +219,7 @@ guide automatically with no stale skill copy.
 | Select latest changed / modified item | `⇧⌘J` |
 | In-folder Find Bar / Find in Subfolders (`NSMetadataQuery`) | `⌘F` / `⇧⌘F` |
 | Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
+| New window / Close window | `⌘N` / `⇧⌘W` |
 | New tab / Close tab / Reopen closed tab | `⌘T` / `⌘W` / `⇧⌘T` |
 | Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |

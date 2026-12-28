@@ -23,7 +23,10 @@ final class WindowRuntimeState {
 @MainActor
 final class MainWindowController: NSWindowController, NSWindowDelegate {
     let session: SessionController
+    let isPrimary: Bool
     let runtimeState = WindowRuntimeState()
+    var onNewWindow: ((MainWindowController) -> Void)?
+    var onWindowClosed: ((MainWindowController) -> Void)?
     let tabStrip = TopTabStripView()
     let chromeBar = UnifiedChromeBarView()
     let rootSplitVC = FloatingHostSplitViewController()
@@ -39,8 +42,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     lazy var quickJump = QuickJumpPanelController(session: session)
     nonisolated(unsafe) var keyMonitor: Any?
 
-    init(session: SessionController) {
+    init(session: SessionController, isPrimary: Bool = true) {
         self.session = session
+        self.isPrimary = isPrimary
         self.sidebarVC = SidebarViewController(session: session)
         self.dualPaneVC = DualPaneViewController(session: session)
 
@@ -64,7 +68,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
         window.delegate = self
         configureContent(on: window)
-        restoreWindowFrame(on: window)
+        if isPrimary { restoreWindowFrame(on: window) }
         lastSplitEnabled = session.activeWorkspace.splitEnabled
         wireCallbacks()
         installKeyMonitor()
@@ -134,7 +138,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func persistWindowFrame() {
-        guard let frame = window?.frame else { return }
+        guard isPrimary, let frame = window?.frame else { return }
         session.setWindowFrame(WindowFrameRecord(x: Double(frame.origin.x), y: Double(frame.origin.y), width: Double(frame.size.width), height: Double(frame.size.height)))
     }
 
@@ -171,7 +175,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             workspaces: session.snapshot.workspaces,
             activeWorkspaceID: session.snapshot.activeWorkspaceID
         )
-        MainMenu.updateWorkspaces(session: session, target: self)
+        MainMenu.updateWorkspaces(session: session, target: nil)
 
         if let tab = session.activeTab() {
             chromeBar.update(
@@ -193,9 +197,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         scheduleLiveStatePublish()
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        MainMenu.updateWorkspaces(session: session, target: nil)
+    }
     func windowDidMove(_ notification: Notification) { persistWindowFrame() }
     func windowDidResize(_ notification: Notification) { persistWindowFrame(); tabStrip.alignRowWithTrafficLights() }
-    func windowWillClose(_ notification: Notification) { persistWindowFrame(); session.saveNow() }
+    func windowWillClose(_ notification: Notification) {
+        persistWindowFrame()
+        session.saveNow()
+        runtimeState.liveStateDebounceWork?.cancel()
+        if !isPrimary, let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyMonitor = nil
+        }
+        onWindowClosed?(self)
+    }
     override func showWindow(_ sender: Any?) { super.showWindow(sender); tabStrip.alignRowWithTrafficLights() }
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
     override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { MainActor.assumeIsolated { quickLook.attach(panel: panel) } }

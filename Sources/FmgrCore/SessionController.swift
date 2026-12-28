@@ -5,7 +5,7 @@ public final class SessionController {
     public private(set) var snapshot: SessionSnapshot
     public var onChange: (() -> Void)?
 
-    let store: SessionStore?
+    let store: SessionStore?; public let persistsToDisk: Bool
     private let saveDebounceSeconds: TimeInterval
     private var pendingSave: DispatchWorkItem?
 
@@ -13,9 +13,11 @@ public final class SessionController {
         snapshot: SessionSnapshot? = nil,
         store: SessionStore? = nil,
         homePath: String = NSHomeDirectory(),
-        saveDebounceSeconds: TimeInterval = 0.35
+        saveDebounceSeconds: TimeInterval = 0.35,
+        persistsToDisk: Bool = true
     ) {
         self.store = store
+        self.persistsToDisk = persistsToDisk
         self.saveDebounceSeconds = saveDebounceSeconds
         if let snapshot {
             self.snapshot = snapshot
@@ -91,7 +93,7 @@ public final class SessionController {
     }
 
     public func scheduleSave() {
-        guard store != nil else { return }
+        guard persistsToDisk, store != nil else { return }
         pendingSave?.cancel()
         let work = DispatchWorkItem { [weak self] in
             self?.saveNow()
@@ -103,7 +105,7 @@ public final class SessionController {
     public func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
-        guard let store else { return }
+        guard persistsToDisk, let store else { return }
         do {
             try store.save(snapshot)
         } catch {

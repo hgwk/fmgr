@@ -5,14 +5,14 @@ import FmgrCore
 enum MainMenu {
     private static weak var workspaceSubmenu: NSMenu?
 
-    static func build(target: MainWindowController) -> NSMenu {
+    static func build() -> NSMenu {
         let main = NSMenu()
-        main.addItem(appMenu(target: target))
-        main.addItem(fileMenu(target: target))
-        main.addItem(editMenu(target: target))
-        main.addItem(viewMenu(target: target))
-        main.addItem(goMenu(target: target))
-        main.addItem(workspaceMenu(target: target))
+        main.addItem(appMenu())
+        main.addItem(fileMenu())
+        main.addItem(editMenu())
+        main.addItem(viewMenu())
+        main.addItem(goMenu())
+        main.addItem(workspaceMenu())
         main.addItem(windowMenu())
         return main
     }
@@ -30,12 +30,12 @@ enum MainMenu {
         return menuItem
     }
 
-    private static func appMenu(target: MainWindowController) -> NSMenuItem {
+    private static func appMenu() -> NSMenuItem {
         let menu = NSMenu(title: "fmgr")
         menu.addItem(item("About fmgr", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), mods: []))
         menu.addItem(.separator())
-        menu.addItem(item("Settings…", action: #selector(MainWindowController.openSettingsAction(_:)), key: ",", target: target))
-        menu.addItem(item("Set Up Agent Skill…", action: #selector(MainWindowController.setupAgentSkillAction(_:)), mods: [], target: target))
+        menu.addItem(item("Settings…", action: #selector(MainWindowController.openSettingsAction(_:)), key: ","))
+        menu.addItem(item("Set Up Agent Skill…", action: #selector(MainWindowController.setupAgentSkillAction(_:)), mods: []))
         menu.addItem(.separator())
         menu.addItem(item("Hide fmgr", action: #selector(NSApplication.hide(_:)), key: "h"))
         menu.addItem(item("Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), key: "h", mods: [.command, .option]))
@@ -47,36 +47,38 @@ enum MainMenu {
         return root
     }
 
-    private static func fileMenu(target: MainWindowController) -> NSMenuItem {
+    private static func fileMenu() -> NSMenuItem {
         let menu = NSMenu(title: "File")
-        menu.addItem(item("New Tab", action: #selector(MainWindowController.newTabAction(_:)), key: "t", target: target))
-        menu.addItem(item("New Workspace", action: #selector(MainWindowController.newWorkspaceAction(_:)), key: "n", mods: [.control, .command], target: target))
+        menu.addItem(item("New Window", action: #selector(MainWindowController.newWindowAction(_:)), key: "n"))
+        menu.addItem(item("New Tab", action: #selector(MainWindowController.newTabAction(_:)), key: "t"))
+        menu.addItem(item("New Workspace", action: #selector(MainWindowController.newWorkspaceAction(_:)), key: "n", mods: [.control, .command]))
         menu.addItem(.separator())
-        menu.addItem(item("Close Tab", action: #selector(MainWindowController.closeTabAction(_:)), key: "w", target: target))
-        menu.addItem(item("Reopen Closed Tab", action: #selector(MainWindowController.reopenClosedTabAction(_:)), key: "t", mods: [.command, .shift], target: target))
+        menu.addItem(item("Close Tab", action: #selector(MainWindowController.closeTabAction(_:)), key: "w"))
+        menu.addItem(item("Close Window", action: #selector(NSWindow.performClose(_:)), key: "w", mods: [.command, .shift]))
+        menu.addItem(item("Reopen Closed Tab", action: #selector(MainWindowController.reopenClosedTabAction(_:)), key: "t", mods: [.command, .shift]))
         menu.addItem(.separator())
-        menu.addItem(item("New Folder", action: #selector(MainWindowController.newFolderAction(_:)), key: "n", mods: [.command, .shift], target: target))
-        menu.addItem(item("Rename…", action: #selector(MainWindowController.renameAction(_:)), key: f2Key, mods: [], target: target))
-        menu.addItem(item("Move to Trash", action: #selector(MainWindowController.trashAction(_:)), key: backspaceKey, mods: [.command], target: target))
+        menu.addItem(item("New Folder", action: #selector(MainWindowController.newFolderAction(_:)), key: "n", mods: [.command, .shift]))
+        menu.addItem(item("Rename…", action: #selector(MainWindowController.renameAction(_:)), key: f2Key, mods: []))
+        menu.addItem(item("Move to Trash", action: #selector(MainWindowController.trashAction(_:)), key: backspaceKey, mods: [.command]))
         menu.addItem(.separator())
-        menu.addItem(item("Open in Other Pane", action: #selector(MainWindowController.openInOtherPaneAction(_:)), mods: [], target: target))
-        menu.addItem(item("Copy to Other Pane", action: #selector(MainWindowController.copyToOtherPaneAction(_:)), mods: [], target: target))
-        menu.addItem(item("Move to Other Pane", action: #selector(MainWindowController.moveToOtherPaneAction(_:)), mods: [], target: target))
-        menu.addItem(item("Sync Newer to Other Pane…", action: #selector(MainWindowController.syncCompareToOtherPaneAction(_:)), mods: [], target: target))
-        menu.addItem(item("Add to Stash", action: #selector(MainWindowController.addToStashAction(_:)), key: "e", target: target))
+        menu.addItem(item("Open in Other Pane", action: #selector(MainWindowController.openInOtherPaneAction(_:)), mods: []))
+        menu.addItem(item("Copy to Other Pane", action: #selector(MainWindowController.copyToOtherPaneAction(_:)), mods: []))
+        menu.addItem(item("Move to Other Pane", action: #selector(MainWindowController.moveToOtherPaneAction(_:)), mods: []))
+        menu.addItem(item("Sync Newer to Other Pane…", action: #selector(MainWindowController.syncCompareToOtherPaneAction(_:)), mods: []))
+        menu.addItem(item("Add to Stash", action: #selector(MainWindowController.addToStashAction(_:)), key: "e"))
         menu.addItem(.separator())
-        menu.addItem(item("Copy Path", action: #selector(MainWindowController.copyPathAction(_:)), key: "c", mods: [.command, .option], target: target))
-        menu.addItem(item("Copy Agent Paths (NFC)", action: #selector(MainWindowController.copyAgentPathsAction(_:)), key: "c", mods: [.command, .option, .shift], target: target))
-        menu.addItem(item("Open in Terminal", action: #selector(MainWindowController.openInTerminalAction(_:)), key: "\r", mods: [.command, .option], target: target))
-        menu.addItem(item("Open in Terminal Split", action: #selector(MainWindowController.openInTerminalSplitAction(_:)), mods: [], target: target))
-        menu.addItem(item("Send Selection to Terminal Pane…", action: #selector(MainWindowController.sendToTerminalPaneAction(_:)), key: "r", mods: [.control, .shift], target: target))
-        menu.addItem(item("Reveal in Finder", action: #selector(MainWindowController.revealInFinderAction(_:)), key: "r", mods: [.command, .option], target: target))
+        menu.addItem(item("Copy Path", action: #selector(MainWindowController.copyPathAction(_:)), key: "c", mods: [.command, .option]))
+        menu.addItem(item("Copy Agent Paths (NFC)", action: #selector(MainWindowController.copyAgentPathsAction(_:)), key: "c", mods: [.command, .option, .shift]))
+        menu.addItem(item("Open in Terminal", action: #selector(MainWindowController.openInTerminalAction(_:)), key: "\r", mods: [.command, .option]))
+        menu.addItem(item("Open in Terminal Split", action: #selector(MainWindowController.openInTerminalSplitAction(_:)), mods: []))
+        menu.addItem(item("Send Selection to Terminal Pane…", action: #selector(MainWindowController.sendToTerminalPaneAction(_:)), key: "r", mods: [.control, .shift]))
+        menu.addItem(item("Reveal in Finder", action: #selector(MainWindowController.revealInFinderAction(_:)), key: "r", mods: [.command, .option]))
         let root = NSMenuItem()
         root.submenu = menu
         return root
     }
 
-    private static func editMenu(target: MainWindowController) -> NSMenuItem {
+    private static func editMenu() -> NSMenuItem {
         let menu = NSMenu(title: "Edit")
         menu.addItem(item("Undo", action: Selector(("undo:")), key: "z"))
         menu.addItem(item("Redo", action: Selector(("redo:")), key: "z", mods: [.command, .shift]))
@@ -88,68 +90,68 @@ enum MainMenu {
         menu.addItem(item("Select All", action: #selector(NSText.selectAll(_:)), key: "a"))
         menu.addItem(item("Deselect All", action: #selector(PaneViewController.deselectAll(_:)), key: "a", mods: [.command, .option]))
         menu.addItem(.separator())
-        menu.addItem(item("Find…", action: #selector(MainWindowController.findAction(_:)), key: "f", target: target))
-        menu.addItem(item("Find in Subfolders…", action: #selector(MainWindowController.subtreeSearchAction(_:)), key: "f", mods: [.command, .shift], target: target))
+        menu.addItem(item("Find…", action: #selector(MainWindowController.findAction(_:)), key: "f"))
+        menu.addItem(item("Find in Subfolders…", action: #selector(MainWindowController.subtreeSearchAction(_:)), key: "f", mods: [.command, .shift]))
         let root = NSMenuItem()
         root.submenu = menu
         return root
     }
 
-    private static func viewMenu(target: MainWindowController) -> NSMenuItem {
+    private static func viewMenu() -> NSMenuItem {
         let menu = NSMenu(title: "View")
-        menu.addItem(item("as List", action: #selector(MainWindowController.listViewAction(_:)), key: "2", mods: [.command, .option], target: target))
-        menu.addItem(item("as Columns", action: #selector(MainWindowController.columnViewAction(_:)), key: "3", mods: [.command, .option], target: target))
-        menu.addItem(item("as Grid", action: #selector(MainWindowController.gridViewAction(_:)), key: "4", mods: [.command, .option], target: target))
+        menu.addItem(item("as List", action: #selector(MainWindowController.listViewAction(_:)), key: "2", mods: [.command, .option]))
+        menu.addItem(item("as Columns", action: #selector(MainWindowController.columnViewAction(_:)), key: "3", mods: [.command, .option]))
+        menu.addItem(item("as Grid", action: #selector(MainWindowController.gridViewAction(_:)), key: "4", mods: [.command, .option]))
         menu.addItem(.separator())
-        menu.addItem(item("Toggle Split Pane", action: #selector(MainWindowController.toggleSplitAction(_:)), key: "\\", target: target))
-        menu.addItem(item("Compare Panes", action: #selector(MainWindowController.toggleCompareModeAction(_:)), key: "d", mods: [.control, .command], target: target))
-        menu.addItem(item("Differences Only", action: #selector(MainWindowController.toggleDifferencesOnlyAction(_:)), key: "d", mods: [.control, .option, .command], target: target))
-        menu.addItem(item("Recursive Compare", action: #selector(MainWindowController.toggleRecursiveCompareAction(_:)), mods: [], target: target))
-        menu.addItem(item("Toggle Sidebar", action: #selector(MainWindowController.toggleSidebarAction(_:)), key: "s", mods: [.command, .control], target: target))
-        menu.addItem(item("Toggle Inspector", action: #selector(MainWindowController.toggleInspectorAction(_:)), key: "i", mods: [.command, .option], target: target))
-        menu.addItem(item("Toggle Stash Shelf", action: #selector(MainWindowController.toggleStashAction(_:)), key: "b", mods: [.command, .shift], target: target))
-        menu.addItem(item("Toggle Hidden Files", action: #selector(MainWindowController.toggleHiddenAction(_:)), key: ".", mods: [.command, .shift], target: target))
-        menu.addItem(item("Fold Sidecars & Lock Files", action: #selector(MainWindowController.toggleFoldSidecarsAction(_:)), key: "m", mods: [.control, .command], target: target))
-        menu.addItem(item("Fold Older Versions", action: #selector(MainWindowController.toggleFoldOlderVersionsAction(_:)), key: "v", mods: [.control, .command], target: target))
+        menu.addItem(item("Toggle Split Pane", action: #selector(MainWindowController.toggleSplitAction(_:)), key: "\\"))
+        menu.addItem(item("Compare Panes", action: #selector(MainWindowController.toggleCompareModeAction(_:)), key: "d", mods: [.control, .command]))
+        menu.addItem(item("Differences Only", action: #selector(MainWindowController.toggleDifferencesOnlyAction(_:)), key: "d", mods: [.control, .option, .command]))
+        menu.addItem(item("Recursive Compare", action: #selector(MainWindowController.toggleRecursiveCompareAction(_:)), mods: []))
+        menu.addItem(item("Toggle Sidebar", action: #selector(MainWindowController.toggleSidebarAction(_:)), key: "s", mods: [.command, .control]))
+        menu.addItem(item("Toggle Inspector", action: #selector(MainWindowController.toggleInspectorAction(_:)), key: "i", mods: [.command, .option]))
+        menu.addItem(item("Toggle Stash Shelf", action: #selector(MainWindowController.toggleStashAction(_:)), key: "b", mods: [.command, .shift]))
+        menu.addItem(item("Toggle Hidden Files", action: #selector(MainWindowController.toggleHiddenAction(_:)), key: ".", mods: [.command, .shift]))
+        menu.addItem(item("Fold Sidecars & Lock Files", action: #selector(MainWindowController.toggleFoldSidecarsAction(_:)), key: "m", mods: [.control, .command]))
+        menu.addItem(item("Fold Older Versions", action: #selector(MainWindowController.toggleFoldOlderVersionsAction(_:)), key: "v", mods: [.control, .command]))
         menu.addItem(.separator())
-        menu.addItem(item("Pin / Unpin Tab", action: #selector(MainWindowController.togglePinTabAction(_:)), key: "p", mods: [.control, .command], target: target))
-        menu.addItem(item("Bookmark / Unbookmark Folder", action: #selector(MainWindowController.togglePinFolderAction(_:)), key: "d", mods: [.command], target: target))
+        menu.addItem(item("Pin / Unpin Tab", action: #selector(MainWindowController.togglePinTabAction(_:)), key: "p", mods: [.control, .command]))
+        menu.addItem(item("Bookmark / Unbookmark Folder", action: #selector(MainWindowController.togglePinFolderAction(_:)), key: "d", mods: [.command]))
         menu.addItem(.separator())
-        menu.addItem(item("Reload", action: #selector(MainWindowController.reloadAction(_:)), key: "r", target: target))
+        menu.addItem(item("Reload", action: #selector(MainWindowController.reloadAction(_:)), key: "r"))
         let root = NSMenuItem()
         root.submenu = menu
         return root
     }
 
-    private static func goMenu(target: MainWindowController) -> NSMenuItem {
+    private static func goMenu() -> NSMenuItem {
         let menu = NSMenu(title: "Go")
-        menu.addItem(item("Back", action: #selector(MainWindowController.goBackAction(_:)), key: "[", target: target))
-        menu.addItem(item("Forward", action: #selector(MainWindowController.goForwardAction(_:)), key: "]", target: target))
-        menu.addItem(item("Enclosing Folder", action: #selector(MainWindowController.goUpAction(_:)), key: upArrowKey, mods: [.command], target: target))
+        menu.addItem(item("Back", action: #selector(MainWindowController.goBackAction(_:)), key: "["))
+        menu.addItem(item("Forward", action: #selector(MainWindowController.goForwardAction(_:)), key: "]"))
+        menu.addItem(item("Enclosing Folder", action: #selector(MainWindowController.goUpAction(_:)), key: upArrowKey, mods: [.command]))
         menu.addItem(.separator())
-        menu.addItem(item("Focus Address Bar", action: #selector(MainWindowController.focusOmniboxAction(_:)), key: "l", target: target))
-        menu.addItem(item("Quick Jump…", action: #selector(MainWindowController.quickJumpAction(_:)), key: "k", target: target))
-        menu.addItem(item("Go to Folder…", action: #selector(MainWindowController.goToFolderAction(_:)), key: "g", mods: [.command, .shift], target: target))
-        menu.addItem(item("Select Latest Change", action: #selector(MainWindowController.selectLatestChangeAction(_:)), key: "j", mods: [.command, .shift], target: target))
-        menu.addItem(item("Show History…", action: #selector(MainWindowController.showHistoryAction(_:)), key: "y", target: target))
+        menu.addItem(item("Focus Address Bar", action: #selector(MainWindowController.focusOmniboxAction(_:)), key: "l"))
+        menu.addItem(item("Quick Jump…", action: #selector(MainWindowController.quickJumpAction(_:)), key: "k"))
+        menu.addItem(item("Go to Folder…", action: #selector(MainWindowController.goToFolderAction(_:)), key: "g", mods: [.command, .shift]))
+        menu.addItem(item("Select Latest Change", action: #selector(MainWindowController.selectLatestChangeAction(_:)), key: "j", mods: [.command, .shift]))
+        menu.addItem(item("Show History…", action: #selector(MainWindowController.showHistoryAction(_:)), key: "y"))
         menu.addItem(.separator())
-        menu.addItem(item("Focus Left Pane", action: #selector(MainWindowController.focusLeftPaneAction(_:)), key: leftArrowKey, mods: [.control, .option], target: target))
-        menu.addItem(item("Focus Right Pane", action: #selector(MainWindowController.focusRightPaneAction(_:)), key: rightArrowKey, mods: [.control, .option], target: target))
+        menu.addItem(item("Focus Left Pane", action: #selector(MainWindowController.focusLeftPaneAction(_:)), key: leftArrowKey, mods: [.control, .option]))
+        menu.addItem(item("Focus Right Pane", action: #selector(MainWindowController.focusRightPaneAction(_:)), key: rightArrowKey, mods: [.control, .option]))
         let root = NSMenuItem()
         root.submenu = menu
         return root
     }
 
-    private static func workspaceMenu(target: MainWindowController) -> NSMenuItem {
+    private static func workspaceMenu() -> NSMenuItem {
         let menu = NSMenu(title: "Workspace")
         workspaceSubmenu = menu
-        menu.addItem(item("New Workspace…", action: #selector(MainWindowController.newWorkspaceAction(_:)), key: "n", mods: [.control, .command], target: target))
+        menu.addItem(item("New Workspace…", action: #selector(MainWindowController.newWorkspaceAction(_:)), key: "n", mods: [.control, .command]))
         let root = NSMenuItem()
         root.submenu = menu
         return root
     }
 
-    static func updateWorkspaces(session: SessionController, target: MainWindowController) {
+    static func updateWorkspaces(session: SessionController, target: MainWindowController? = nil) {
         guard let menu = workspaceSubmenu else { return }
         menu.removeAllItems()
         menu.addItem(item("New Workspace…", action: #selector(MainWindowController.newWorkspaceAction(_:)), key: "n", mods: [.control, .command], target: target))

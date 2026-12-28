@@ -4,7 +4,12 @@ import FmgrCore
 
 @MainActor
 private enum GridThumbnailCache {
-    static let cache: NSCache<NSString, NSImage> = { let c = NSCache<NSString, NSImage>(); c.countLimit = 256; return c }()
+    static let cache: NSCache<NSString, NSImage> = {
+        let c = NSCache<NSString, NSImage>()
+        c.countLimit = 256
+        c.totalCostLimit = 48 * 1024 * 1024
+        return c
+    }()
 }
 
 @MainActor
@@ -218,7 +223,7 @@ final class GridItemView: NSCollectionViewItem {
             Task { @MainActor [weak self] in
                 guard let self, self.loadGeneration == gen, self.currentPath == targetPath else { return }
                 let img = NSImage(cgImage: cgImage, size: size)
-                GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString)
+                GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString, cost: IconCache.estimatedBitmapCost(img))
                 self.showRealThumbnail(img)
                 self.pendingRequest = nil
             }
