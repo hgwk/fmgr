@@ -7,6 +7,9 @@ final class InspectorView: NSView {
     let docView = InspectorDocView()
     let previewContainer = InspectorPreviewWell()
     let previewImageView = NSImageView()
+    var previewWidthConstraint: NSLayoutConstraint!
+    var previewHeightConstraint: NSLayoutConstraint!
+    var previewImageInsets: [NSLayoutConstraint] = []
     let nameLabel = NSTextField(labelWithString: "")
     let kindLabel = NSTextField(labelWithString: "")
     let rowsStack = NSStackView()
@@ -42,9 +45,34 @@ final class InspectorView: NSView {
 
     func setPreviewImage(_ image: NSImage, isThumbnail: Bool) {
         previewImageView.image = image
-        previewImageView.layer?.cornerRadius = isThumbnail ? 8 : 0
-        previewImageView.layer?.masksToBounds = isThumbnail
+        if isThumbnail {
+            let fit = GridThumbnailKey.aspectFitSize(imageSize: image.size, maxBox: CGSize(width: 228, height: 280))
+            let pad: CGFloat = 6
+            previewWidthConstraint.constant = fit.width + pad * 2
+            previewHeightConstraint.constant = fit.height + pad * 2
+            updatePreviewImageInsets(pad)
+            previewImageView.layer?.cornerRadius = 7
+            previewImageView.layer?.masksToBounds = true
+        } else {
+            resetPreviewWellToIconSize()
+            previewImageView.layer?.cornerRadius = 0
+            previewImageView.layer?.masksToBounds = false
+        }
         previewContainer.needsDisplay = true
+    }
+
+    private func resetPreviewWellToIconSize() {
+        previewWidthConstraint.constant = 112
+        previewHeightConstraint.constant = 112
+        updatePreviewImageInsets(12)
+    }
+
+    private func updatePreviewImageInsets(_ pad: CGFloat) {
+        guard previewImageInsets.count == 4 else { return }
+        previewImageInsets[0].constant = pad
+        previewImageInsets[1].constant = -pad
+        previewImageInsets[2].constant = pad
+        previewImageInsets[3].constant = -pad
     }
 
     func showPlaceholder(name: String, path: String, icon: NSImage) {
@@ -55,6 +83,7 @@ final class InspectorView: NSView {
     }
 
     func showMultiSelection(summary: SelectionSummary) {
+        resetPreviewWellToIconSize()
         previewImageView.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "Multiple Selection")
         previewImageView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 48, weight: .light)
         previewImageView.contentTintColor = FmgrTheme.secondaryInk
@@ -78,6 +107,7 @@ final class InspectorView: NSView {
     }
 
     func showEmptyState() {
+        resetPreviewWellToIconSize()
         previewImageView.image = NSImage(systemSymbolName: "doc.questionmark", accessibilityDescription: "No Selection")
         previewImageView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 42, weight: .light)
         previewImageView.contentTintColor = .tertiaryLabelColor

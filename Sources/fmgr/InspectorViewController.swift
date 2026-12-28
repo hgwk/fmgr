@@ -128,7 +128,7 @@ final class InspectorViewController: NSViewController {
         let scale = view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
-            size: CGSize(width: 224, height: 224),
+            size: CGSize(width: 480, height: 560),
             scale: scale,
             representationTypes: .thumbnail
         )

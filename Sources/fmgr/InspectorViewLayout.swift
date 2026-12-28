@@ -120,6 +120,15 @@ extension InspectorView {
         effect.addSubview(actionsSeparator)
         effect.addSubview(actionBar)
 
+        previewWidthConstraint = previewContainer.widthAnchor.constraint(equalToConstant: 112)
+        previewHeightConstraint = previewContainer.heightAnchor.constraint(equalToConstant: 112)
+        previewImageInsets = [
+            previewImageView.leadingAnchor.constraint(equalTo: previewContainer.leadingAnchor, constant: 12),
+            previewImageView.trailingAnchor.constraint(equalTo: previewContainer.trailingAnchor, constant: -12),
+            previewImageView.topAnchor.constraint(equalTo: previewContainer.topAnchor, constant: 12),
+            previewImageView.bottomAnchor.constraint(equalTo: previewContainer.bottomAnchor, constant: -12),
+        ]
+
         NSLayoutConstraint.activate([
             floating.leadingAnchor.constraint(equalTo: leadingAnchor),
             floating.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -139,12 +148,12 @@ extension InspectorView {
             contentStack.topAnchor.constraint(equalTo: docView.topAnchor),
             contentStack.bottomAnchor.constraint(equalTo: docView.bottomAnchor),
 
-            previewContainer.widthAnchor.constraint(equalToConstant: 112),
-            previewContainer.heightAnchor.constraint(equalToConstant: 112),
-            previewImageView.leadingAnchor.constraint(equalTo: previewContainer.leadingAnchor, constant: 12),
-            previewImageView.trailingAnchor.constraint(equalTo: previewContainer.trailingAnchor, constant: -12),
-            previewImageView.topAnchor.constraint(equalTo: previewContainer.topAnchor, constant: 12),
-            previewImageView.bottomAnchor.constraint(equalTo: previewContainer.bottomAnchor, constant: -12),
+            previewWidthConstraint,
+            previewHeightConstraint,
+            previewImageInsets[0],
+            previewImageInsets[1],
+            previewImageInsets[2],
+            previewImageInsets[3],
 
             nameLabel.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             kindLabel.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),

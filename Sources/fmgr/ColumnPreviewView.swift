@@ -6,12 +6,15 @@ import FmgrCore
 final class ColumnPreviewView: NSView {
     private let previewWell = InspectorPreviewWell()
     private let previewImageView = NSImageView()
+    private var previewWidthConstraint: NSLayoutConstraint!
+    private var previewHeightConstraint: NSLayoutConstraint!
+    private var previewImageInsets: [NSLayoutConstraint] = []
     private let nameLabel = NSTextField(labelWithString: "")
     private let kindLabel = NSTextField(labelWithString: "")
     private let rowsStack = NSStackView()
     private let openButton = InspectorActionButton(title: "Open", symbol: "arrow.up.right.square")
-    private let quickLookButton = InspectorActionButton(title: "Look", symbol: "eye")
-    private let revealButton = InspectorActionButton(title: "Reveal", symbol: "arrow.up.forward.app")
+    private let quickLookButton = InspectorActionButton(title: "Quick Look", symbol: "eye")
+    private let revealButton = InspectorActionButton(title: "Reveal in Finder", symbol: "arrow.up.forward.app")
 
     private var entry: FileEntry?
     private var loadGeneration = 0
@@ -46,8 +49,12 @@ final class ColumnPreviewView: NSView {
         self.entry = entry
 
         previewImageView.image = IconCache.shared.icon(for: entry, size: 72)
+        previewWidthConstraint.constant = 112
+        previewHeightConstraint.constant = 112
+        updatePreviewImageInsets(12)
         previewImageView.layer?.cornerRadius = 0
         previewImageView.layer?.masksToBounds = false
+        previewWell.needsDisplay = true
         nameLabel.stringValue = entry.name
         kindLabel.stringValue = entry.kind
 
@@ -66,7 +73,7 @@ final class ColumnPreviewView: NSView {
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
-            size: CGSize(width: 360, height: 280),
+            size: CGSize(width: 480, height: 500),
             scale: scale,
             representationTypes: .thumbnail
         )
@@ -77,11 +84,25 @@ final class ColumnPreviewView: NSView {
                 guard let self, self.loadGeneration == generation else { return }
                 self.activeThumbnailRequest = nil
                 guard let image else { return }
+                let fit = GridThumbnailKey.aspectFitSize(imageSize: image.size, maxBox: CGSize(width: 228, height: 240))
+                let pad: CGFloat = 6
+                self.previewWidthConstraint.constant = fit.width + pad * 2
+                self.previewHeightConstraint.constant = fit.height + pad * 2
+                self.updatePreviewImageInsets(pad)
                 self.previewImageView.image = image
-                self.previewImageView.layer?.cornerRadius = 8
+                self.previewImageView.layer?.cornerRadius = 7
                 self.previewImageView.layer?.masksToBounds = true
+                self.previewWell.needsDisplay = true
             }
         }
+    }
+
+    private func updatePreviewImageInsets(_ pad: CGFloat) {
+        guard previewImageInsets.count == 4 else { return }
+        previewImageInsets[0].constant = pad
+        previewImageInsets[1].constant = -pad
+        previewImageInsets[2].constant = pad
+        previewImageInsets[3].constant = -pad
     }
 
     private func cancelThumbnail() {
@@ -165,13 +186,19 @@ final class ColumnPreviewView: NSView {
         quickLookButton.toolTip = "Quick Look (Space)"
         revealButton.toolTip = "Reveal in Finder (⌥⌘R)"
 
-        let buttonRow = NSStackView(views: [openButton, quickLookButton, revealButton])
-        buttonRow.orientation = .horizontal
-        buttonRow.distribution = .fillEqually
-        buttonRow.spacing = 8
-        buttonRow.translatesAutoresizingMaskIntoConstraints = false
+        let topButtonRow = NSStackView(views: [openButton, quickLookButton])
+        topButtonRow.orientation = .horizontal
+        topButtonRow.distribution = .fillEqually
+        topButtonRow.spacing = 8
+        topButtonRow.translatesAutoresizingMaskIntoConstraints = false
 
-        let stack = NSStackView(views: [previewWell, nameLabel, kindLabel, divider, rowsStack, buttonRow])
+        let buttonStack = NSStackView(views: [topButtonRow, revealButton])
+        buttonStack.orientation = .vertical
+        buttonStack.alignment = .width
+        buttonStack.spacing = 8
+        buttonStack.translatesAutoresizingMaskIntoConstraints = false
+
+        let stack = NSStackView(views: [previewWell, nameLabel, kindLabel, divider, rowsStack, buttonStack])
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 12
@@ -179,25 +206,29 @@ final class ColumnPreviewView: NSView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
+        previewWidthConstraint = previewWell.widthAnchor.constraint(equalToConstant: 112)
+        previewHeightConstraint = previewWell.heightAnchor.constraint(equalToConstant: 112)
+        previewImageInsets = [
+            previewImageView.leadingAnchor.constraint(equalTo: previewWell.leadingAnchor, constant: 12),
+            previewImageView.trailingAnchor.constraint(equalTo: previewWell.trailingAnchor, constant: -12),
+            previewImageView.topAnchor.constraint(equalTo: previewWell.topAnchor, constant: 12),
+            previewImageView.bottomAnchor.constraint(equalTo: previewWell.bottomAnchor, constant: -12),
+        ]
+
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
-
-            previewWell.widthAnchor.constraint(equalToConstant: 184),
-            previewWell.heightAnchor.constraint(equalToConstant: 146),
-            previewImageView.leadingAnchor.constraint(equalTo: previewWell.leadingAnchor, constant: 10),
-            previewImageView.trailingAnchor.constraint(equalTo: previewWell.trailingAnchor, constant: -10),
-            previewImageView.topAnchor.constraint(equalTo: previewWell.topAnchor, constant: 10),
-            previewImageView.bottomAnchor.constraint(equalTo: previewWell.bottomAnchor, constant: -10),
-
+            previewWidthConstraint, previewHeightConstraint,
+            previewImageInsets[0], previewImageInsets[1], previewImageInsets[2], previewImageInsets[3],
             nameLabel.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
             kindLabel.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
             divider.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
             rowsStack.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
-            buttonRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
+            buttonStack.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
+            topButtonRow.widthAnchor.constraint(equalTo: buttonStack.widthAnchor),
+            revealButton.widthAnchor.constraint(equalTo: buttonStack.widthAnchor),
             openButton.widthAnchor.constraint(equalTo: quickLookButton.widthAnchor),
-            quickLookButton.widthAnchor.constraint(equalTo: revealButton.widthAnchor),
         ])
     }
 
