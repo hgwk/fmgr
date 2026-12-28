@@ -44,6 +44,10 @@ enum FmgrTheme {
         dark: NSColor(white: 1.0, alpha: 0.05),
         light: NSColor(white: 0.0, alpha: 0.045)
     )
+    static let sidebarSelectionFill = adaptive(
+        dark: NSColor(white: 1.0, alpha: 0.11),
+        light: NSColor(white: 0.0, alpha: 0.085)
+    )
     static let wellFill = adaptive(
         dark: NSColor(white: 0.0, alpha: 0.30),
         light: NSColor(white: 0.0, alpha: 0.055)

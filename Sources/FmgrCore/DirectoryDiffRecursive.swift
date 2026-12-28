@@ -23,26 +23,29 @@ public enum DirectoryDiffRecursive {
         options: RecursiveDiffOptions = RecursiveDiffOptions()
     ) -> RecursiveDiffResult {
         let deadline = Date().addingTimeInterval(options.timeoutSeconds)
-        var scannedCount = 0
-        var truncated = false
-        var truncationReason: String?
-
         let leftScan = scanTree(
             root: leftRoot.resolvingSymlinksInPath(),
             options: options,
-            deadline: deadline,
-            scannedCount: &scannedCount,
-            truncated: &truncated,
-            truncationReason: &truncationReason
+            deadline: deadline
         )
         let rightScan = scanTree(
             root: rightRoot.resolvingSymlinksInPath(),
             options: options,
-            deadline: deadline,
-            scannedCount: &scannedCount,
-            truncated: &truncated,
-            truncationReason: &truncationReason
+            deadline: deadline
         )
+        let truncated = leftScan.hitTimeout || rightScan.hitTimeout || leftScan.hitMaxEntries || rightScan.hitMaxEntries
+        let truncationReason: String?
+        if leftScan.hitTimeout || rightScan.hitTimeout {
+            truncationReason = "timeout (\(options.timeoutSeconds)s)"
+        } else if leftScan.hitMaxEntries && rightScan.hitMaxEntries {
+            truncationReason = "left+right maxEntries (\(options.maxEntries))"
+        } else if leftScan.hitMaxEntries {
+            truncationReason = "left maxEntries (\(options.maxEntries))"
+        } else if rightScan.hitMaxEntries {
+            truncationReason = "right maxEntries (\(options.maxEntries))"
+        } else {
+            truncationReason = nil
+        }
 
         var leftOnly: [String] = []
         var rightOnly: [String] = []
@@ -171,6 +174,8 @@ public enum DirectoryDiffRecursive {
         var items: [String: ScannedItem] = [:]
         var topEntries: [FileEntry] = []
         var cloudOnlyPaths: Set<String> = []
+        var hitMaxEntries = false
+        var hitTimeout = false
     }
 
     private struct FileID: Hashable { let dev: Int32; let ino: UInt64 }
@@ -184,21 +189,18 @@ public enum DirectoryDiffRecursive {
     private static func scanTree(
         root: URL,
         options: RecursiveDiffOptions,
-        deadline: Date,
-        scannedCount: inout Int,
-        truncated: inout Bool,
-        truncationReason: inout String?
+        deadline: Date
     ) -> ScanOutput {
         let fm = FileManager.default
         var out = ScanOutput()
+        var scannedCount = 0
         var visitedDirs = Set<FileID>()
         if let rootID = statFileID(path: root.path) { visitedDirs.insert(rootID) }
         var stack: [(dirURL: URL, relPrefix: String)] = [(root, "")]
 
         while let current = stack.popLast() {
             if Date() >= deadline {
-                truncated = true
-                truncationReason = truncationReason ?? "timeout (\(options.timeoutSeconds)s)"
+                out.hitTimeout = true
                 break
             }
             guard let children = try? fm.contentsOfDirectory(
@@ -209,15 +211,13 @@ public enum DirectoryDiffRecursive {
 
             for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 if Date() >= deadline {
-                    truncated = true
-                    truncationReason = truncationReason ?? "timeout (\(options.timeoutSeconds)s)"
+                    out.hitTimeout = true
                     return out
                 }
                 let name = child.lastPathComponent
                 if options.ignoredNames.contains(name) { continue }
                 if scannedCount >= options.maxEntries {
-                    truncated = true
-                    truncationReason = truncationReason ?? "maxEntries (\(options.maxEntries))"
+                    out.hitMaxEntries = true
                     return out
                 }
                 scannedCount += 1

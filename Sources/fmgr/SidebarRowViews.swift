@@ -204,8 +204,15 @@ final class SidebarRowView: NSTableRowView {
         guard selectionHighlightStyle != .none else { return }
         let pillRect = bounds.insetBy(dx: 6, dy: 1)
         let path = NSBezierPath(roundedRect: pillRect, xRadius: 7, yRadius: 7)
-        FmgrTheme.tabActiveFill.setFill()
-        path.fill()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            FmgrTheme.sidebarSelectionFill.setFill()
+            path.fill()
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 
     override func drawBackground(in dirtyRect: NSRect) {

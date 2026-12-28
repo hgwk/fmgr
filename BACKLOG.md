@@ -89,10 +89,10 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [ ] **Clamped Default Pane Proportions (`1:8:1` / `1:4:4:1`) & Reset Layout**
   - Compute initial Sidebar / Center / Inspector proportions clamped to practical min/max bounds (`200–314pt` sidebar, `286–394pt` inspector, `0.5` split ratio) and add `View → Reset Layout Proportions` while preserving user-dragged widths.
-- [ ] **Per-Side `maxEntries` Cap in `DirectoryDiffRecursive`**
-  - Track scan caps independently for left and right subtrees so hitting `maxEntries` on the left never prematurely empties the right scan while keeping `truncated` / `truncationReason` reporting intact.
-- [ ] **Light Mode Sidebar Selection Pill Contrast Polish**
-  - Tighten `SidebarRowView` selection fill in Light Mode (noted as slightly faint on white frosted card fill during mark-dot QA) and verify active/inactive contrast in both appearances.
+- [x] **Per-Side `maxEntries` Cap in `DirectoryDiffRecursive`**
+  - Track scan caps independently for left and right subtrees so hitting `maxEntries` on the left never prematurely empties the right scan while keeping `truncated` / `truncationReason` reporting intact (`left maxEntries (N)`, `right maxEntries (N)`, `left+right maxEntries (N)`, or `timeout (Ns)`).
+- [x] **Light Mode Sidebar Selection Pill Contrast Polish**
+  - Added adaptive `FmgrTheme.sidebarSelectionFill` (`white @ 0.11` dark / `black @ 0.085` light) drawn with `effectiveAppearance.performAsCurrentDrawingAppearance` in `SidebarRowView` so Light Mode selection pills separate crisply on the frosted white card while preserving Dark Mode look.
 - [ ] **Optional `--ws-exact` Guard & Bookmark Alias Labels**
   - Add a generic exact-match workspace option to prevent partial-match collisions in automation scripts, plus optional short sidebar display labels for deeply named folders.
 - [ ] **Structural Split of Near-300-Line Files**

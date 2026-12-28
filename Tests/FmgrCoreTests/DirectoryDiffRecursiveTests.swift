@@ -80,6 +80,53 @@ struct DirectoryDiffRecursiveTests {
         #expect(rolled.rightBadges["notes"] == .olderHere)
     }
 
+    @Test("tracks maxEntries independently per side so left cap does not starve right scan")
+    func perSideMaxEntriesDoesNotStarveRightScan() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-rdiff-perside-\(UUID().uuidString)", isDirectory: true)
+        let dirA = root.appendingPathComponent("A", isDirectory: true)
+        let dirB = root.appendingPathComponent("B", isDirectory: true)
+        try fm.createDirectory(at: dirA.appendingPathComponent("notes"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: dirB.appendingPathComponent("notes"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let ts = Date(timeIntervalSince1970: 1_700_000_000)
+        for i in 1...5 {
+            let fileA = dirA.appendingPathComponent("notes/f\(i).txt")
+            let fileB = dirB.appendingPathComponent("notes/f\(i).txt")
+            try Data("same".utf8).write(to: fileA)
+            try Data("same".utf8).write(to: fileB)
+            try fm.setAttributes([.modificationDate: ts], ofItemAtPath: fileA.path)
+            try fm.setAttributes([.modificationDate: ts], ofItemAtPath: fileB.path)
+        }
+
+        let bothCapped = DirectoryDiffRecursive.compare(
+            leftRoot: dirA,
+            rightRoot: dirB,
+            options: RecursiveDiffOptions(maxEntries: 3)
+        )
+        #expect(bothCapped.summary.truncated)
+        #expect(bothCapped.summary.truncationReason == "left+right maxEntries (3)")
+        #expect(bothCapped.summary.identical == ["notes/f1.txt", "notes/f2.txt"])
+        #expect(bothCapped.summary.leftOnly.isEmpty)
+        #expect(bothCapped.summary.rightOnly.isEmpty)
+
+        // Asymmetric: only left exceeds maxEntries (3); right has only notes + f1.txt (2).
+        for i in 2...5 {
+            try fm.removeItem(at: dirB.appendingPathComponent("notes/f\(i).txt"))
+        }
+        let leftCapped = DirectoryDiffRecursive.compare(
+            leftRoot: dirA,
+            rightRoot: dirB,
+            options: RecursiveDiffOptions(maxEntries: 3)
+        )
+        #expect(leftCapped.summary.truncated)
+        #expect(leftCapped.summary.truncationReason == "left maxEntries (3)")
+        #expect(leftCapped.summary.identical == ["notes/f1.txt"])
+        #expect(leftCapped.summary.leftOnly == ["notes/f2.txt"])
+        #expect(leftCapped.summary.rightOnly.isEmpty)
+    }
+
     @Test("CLI parses diff -r / --recursive before and after paths and outputs recursive JSON")
     func cliRecursiveDiffParsingAndJSON() throws {
         #expect(try FmgrCLICommand.parse(arguments: ["diff", "-r", "/tmp/a", "/tmp/b"]) == .diff(leftPath: "/tmp/a", rightPath: "/tmp/b", recursive: true, json: false))
