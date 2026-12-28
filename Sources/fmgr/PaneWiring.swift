@@ -52,6 +52,7 @@ extension PaneViewController {
             revealInFinder: { [weak self] in self?.revealInFinder(targets) },
             newFolder: { [weak self] in self?.createNewFolder() },
             reload: { [weak self] in self?.reloadCurrentDirectory(force: true) },
+            isShowingHidden: activeTab?.showHidden ?? false,
             toggleHidden: { [weak self] in
                 guard let self else { return }
                 self.session.toggleShowHidden(in: self.side)

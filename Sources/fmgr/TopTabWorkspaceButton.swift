@@ -132,10 +132,10 @@ final class TopTabWorkspaceButton: NSView {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(MenuActionItem(title: "New Workspace…") { [weak self] in self?.onCreateWorkspace?() })
-        menu.addItem(MenuActionItem(title: "Rename \"\(current.name)\"…") { [weak self] in self?.onRenameWorkspace?(current.id, current.name) })
-        menu.addItem(MenuActionItem(title: "Set Workspace Icon/Emoji…") { [weak self] in self?.onSetWorkspaceBadge?(current.id, current.name, current.badge) })
-        let deleteItem = MenuActionItem(title: "Delete \"\(current.name)\"") { [weak self] in self?.onDeleteWorkspace?(current.id, current.name) }
+        menu.addItem(MenuActionItem(title: "New Workspace…", symbol: "plus.square") { [weak self] in self?.onCreateWorkspace?() })
+        menu.addItem(MenuActionItem(title: "Rename \"\(current.name)\"…", symbol: "pencil") { [weak self] in self?.onRenameWorkspace?(current.id, current.name) })
+        menu.addItem(MenuActionItem(title: "Set Workspace Icon/Emoji…", symbol: "face.smiling") { [weak self] in self?.onSetWorkspaceBadge?(current.id, current.name, current.badge) })
+        let deleteItem = MenuActionItem(title: "Delete \"\(current.name)\"", symbol: "trash") { [weak self] in self?.onDeleteWorkspace?(current.id, current.name) }
         deleteItem.isEnabled = workspaces.count > 1
         menu.addItem(deleteItem)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.height + 4), in: self)

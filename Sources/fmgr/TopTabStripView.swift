@@ -268,8 +268,8 @@ final class TopTabStripView: NSView {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(MenuActionItem(title: "New Tab   ⌘T") { [weak self] in self?.onNewTab?() })
-        let reopen = MenuActionItem(title: "Reopen Closed Tab   ⇧⌘T") { [weak self] in self?.onReopenClosed?() }
+        menu.addItem(MenuActionItem(title: "New Tab   ⌘T", symbol: "plus") { [weak self] in self?.onNewTab?() })
+        let reopen = MenuActionItem(title: "Reopen Closed Tab   ⇧⌘T", symbol: "arrow.counterclockwise") { [weak self] in self?.onReopenClosed?() }
         reopen.isEnabled = canReopenClosed
         menu.addItem(reopen)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: listButton.bounds.height + 4), in: listButton)

@@ -15,6 +15,15 @@ enum SortMenuBuilder {
         }
     }
 
+    static func symbol(for key: FileSortKey) -> String {
+        switch key {
+        case .name: return "textformat"
+        case .modifiedDate: return "clock"
+        case .size: return "internaldrive"
+        case .kind: return "tag"
+        }
+    }
+
     static func tag(for key: FileSortKey) -> Int {
         switch key {
         case .name: return 0
@@ -70,25 +79,26 @@ enum SortMenuBuilder {
     ) -> NSMenuItem {
         let menu = NSMenu(title: "Sort By")
         for key in orderedKeys {
-            let item = MenuActionItem(title: label(for: key)) {
+            let item = MenuActionItem(title: label(for: key), symbol: symbol(for: key)) {
                 onChange(key, ascending)
             }
             item.state = (key == sortKey) ? .on : .off
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let ascItem = MenuActionItem(title: "Ascending") {
+        let ascItem = MenuActionItem(title: "Ascending", symbol: "arrow.up") {
             onChange(sortKey, true)
         }
         ascItem.state = ascending ? .on : .off
         menu.addItem(ascItem)
-        let descItem = MenuActionItem(title: "Descending") {
+        let descItem = MenuActionItem(title: "Descending", symbol: "arrow.down") {
             onChange(sortKey, false)
         }
         descItem.state = !ascending ? .on : .off
         menu.addItem(descItem)
 
         let root = NSMenuItem(title: "Sort By", action: nil, keyEquivalent: "")
+        root.image = MenuActionItem.symbolImage("arrow.up.arrow.down")
         root.submenu = menu
         return root
     }

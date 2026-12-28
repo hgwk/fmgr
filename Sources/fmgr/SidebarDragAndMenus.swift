@@ -93,57 +93,57 @@ extension SidebarViewController {
         switch rows[row] {
         case .bookmarksHeader:
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "New Section…") { [weak self] in self?.onCreateBookmarkSection?() })
-            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders") { [weak self] in self?.session.toggleAutoNestBookmarks() }
+            menu.addItem(MenuActionItem(title: "New Section…", symbol: "rectangle.stack.badge.plus") { [weak self] in self?.onCreateBookmarkSection?() })
+            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders", symbol: "list.bullet.indent") { [weak self] in self?.session.toggleAutoNestBookmarks() }
             nestItem.state = session.autoNestBookmarksEnabled ? .on : .off
             menu.addItem(nestItem)
             return menu
         case let .sectionHeader(title):
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "Rename Section…") { [weak self] in self?.onRenameBookmarkSection?(title) })
-            menu.addItem(MenuActionItem(title: "Delete Section (keep bookmarks)") { [weak self] in self?.onDeleteBookmarkSection?(title) })
+            menu.addItem(MenuActionItem(title: "Rename Section…", symbol: "pencil") { [weak self] in self?.onRenameBookmarkSection?(title) })
+            menu.addItem(MenuActionItem(title: "Delete Section (keep bookmarks)", symbol: "trash") { [weak self] in self?.onDeleteBookmarkSection?(title) })
             menu.addItem(.separator())
-            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders") { [weak self] in self?.session.toggleAutoNestBookmarks() }
+            let nestItem = MenuActionItem(title: "Auto-Nest Subfolders", symbol: "list.bullet.indent") { [weak self] in self?.session.toggleAutoNestBookmarks() }
             nestItem.state = session.autoNestBookmarksEnabled ? .on : .off
             menu.addItem(nestItem)
             return menu
         case let .bookmark(path, _, _, _, _, _, _, _, _):
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
-            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(MenuActionItem(title: "Open in New Tab", symbol: "plus.square.on.square") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane", symbol: "rectangle.split.2x1") { [weak self] in self?.onOpenFolderOtherPane?(path) })
             menu.addItem(.separator())
-            menu.addItem(MenuActionItem(title: "Remove Bookmark") { [weak self] in self?.session.togglePinFolder(path) })
+            menu.addItem(MenuActionItem(title: "Remove Bookmark", symbol: "star.slash") { [weak self] in self?.session.togglePinFolder(path) })
             return menu
         case let .recent(path):
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
-            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(MenuActionItem(title: "Open in New Tab", symbol: "plus.square.on.square") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane", symbol: "rectangle.split.2x1") { [weak self] in self?.onOpenFolderOtherPane?(path) })
             menu.addItem(.separator())
             let pinned = session.isFolderPinned(path)
-            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
+            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder", symbol: pinned ? "star.slash" : "star") { [weak self] in self?.session.togglePinFolder(path) })
             return menu
         case let .location(_, path, _, _):
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in self?.onOpenFolderNewTab?(path) })
-            menu.addItem(MenuActionItem(title: "Open in Other Pane") { [weak self] in self?.onOpenFolderOtherPane?(path) })
-            menu.addItem(MenuActionItem(title: "Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
+            menu.addItem(MenuActionItem(title: "Open in New Tab", symbol: "plus.square.on.square") { [weak self] in self?.onOpenFolderNewTab?(path) })
+            menu.addItem(MenuActionItem(title: "Open in Other Pane", symbol: "rectangle.split.2x1") { [weak self] in self?.onOpenFolderOtherPane?(path) })
+            menu.addItem(MenuActionItem(title: "Reveal in Finder", symbol: "arrow.up.forward.app") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
             menu.addItem(.separator())
             let pinned = session.isFolderPinned(path)
-            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder") { [weak self] in self?.session.togglePinFolder(path) })
+            menu.addItem(MenuActionItem(title: pinned ? "Remove Bookmark" : "Bookmark Folder", symbol: pinned ? "star.slash" : "star") { [weak self] in self?.session.togglePinFolder(path) })
             return menu
         case let .download(_, path, isDirectory):
             let menu = NSMenu()
-            menu.addItem(MenuActionItem(title: "Open") { [weak self] in
+            menu.addItem(MenuActionItem(title: "Open", symbol: "arrow.up.right.square") { [weak self] in
                 if isDirectory { self?.onOpenFolder?(path) } else { self?.onOpenFile?(path, false) }
             })
-            menu.addItem(MenuActionItem(title: "Open in New Tab") { [weak self] in
+            menu.addItem(MenuActionItem(title: "Open in New Tab", symbol: "plus.square.on.square") { [weak self] in
                 if isDirectory { self?.onOpenFolderNewTab?(path) } else { self?.onOpenFile?(path, true) }
             })
-            menu.addItem(MenuActionItem(title: "Quick Look") { [weak self] in
+            menu.addItem(MenuActionItem(title: "Quick Look", symbol: "eye") { [weak self] in
                 self?.onQuickLook?([URL(fileURLWithPath: path)])
             })
             menu.addItem(.separator())
-            menu.addItem(MenuActionItem(title: "Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
+            menu.addItem(MenuActionItem(title: "Reveal in Finder", symbol: "arrow.up.forward.app") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) })
             return menu
         default: return nil
         }
