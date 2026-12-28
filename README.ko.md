@@ -100,7 +100,7 @@ open /Applications/fmgr.app
   뷰(클라우드 전용 파일 자동 건너뜀, `NSCache` 캐시, 잠금·클라우드·변경·버전·비교 배지
   지원). 다중
   선택(`⌘A` / `⌥⌘A` / `Esc`), Finder 호환 클립보드(`⌘C` / `⌘V` / `⌥⌘V`), 충돌
-  방지 파일 Undo/Redo(`⌘Z` / `⇧⌘Z`, 이름 변경·이동·휴지통·복사·새 폴더·ZIP 생성), 원클릭 **Save Web
+  방지 파일 Undo/Redo(`⌘Z` / `⇧⌘Z`, 이름 변경·이동·휴지통·복사·새 폴더·ZIP 생성, 휴지통 복원은 재시작 후에도 유지), 원클릭 **Save Web
   Copy (2048px JPEG)**(`ImageIO`, 업스케일 없음),
   Finder·외부 앱 양방향 드래그 앤 드롭(`Option`-드래그 복사), 아이콘 캐시,
   `Space` Quick Look.

@@ -18,6 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = SessionStore()
         session = SessionController(store: store)
         windowController = MainWindowController(session: session)
+        windowController.loadPersistedTrashUndo(
+            store: FileUndoHistoryStore(fileURL: FileUndoHistoryStore.fileURL(alongside: store.fileURL))
+        )
         windowController.wireStash()
         windowController.wireCompare()
         remoteListener = RemoteCommandListener(session: session, windowController: windowController)

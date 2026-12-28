@@ -184,15 +184,9 @@ extension PaneViewController {
             gridVC.setDiffBadges(badges)
             applyCurrentFilter(preferredSelection: gridVC.selectedEntries().first?.path)
         case .column:
-            columnVC.columns.last?.setDiffBadges(badges)
-            if hideIdentical {
-                let filtered = columnVC.activeColumnAllEntries.filter {
-                    badges[DirectoryDiff.canonicalKey($0.name)] != .identical
-                }
-                columnVC.columns.last?.updateEntries(filtered, selectedPath: columnVC.selectedEntries().first?.path)
-            } else {
-                applyCurrentFilter(preferredSelection: columnVC.selectedEntries().first?.path)
-            }
+            columnVC.activeDiffBadges = badges
+            columnVC.hideIdenticalInCompare = hideIdentical
+            applyCurrentFilter(preferredSelection: columnVC.selectedEntries().first?.path)
         }
     }
 }

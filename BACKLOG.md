@@ -76,10 +76,10 @@ Planned improvements and ideas, roughly ordered by priority.
   - Extended `FileUndoAction` / `FileUndoStack` with `CreatedItemKind` (`.copy`, `.createFolder`, `.createZip`) so clipboard/drag/other-pane/Stash copy batches, `⇧⌘N` new folders, and `STASH` zips move to Trash on Undo (with partial-failure rollback) and restore with collision guards on Redo.
 - [x] **Recursive Subtree Mode for Dual-Pane Compare & `fmgr diff -r`**
   - Added bounded, symlink-safe `DirectoryDiffRecursive` (ignores `.git`, `node_modules`, `.build`, `DerivedData`, `.DS_Store`; skips cloud-only hashing; `maxEntries` + wall-clock timeout with `truncated`/`truncationReason`), `fmgr diff -r|--recursive [--json]`, and `View → Recursive Compare` rolling nested differences onto top-level folder badges.
-- [ ] **Persistent Trash Undo History Across Restarts**
-  - Persist recent Trash restore records (capped JSON alongside `session.json`, pruned when Trash items disappear) so `⌘Z` / menu restore survives app restarts.
-- [ ] **Column View Inline Compare Badges & Active-Column Sync**
-  - Refresh Compare badges cleanly when navigating inside Column View and keep header/status summaries consistent with List & Grid views.
+- [x] **Persistent Trash Undo History Across Restarts**
+  - Added `FileUndoHistoryStore` persisting the last 30 `.trash` undo batches atomically to `trash-undo-history.json` alongside `session.json` (respects `FMGR_SESSION_PATH`), pruning batches with missing Trash items and recovering cleanly from corrupt/missing files.
+- [x] **Column View Inline Compare Badges & Active-Column Sync**
+  - Stored `activeDiffBadges` / `hideIdenticalInCompare` on `ColumnViewController` so async `render()` and `applyFilter()` preserve Compare badges, `Differences Only` filtering, `activeColumnCount`, and unified status summaries across List, Column, and Grid views.
 - [ ] **Light Mode Audit of Sheets & Popovers + Empty-State Polish**
   - Capture and inspect `STASH` open tray, `BatchRename` sheet, `History` sheet, `SubtreeSearch` sheet, `TerminalPane` popover, and `RX` Inbox popover under both Dark and Light appearances; add keyboard accessibility polish and confirm readable contrast.
 - [ ] **Multi-Window UI (`⇧⌘N` / `⌘N` New Window Support)**

@@ -6,6 +6,7 @@ import Quartz
 final class WindowRuntimeState {
     var stash = StashState()
     var undoStack = FileUndoStack()
+    var undoHistoryStore: FileUndoHistoryStore?
     var pendingUndoActions: [FileUndoAction] = []
     var isUndoBusy = false
     var isCompareEnabled = false

@@ -2,12 +2,27 @@ import AppKit
 import FmgrCore
 
 extension MainWindowController: NSMenuItemValidation {
+    func loadPersistedTrashUndo(store: FileUndoHistoryStore) {
+        runtimeState.undoHistoryStore = store
+        for action in store.load() {
+            runtimeState.undoStack.push(action)
+        }
+    }
+
     func recordUndoAction(_ action: FileUndoAction) {
         if runtimeState.isUndoBusy {
             runtimeState.pendingUndoActions.append(action)
         } else {
             runtimeState.undoStack.push(action)
+            if case .trash = action {
+                persistTrashUndo()
+            }
         }
+    }
+
+    private func persistTrashUndo() {
+        guard let store = runtimeState.undoHistoryStore else { return }
+        try? store.save(from: runtimeState.undoStack)
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -85,10 +100,19 @@ extension MainWindowController: NSMenuItemValidation {
                 guard let self else { return }
                 self.runtimeState.undoStack = updatedStack
                 self.runtimeState.isUndoBusy = false
+                let hadPendingTrash = self.runtimeState.pendingUndoActions.contains {
+                    if case .trash = $0 { return true }
+                    return false
+                }
                 if !self.runtimeState.pendingUndoActions.isEmpty {
                     let buffered = self.runtimeState.pendingUndoActions
                     self.runtimeState.pendingUndoActions.removeAll()
                     for action in buffered { self.runtimeState.undoStack.push(action) }
+                }
+                if case let .success(action) = result, case .trash = action {
+                    self.persistTrashUndo()
+                } else if hadPendingTrash {
+                    self.persistTrashUndo()
                 }
                 self.dualPaneVC.reloadAllVisiblePanes()
                 switch result {

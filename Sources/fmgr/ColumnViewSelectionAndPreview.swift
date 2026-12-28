@@ -27,10 +27,16 @@ extension ColumnViewController {
         guard let activeColumn = columns.last else { return (0, 0) }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let sidecarBase = SidecarAndLockFilter.filter(activeColumnAllEntries, foldSidecars: foldSidecars)
-        let versioned = VersionStackGrouper.fold(sidecarBase, foldOlderVersions: foldOlderVersions, expandedKeys: expandedVersionKeys)
+        let diffBase = hideIdenticalInCompare
+            ? sidecarBase.filter { activeDiffBadges[DirectoryDiff.canonicalKey($0.name)] != .identical }
+            : sidecarBase
+        let versioned = VersionStackGrouper.fold(diffBase, foldOlderVersions: foldOlderVersions, expandedKeys: expandedVersionKeys)
+        let base = versioned.visibleEntries
         activeFoldedVersionCount = versioned.totalFoldedCount
+        activeColumn.setDiffBadges(activeDiffBadges)
         activeColumn.setFoldedVersionCounts(versioned.foldedCountByPath, expandedPaths: versioned.expandedPaths)
-        let filtered = FolderEntryFilter.filter(versioned.visibleEntries, query: query)
+        let filtered = FolderEntryFilter.filter(base, query: query)
+        activeColumnCount = filtered.count
         let currentSelected = preferredSelection ?? selectedEntries().first?.path
         let targetSelection: String?
         if let currentSelected, filtered.contains(where: { $0.path == currentSelected }) {
@@ -48,7 +54,7 @@ extension ColumnViewController {
             selectedFile = nil
             removePreview()
         }
-        return (filtered.count, activeColumnAllEntries.count)
+        return (filtered.count, base.count)
     }
 
     func handleSelection(entries: [FileEntry], inColumnAt idx: Int, isCurrentColumn: Bool) {

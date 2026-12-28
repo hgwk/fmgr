@@ -16,6 +16,8 @@ final class ColumnViewController: NSViewController {
     var foldSidecars = false
     var foldOlderVersions = false
     var expandedVersionKeys: Set<VersionKey> = []
+    var activeDiffBadges: [String: DiffBadge] = [:]
+    var hideIdenticalInCompare = false
     var activeFoldedVersionCount = 0
     private var loadGeneration = 0
     private var sortKey: FileSortKey = .name
@@ -44,7 +46,7 @@ final class ColumnViewController: NSViewController {
     var onToggleVersionStack: ((FileEntry) -> Void)?
     var onEscape: (() -> Bool)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
-    private(set) var activeColumnCount = 0
+    var activeColumnCount = 0
 
     override func loadView() {
         scrollView.hasHorizontalScroller = true
@@ -155,8 +157,11 @@ final class ColumnViewController: NSViewController {
         for (idx, item) in loadedColumns.enumerated() {
             let isCurrent = idx == loadedColumns.count - 1
             let sidecarBase = SidecarAndLockFilter.filter(item.entries, foldSidecars: foldSidecars)
+            let diffBase = (isCurrent && hideIdenticalInCompare)
+                ? sidecarBase.filter { activeDiffBadges[DirectoryDiff.canonicalKey($0.name)] != .identical }
+                : sidecarBase
             let versioned = VersionStackGrouper.fold(
-                sidecarBase,
+                diffBase,
                 foldOlderVersions: foldOlderVersions,
                 expandedKeys: isCurrent ? expandedVersionKeys : []
             )
@@ -172,7 +177,10 @@ final class ColumnViewController: NSViewController {
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
             col.foldedVersionCounts = versioned.foldedCountByPath
             col.expandedVersionPaths = versioned.expandedPaths
-            if isCurrent { col.recentChangeKeys = recentChangeKeys }
+            if isCurrent {
+                col.recentChangeKeys = recentChangeKeys
+                col.diffBadges = activeDiffBadges
+            }
             col.onActivate = { [weak self] in self?.onActivatePane?() }
             col.onSelectEntries = { [weak self] items in self?.handleSelection(entries: items, inColumnAt: idx, isCurrentColumn: isCurrent) }
             col.onDoubleClickEntries = { [weak self] items in self?.onOpenEntries?(items) }
