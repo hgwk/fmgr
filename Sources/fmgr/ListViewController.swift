@@ -12,6 +12,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private let tableView = FileTableView()
     private let emptyStateLabel = NSTextField(labelWithString: "")
     var entries: [FileEntry] = []
+    var rows: [ListRowItem] = []
+    var isGroupedByDate = false
     var currentDirectoryPath: String = NSHomeDirectory()
     private var recentChangeKeys: Set<String> = []; private var officeLockedKeys: Set<String> = []; private var bookmarkStates: [String: BookmarkBadgeState] = [:]
     private var diffBadges: [String: DiffBadge] = [:]
@@ -56,6 +58,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.allowsMultipleSelection = true
         tableView.allowsEmptySelection = true
         tableView.rowHeight = 26
+        tableView.floatsGroupRows = false
         tableView.intercellSpacing = NSSize(width: 10, height: 2)
         tableView.headerView = ListColumnHeaderView(frame: NSRect(x: 0, y: 0, width: 600, height: ListColumnHeaderView.height))
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
@@ -101,8 +104,9 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     func focus() { view.window?.makeFirstResponder(tableView) }
 
     func selectAll() {
-        guard !entries.isEmpty else { return }
-        tableView.selectAll(nil)
+        let indexes = entryRowIndexes()
+        guard !indexes.isEmpty else { return }
+        tableView.selectRowIndexes(indexes, byExtendingSelection: false)
         onSelectionChange?(selectedEntries())
     }
 
@@ -112,16 +116,19 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
 
     func update(entries: [FileEntry], sortKey: FileSortKey, ascending: Bool, selectedPath: String?, emptyMessage: String = "Empty folder") {
         self.entries = entries
+        self.rows = isGroupedByDate
+            ? DateGrouping.buildRows(entries: entries, ascendingDates: sortKey == .modifiedDate && ascending)
+            : entries.map(ListRowItem.entry)
         isUpdatingSelection = true
         tableView.sortDescriptors = [NSSortDescriptor(key: sortKey.rawValue, ascending: ascending)]
         tableView.headerView?.needsDisplay = true
         tableView.reloadData()
-        if let selectedPath, let idx = entries.firstIndex(where: { $0.path == selectedPath }) {
+        if let selectedPath, let idx = rowIndex(forEntryWhere: { $0.path == selectedPath }) {
             tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
             tableView.scrollRowToVisible(idx)
         } else {
             tableView.deselectAll(nil)
-            if !entries.isEmpty { tableView.scrollRowToVisible(0) }
+            if !rows.isEmpty { tableView.scrollRowToVisible(0) }
         }
         emptyStateLabel.stringValue = emptyMessage
         emptyStateLabel.isHidden = !entries.isEmpty
@@ -129,7 +136,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     private func reloadNameColumn() {
-        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
+        let indexes = entryRowIndexes()
+        if !indexes.isEmpty { tableView.reloadData(forRowIndexes: indexes, columnIndexes: IndexSet(integer: 0)) }
     }
     func setRecentChangeKeys(_ keys: Set<String>) { guard recentChangeKeys != keys else { return }; recentChangeKeys = keys; reloadNameColumn() }
     func setOfficeLockedKeys(_ keys: Set<String>) { guard officeLockedKeys != keys else { return }; officeLockedKeys = keys; reloadNameColumn() }
@@ -142,18 +150,14 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
 
     func selectAndReveal(path: String) -> Bool {
         let targetKey = RecentChangeTracker.canonicalKey(path)
-        guard let idx = entries.firstIndex(where: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else {
-            return false
-        }
+        guard let idx = rowIndex(forEntryWhere: { RecentChangeTracker.canonicalKey($0.path) == targetKey }) else { return false }
         tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
         tableView.scrollRowToVisible(idx)
         return true
     }
 
     func moveSelection(delta: Int) {
-        guard !entries.isEmpty else { return }
-        let current = tableView.selectedRow
-        let next = min(max(0, (current < 0 ? (delta > 0 ? -1 : entries.count) : current) + delta), entries.count - 1)
+        guard let next = nextSelectableRow(from: tableView.selectedRow, delta: delta) else { return }
         tableView.selectRowIndexes(IndexSet(integer: next), byExtendingSelection: false)
         tableView.scrollRowToVisible(next)
     }
@@ -164,20 +168,27 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     func selectedEntries() -> [FileEntry] {
-        tableView.selectedRowIndexes.compactMap { index in
-            entries.indices.contains(index) ? entries[index] : nil
-        }
+        tableView.selectedRowIndexes.compactMap { entry(atRow: $0) }
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { entries.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { isHeaderRow(row) }
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { !isHeaderRow(row) }
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat { isHeaderRow(row) ? ListGroupHeaderCellView.rowHeight : 26 }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        ClearTableRowView()
+        isHeaderRow(row) ? ListGroupRowView() : ClearTableRowView()
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        guard entries.indices.contains(row), let colID = tableColumn?.identifier else { return nil }
-        let entry = entries[row]
+        guard rows.indices.contains(row) else { return nil }
+        if case let .header(_, title, count) = rows[row] {
+            let cell = (tableView.makeView(withIdentifier: ListGroupHeaderCellView.identifier, owner: self) as? ListGroupHeaderCellView)
+                ?? ListGroupHeaderCellView()
+            cell.configure(title: title, count: count)
+            return cell
+        }
+        guard let colID = tableColumn?.identifier, let entry = rows[row].entry else { return nil }
         if colID == Self.nameColID {
             let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NameCellView)
                 ?? NameCellView(identifier: colID)
@@ -224,7 +235,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         let point = tableView.convert(event.locationInWindow, from: nil)
         let row = tableView.row(at: point)
         let targets: [FileEntry]
-        if row >= 0 {
+        if row >= 0, entry(atRow: row) != nil {
             if !tableView.selectedRowIndexes.contains(row) {
                 tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
             }
@@ -279,8 +290,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     @objc private func rowDoubleClicked() {
-        let row = tableView.clickedRow
-        guard row >= 0, entries.indices.contains(row) else { return }
-        onOpenEntries?([entries[row]])
+        guard let item = entry(atRow: tableView.clickedRow) else { return }
+        onOpenEntries?([item])
     }
 }

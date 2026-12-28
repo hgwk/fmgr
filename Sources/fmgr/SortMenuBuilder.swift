@@ -66,6 +66,15 @@ enum SortMenuBuilder {
         descending.target = nil
         descending.tag = 0
         menu.addItem(descending)
+        menu.addItem(.separator())
+        let groupItem = NSMenuItem(
+            title: "Group by Date Modified",
+            action: #selector(MainWindowController.toggleGroupByDateAction(_:)),
+            keyEquivalent: ""
+        )
+        groupItem.target = nil
+        groupItem.image = MenuActionItem.symbolImage("calendar")
+        menu.addItem(groupItem)
 
         let root = NSMenuItem(title: "Sort By", action: nil, keyEquivalent: "")
         root.submenu = menu
@@ -75,7 +84,9 @@ enum SortMenuBuilder {
     static func contextSubmenu(
         sortKey: FileSortKey,
         ascending: Bool,
-        onChange: @escaping @MainActor (FileSortKey, Bool) -> Void
+        isGroupedByDate: Bool,
+        onChange: @escaping @MainActor (FileSortKey, Bool) -> Void,
+        onToggleGroupByDate: @escaping @MainActor () -> Void
     ) -> NSMenuItem {
         let menu = NSMenu(title: "Sort By")
         for key in orderedKeys {
@@ -96,6 +107,10 @@ enum SortMenuBuilder {
         }
         descItem.state = !ascending ? .on : .off
         menu.addItem(descItem)
+        menu.addItem(.separator())
+        let groupItem = MenuActionItem(title: "Group by Date Modified", symbol: "calendar", handler: onToggleGroupByDate)
+        groupItem.state = isGroupedByDate ? .on : .off
+        menu.addItem(groupItem)
 
         let root = NSMenuItem(title: "Sort By", action: nil, keyEquivalent: "")
         root.image = MenuActionItem.symbolImage("arrow.up.arrow.down")

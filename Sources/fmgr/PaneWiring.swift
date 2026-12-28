@@ -59,9 +59,14 @@ extension PaneViewController {
             },
             sortKey: activeTab?.sortKey ?? .name,
             sortAscending: activeTab?.sortAscending ?? true,
+            isGroupedByDate: activeTab?.isGroupedByDate ?? false,
             onSortChange: { [weak self] key, ascending in
                 guard let self else { return }
                 self.session.setSort(key: key, ascending: ascending, in: self.side)
+            },
+            onToggleGroupByDate: { [weak self] in
+                guard let self else { return }
+                self.session.toggleGroupByDate(in: self.side)
             },
             currentDirectoryPath: currentPath
         ))

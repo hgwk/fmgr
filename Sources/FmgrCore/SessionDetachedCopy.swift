@@ -11,13 +11,14 @@ extension SessionController {
             viewMode: srcTab?.viewMode ?? .list,
             sortKey: srcTab?.sortKey ?? .name,
             sortAscending: srcTab?.sortAscending ?? true,
+            groupByDate: srcTab?.groupByDate,
             showHidden: srcTab?.showHidden ?? false
         )
         let clonedWS = WorkspaceState(
             name: src.name,
             badge: src.badge,
             leftPane: PaneState(tabs: [tab]),
-            rightPane: PaneState(tabs: [TabState(path: startPath, viewMode: tab.viewMode, sortKey: tab.sortKey, sortAscending: tab.sortAscending, showHidden: tab.showHidden)]),
+            rightPane: PaneState(tabs: [TabState(path: startPath, viewMode: tab.viewMode, sortKey: tab.sortKey, sortAscending: tab.sortAscending, groupByDate: tab.groupByDate, showHidden: tab.showHidden)]),
             splitEnabled: false,
             splitRatio: 0.5,
             activePane: .left,

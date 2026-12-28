@@ -82,6 +82,14 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = (tab.sortAscending == (menuItem.tag == 1)) ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.toggleGroupByDateAction(_:)) {
+            guard let tab = session.activeTab() else {
+                menuItem.state = .off
+                return false
+            }
+            menuItem.state = tab.isGroupedByDate ? .on : .off
+            return true
+        }
         return true
     }
 

@@ -7,6 +7,7 @@ public struct TabState: Codable, Equatable, Identifiable, Sendable {
     public var viewMode: ViewMode
     public var sortKey: FileSortKey
     public var sortAscending: Bool
+    public var groupByDate: Bool?
     public var showHidden: Bool
     public var isPinned: Bool
     public var pinnedPath: String?
@@ -18,6 +19,7 @@ public struct TabState: Codable, Equatable, Identifiable, Sendable {
         viewMode: ViewMode = .list,
         sortKey: FileSortKey = .name,
         sortAscending: Bool = true,
+        groupByDate: Bool? = nil,
         showHidden: Bool = false,
         isPinned: Bool = false,
         pinnedPath: String? = nil
@@ -28,6 +30,7 @@ public struct TabState: Codable, Equatable, Identifiable, Sendable {
         self.viewMode = viewMode
         self.sortKey = sortKey
         self.sortAscending = sortAscending
+        self.groupByDate = groupByDate
         self.showHidden = showHidden
         self.isPinned = isPinned
         self.pinnedPath = pinnedPath.map(DirectoryHistory.normalize)
@@ -35,6 +38,10 @@ public struct TabState: Codable, Equatable, Identifiable, Sendable {
 
     public var currentPath: String {
         history.currentPath
+    }
+
+    public var isGroupedByDate: Bool {
+        groupByDate ?? false
     }
 
     public var effectivePinnedPath: String? {

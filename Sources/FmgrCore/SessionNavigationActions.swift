@@ -161,6 +161,16 @@ extension SessionController {
         }
     }
 
+    public func toggleGroupByDate(in side: PaneSide? = nil) {
+        let targetSide = side ?? activePaneSide
+        guard let idx = pane(for: targetSide).activeTabIndex else { return }
+        mutateWorkspace { ws in
+            var pane = ws.pane(for: targetSide)
+            pane.tabs[idx].groupByDate = !pane.tabs[idx].isGroupedByDate
+            ws.setPane(pane, for: targetSide)
+        }
+    }
+
     public func toggleShowHidden(in side: PaneSide? = nil) {
         let targetSide = side ?? activePaneSide
         guard let idx = pane(for: targetSide).activeTabIndex else { return }

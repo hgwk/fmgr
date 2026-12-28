@@ -109,6 +109,7 @@ extension MainWindowController {
         guard let tab = session.activeTab() else { return }
         session.setSort(key: tab.sortKey, ascending: sender.tag == 1)
     }
+    @objc func toggleGroupByDateAction(_ sender: Any?) { session.toggleGroupByDate() }
     @objc func toggleSplitAction(_ sender: Any?) { session.toggleSplit() }
     @objc func toggleSidebarAction(_ sender: Any?) { session.toggleSidebar() }
     @objc func toggleInspectorAction(_ sender: Any?) {

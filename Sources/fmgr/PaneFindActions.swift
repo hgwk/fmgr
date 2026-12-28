@@ -99,6 +99,7 @@ extension PaneViewController {
             } else {
                 listVC.setOfficeLockedKeys(lockedKeys)
                 listVC.setFoldedVersionCounts(versioned.foldedCountByPath, expandedPaths: versioned.expandedPaths)
+                listVC.isGroupedByDate = tab.isGroupedByDate
                 listVC.update(
                     entries: filtered,
                     sortKey: tab.sortKey,

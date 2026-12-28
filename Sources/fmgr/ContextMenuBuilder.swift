@@ -65,7 +65,9 @@ enum ContextMenuBuilder {
         let toggleHidden: @MainActor () -> Void
         let sortKey: FileSortKey
         let sortAscending: Bool
+        let isGroupedByDate: Bool
         let onSortChange: @MainActor (FileSortKey, Bool) -> Void
+        let onToggleGroupByDate: @MainActor () -> Void
         let currentDirectoryPath: String
     }
 
@@ -85,7 +87,9 @@ enum ContextMenuBuilder {
             menu.addItem(SortMenuBuilder.contextSubmenu(
                 sortKey: actions.sortKey,
                 ascending: actions.sortAscending,
-                onChange: actions.onSortChange
+                isGroupedByDate: actions.isGroupedByDate,
+                onChange: actions.onSortChange,
+                onToggleGroupByDate: actions.onToggleGroupByDate
             ))
             menu.addItem(.separator())
             let pinned = actions.isFolderPinned(actions.currentDirectoryPath)
@@ -158,7 +162,9 @@ enum ContextMenuBuilder {
         menu.addItem(SortMenuBuilder.contextSubmenu(
             sortKey: actions.sortKey,
             ascending: actions.sortAscending,
-            onChange: actions.onSortChange
+            isGroupedByDate: actions.isGroupedByDate,
+            onChange: actions.onSortChange,
+            onToggleGroupByDate: actions.onToggleGroupByDate
         ))
         return menu
     }

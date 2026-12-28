@@ -3,8 +3,8 @@ import FmgrCore
 
 extension ListViewController {
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-        guard entries.indices.contains(row) else { return nil }
-        return entries[row].url as NSURL
+        guard let item = entry(atRow: row) else { return nil }
+        return item.url as NSURL
     }
 
     func tableView(
@@ -36,8 +36,8 @@ extension ListViewController {
     }
 
     private func resolvedDropTarget(row: Int, dropOperation: NSTableView.DropOperation) -> (url: URL, highlightRow: Int) {
-        if dropOperation == .on, row >= 0, entries.indices.contains(row), entries[row].isTraversableDirectory {
-            return (entries[row].url, row)
+        if dropOperation == .on, let target = entry(atRow: row), target.isTraversableDirectory {
+            return (target.url, row)
         }
         return (URL(fileURLWithPath: currentDirectoryPath), -1)
     }
