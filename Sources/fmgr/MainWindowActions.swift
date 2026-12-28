@@ -188,8 +188,30 @@ extension MainWindowController {
     }
     @objc func revealInFinderAction(_ sender: Any?) { dualPaneVC.activePaneVC.revealInFinder() }
     @objc func openInOtherPaneAction(_ sender: Any?) { if let first = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first { dualPaneVC.openInOtherPane(url: first) } }
-    @objc func copyToOtherPaneAction(_ sender: Any?) { dualPaneVC.copyToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url)) }
-    @objc func moveToOtherPaneAction(_ sender: Any?) { dualPaneVC.moveToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url)) }
+    @objc func copyToOtherPaneAction(_ sender: Any?) {
+        guard canTransferToOtherPane() else { return }
+        dualPaneVC.copyToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url))
+    }
+    @objc func moveToOtherPaneAction(_ sender: Any?) {
+        guard canTransferToOtherPane() else { return }
+        dualPaneVC.moveToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url))
+    }
+    func canTransferToOtherPane() -> Bool {
+        let responder = window?.firstResponder
+        let inTextInput = responder is NSTextView || responder is NSTextField
+        return session.activeWorkspace.splitEnabled
+            && !inTextInput
+            && !dualPaneVC.activePaneVC.selectedEntries().isEmpty
+    }
+    @objc func previousTabAction(_ sender: Any?) { cycleActivePaneTab(delta: -1) }
+    @objc func nextTabAction(_ sender: Any?) { cycleActivePaneTab(delta: 1) }
+    private func cycleActivePaneTab(delta: Int) {
+        let side = session.activePaneSide
+        let pane = session.pane(for: side)
+        guard let current = pane.activeTabIndex,
+              let next = TabCycleCalculator.cycledIndex(current: current, count: pane.tabs.count, delta: delta) else { return }
+        _ = session.selectTab(atIndex: next, in: side)
+    }
     @objc func newWorkspaceAction(_ sender: Any?) { promptNewWorkspace() }
     @objc func switchWorkspaceByTag(_ sender: NSMenuItem) { _ = session.selectWorkspace(atIndex: sender.tag) }
     @objc func quickJumpAction(_ sender: Any?) { showQuickJump(initialQuery: "") }

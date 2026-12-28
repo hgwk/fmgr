@@ -49,7 +49,7 @@ public enum CommandPaletteMatcher {
         for (index, item) in items.enumerated() {
             let normTitle = item.title.precomposedStringWithCanonicalMapping.lowercased()
             let normSection = item.sectionPath.precomposedStringWithCanonicalMapping.lowercased()
-            guard let score = matchAllTokens(tokens, title: normTitle, rawTitle: item.title, section: normSection) else {
+            guard let score = matchAllTokens(tokens, title: normTitle, rawTitle: item.title, section: normSection, rawSection: item.sectionPath) else {
                 continue
             }
             ranked.append((item, score, index))
@@ -72,13 +72,14 @@ public enum CommandPaletteMatcher {
         _ tokens: [String],
         title: String,
         rawTitle: String,
-        section: String
+        section: String,
+        rawSection: String
     ) -> Int? {
         var total = 0
         let rawChars = Array(rawTitle.precomposedStringWithCanonicalMapping)
         let titleChars = Array(title)
         for token in tokens {
-            guard let tokenScore = scoreToken(token, title: title, titleChars: titleChars, rawChars: rawChars, section: section) else {
+            guard let tokenScore = scoreToken(token, title: title, titleChars: titleChars, rawChars: rawChars, section: section, rawSection: rawSection) else {
                 return nil
             }
             total += tokenScore
@@ -91,7 +92,8 @@ public enum CommandPaletteMatcher {
         title: String,
         titleChars: [Character],
         rawChars: [Character],
-        section: String
+        section: String,
+        rawSection: String
     ) -> Int? {
         if title == token {
             return 1_000
@@ -105,11 +107,16 @@ public enum CommandPaletteMatcher {
         if title.contains(token) {
             return 500 - min(title.count - token.count, 50)
         }
-        if let fuzzy = FuzzyMatcher.score(query: token, candidate: title) {
-            return 300 + min(max(fuzzy.score, 0), 150)
+        let sectionChars = Array(section)
+        let rawSectionChars = Array(rawSection.precomposedStringWithCanonicalMapping)
+        if section.hasPrefix(token) || containsAtWordBoundary(token: token, titleChars: sectionChars, rawChars: rawSectionChars) {
+            return 380 - min(section.count - token.count, 40)
         }
-        if section.hasPrefix(token) || section.contains(token) {
-            return 120
+        if section.contains(token) {
+            return 310 - min(section.count - token.count, 40)
+        }
+        if let fuzzy = FuzzyMatcher.score(query: token, candidate: title) {
+            return 150 + min(max(fuzzy.score, 0), 100)
         }
         if FuzzyMatcher.score(query: token, candidate: section) != nil {
             return 40

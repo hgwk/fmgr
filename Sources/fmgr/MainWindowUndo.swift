@@ -90,6 +90,14 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = tab.isGroupedByDate ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.copyToOtherPaneAction(_:))
+            || menuItem.action == #selector(MainWindowController.moveToOtherPaneAction(_:)) {
+            return canTransferToOtherPane()
+        }
+        if menuItem.action == #selector(MainWindowController.previousTabAction(_:))
+            || menuItem.action == #selector(MainWindowController.nextTabAction(_:)) {
+            return session.pane(for: session.activePaneSide).tabs.count > 1
+        }
         return true
     }
 

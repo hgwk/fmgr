@@ -224,7 +224,7 @@ guide automatically with no stale skill copy.
 | Quick Jump target (active / new tab / other pane) | `↩` / `⌘↩` / `⌥↩` |
 | New window / Close window | `⌘N` / `⇧⌘W` |
 | New tab / Close tab / Reopen closed tab | `⌘T` / `⌘W` / `⇧⌘T` |
-| Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
+| Switch tab (1–8 / last tab) / Previous or next tab | `⌘1`–`⌘8` / `⌘9` / `⇧⌘[`, `⇧⌘]` |
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
 | Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
 | Reset layout proportions (`1:8:1` / `1:4:4:1`) | `⌃⌘0` |
@@ -233,6 +233,7 @@ guide automatically with no stale skill copy.
 | Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
+| Copy / Move selection to other pane *(macOS may need `Fn+F5`/`Fn+F6`)* | `F5` / `F6` |
 | Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
 | List view / Column view / Grid view | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |

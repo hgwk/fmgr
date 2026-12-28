@@ -113,6 +113,8 @@ enum CommandPaletteMenuCollector {
         case "\t": keyText = "⇥"
         case " ": keyText = "Space"
         case String(UnicodeScalar(NSF2FunctionKey)!): keyText = "F2"
+        case String(UnicodeScalar(NSF5FunctionKey)!): keyText = "F5"
+        case String(UnicodeScalar(NSF6FunctionKey)!): keyText = "F6"
         case String(UnicodeScalar(NSUpArrowFunctionKey)!): keyText = "↑"
         case String(UnicodeScalar(NSDownArrowFunctionKey)!): keyText = "↓"
         case String(UnicodeScalar(NSLeftArrowFunctionKey)!): keyText = "←"

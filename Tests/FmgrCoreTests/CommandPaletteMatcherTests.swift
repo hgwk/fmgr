@@ -22,18 +22,34 @@ struct CommandPaletteMatcherTests {
         #expect(result.dropLast().map(\.id) == ["1", "2", "3", "4", "6", "7", "8"])
     }
 
-    @Test("ranks exact, prefix, word boundary, substring, fuzzy, and section matches in order")
+    @Test("ranks exact, prefix, word boundary, substring, section match, title fuzzy, and section fuzzy in order")
     func rankingTiers() {
         let items = [
-            CommandPaletteItem(id: "sec", title: "Alpha", sectionPath: "Sort Group"),
+            CommandPaletteItem(id: "secFuz", title: "Alpha", sectionPath: "Show Order Tabs"),
             CommandPaletteItem(id: "fuz", title: "Show Order Tabs", sectionPath: "View"),
+            CommandPaletteItem(id: "secSub", title: "Beta", sectionPath: "Unsorted Group"),
+            CommandPaletteItem(id: "sec", title: "Gamma", sectionPath: "View → Sort By"),
             CommandPaletteItem(id: "sub", title: "Unsorted", sectionPath: "View"),
             CommandPaletteItem(id: "bnd", title: "Date Sort", sectionPath: "View"),
             CommandPaletteItem(id: "pre", title: "Sort By Name", sectionPath: "View"),
             CommandPaletteItem(id: "ex", title: "Sort", sectionPath: "View"),
         ]
         let ranked = CommandPaletteMatcher.filter(items: items, query: "sort")
-        #expect(ranked.map(\.id) == ["ex", "pre", "bnd", "sub", "fuz", "sec"])
+        #expect(ranked.map(\.id) == ["ex", "pre", "bnd", "sub", "sec", "secSub", "fuz", "secFuz"])
+    }
+
+    @Test("query sort ranks View → Sort By items strictly above sparse cross-word fuzzy Reset Layout Proportions")
+    func sortRanksSectionHitsAboveSparseFuzzy() {
+        let items = [
+            CommandPaletteItem(id: "reset", title: "Reset Layout Proportions", sectionPath: "View", shortcutDisplay: "⌃⌘0"),
+            CommandPaletteItem(id: "name", title: "Name", sectionPath: "View → Sort By"),
+            CommandPaletteItem(id: "date", title: "Date Modified", sectionPath: "View → Sort By"),
+            CommandPaletteItem(id: "size", title: "Size", sectionPath: "View → Sort By"),
+            CommandPaletteItem(id: "kind", title: "Kind", sectionPath: "View → Sort By"),
+            CommandPaletteItem(id: "group", title: "Group by Date Modified", sectionPath: "View → Sort By"),
+        ]
+        let ranked = CommandPaletteMatcher.filter(items: items, query: "sort")
+        #expect(ranked.map(\.id) == ["name", "date", "size", "kind", "group", "reset"])
     }
 
     @Test("supports multi-token AND matching across title and sectionPath")

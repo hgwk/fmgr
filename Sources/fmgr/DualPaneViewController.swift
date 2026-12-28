@@ -208,8 +208,14 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
             session.setSplitEnabled(true)
         }
         guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
+        let normalizedDest = DirectoryHistory.normalize(destPath)
+        let eligible = urls.filter { DirectoryHistory.normalize($0.deletingLastPathComponent().path) != normalizedDest }
+        guard !eligible.isEmpty else {
+            paneVC(for: fromSide).showTransientStatus("Already in target folder")
+            return
+        }
         do {
-            let moved = try FileOperations.moveItemsWithRecords(urls, toDirectory: URL(fileURLWithPath: destPath))
+            let moved = try FileOperations.moveItemsWithRecords(eligible, toDirectory: URL(fileURLWithPath: destPath))
             if !moved.records.isEmpty { onRecordUndo?(.move(items: moved.records)) }
             if let first = moved.urls.first {
                 session.setSelectedPath(first.path, in: targetSide)

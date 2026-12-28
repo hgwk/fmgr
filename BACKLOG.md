@@ -106,6 +106,6 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure `CommandPaletteMatcher` (multi-token Unicode-safe ranking across title & breadcrumb `sectionPath`, enabled priority) + floating `NSPanel` UI (`View → Command Palette…`) walking `NSApp.mainMenu` live with responder-chain validation and shortcut badges *(inspired by Marta's Action Panel & Files' Command Palette)*.
 - [x] **Archive Contents Preview (Read-Only `.zip` Peek)**
   - Pure `ZipArchiveSummary` inspects local `.zip` files via `/usr/bin/bsdtar -tf` (libarchive UTF-8/Korean safe; 1.5s timeout, 256 KB / 1,000-line cap, filters `__MACOSX`/`.DS_Store`, skips cloud-only files) and renders `Archive` count + selectable `Contents` preview inside Inspector Rich Info *(inspired by Yazi & Marta archive previews)*.
-- [ ] **Dual-Pane Copy/Move Keyboard Shortcuts (`F5` / `F6`) & Tab Cycle**
-  - Optional commander-style quick Copy/Move to Other Pane shortcuts *(inspired by Double Commander & Marta)*, with clean shortcut collision guards.
+- [x] **Dual-Pane Copy/Move Keyboard Shortcuts (`F5` / `F6`) & Tab Cycle**
+  - Added `F5` (`Copy to Other Pane`), `F6` (`Move to Other Pane`, skipping same-directory self-moves), and `⇧⌘[` / `⇧⌘]` (`Show Previous Tab` / `Show Next Tab` via pure `TabCycleCalculator`), with live `NSMenuItemValidation` disabling `F5`/`F6` when split view is closed, selection is empty, or focus is in a text field *(inspired by Double Commander & Marta)*.
 
