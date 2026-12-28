@@ -8,7 +8,6 @@ final class PaneViewController: NSViewController {
     let cardView = PaneCardView()
     let miniHeader = NSView()
     let miniHeaderSeparator = FmgrTheme.hairlineView(horizontal: true)
-    let topAccent = ActivePaneNeonView()
     let miniIcon = NSImageView()
     let miniTitleLabel = NSTextField(labelWithString: "")
     let miniCountLabel = NSTextField(labelWithString: "")
@@ -121,12 +120,10 @@ final class PaneViewController: NSViewController {
         guard let tab = pane.activeTab else { return }
         let isActivePane = session.activePaneSide == side
         let splitActive = session.activeWorkspace.splitEnabled
-        let appearance = view.effectiveAppearance
 
         miniHeader.isHidden = !splitActive
         miniHeaderSeparator.isHidden = true
         miniHeaderHeightConstraint.constant = splitActive ? 28 : 0
-        topAccent.setActive(splitActive && isActivePane, appearance: appearance)
         miniTitleLabel.stringValue = tab.title
         miniTitleLabel.textColor = isActivePane ? .labelColor : FmgrTheme.secondaryInk
         miniIcon.contentTintColor = isActivePane ? FmgrTheme.cobalt : FmgrTheme.secondaryInk

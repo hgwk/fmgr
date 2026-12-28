@@ -21,8 +21,6 @@ extension PaneViewController {
         miniHeader.translatesAutoresizingMaskIntoConstraints = false
         miniHeaderHeightConstraint = miniHeader.heightAnchor.constraint(equalToConstant: 0)
 
-        topAccent.wantsLayer = true
-        topAccent.translatesAutoresizingMaskIntoConstraints = false
         miniIcon.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         miniIcon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium)
         miniIcon.translatesAutoresizingMaskIntoConstraints = false
@@ -44,7 +42,6 @@ extension PaneViewController {
         closeSplitButton.toolTip = "Close Split Pane (⌘\\)"
         closeSplitButton.translatesAutoresizingMaskIntoConstraints = false
 
-        miniHeader.addSubview(topAccent)
         miniHeader.addSubview(miniIcon)
         miniHeader.addSubview(miniTitleLabel)
         miniHeader.addSubview(miniCountLabel)
@@ -80,11 +77,6 @@ extension PaneViewController {
             miniHeader.trailingAnchor.constraint(equalTo: cardView.trailingAnchor),
             miniHeader.topAnchor.constraint(equalTo: cardView.topAnchor),
             miniHeaderHeightConstraint,
-
-            topAccent.leadingAnchor.constraint(equalTo: miniHeader.leadingAnchor, constant: 8),
-            topAccent.trailingAnchor.constraint(equalTo: miniHeader.trailingAnchor, constant: -8),
-            topAccent.bottomAnchor.constraint(equalTo: miniHeader.bottomAnchor),
-            topAccent.heightAnchor.constraint(equalToConstant: 20),
 
             miniIcon.leadingAnchor.constraint(equalTo: miniHeader.leadingAnchor, constant: 10),
             miniIcon.centerYAnchor.constraint(equalTo: miniHeader.centerYAnchor),
