@@ -65,6 +65,7 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
         tableView.action = #selector(rowClicked)
         tableView.onReturn = { [weak self] in self?.sendToSelectedRow() }
         tableView.onEscape = { [weak self] in self?.popover.performClose(nil) }
+        tableView.setAccessibilityLabel("Available terminal panes")
 
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
@@ -82,6 +83,8 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
 
         atPrefixCheckbox.state = Self.lastAtPrefix ? .on : .off
         atPrefixCheckbox.font = .systemFont(ofSize: 11.5)
+        atPrefixCheckbox.toolTip = "Prefix each sent path with @"
+        atPrefixCheckbox.setAccessibilityLabel("Prefix sent paths with @")
         atPrefixCheckbox.target = self
         atPrefixCheckbox.action = #selector(atPrefixToggled)
         atPrefixCheckbox.translatesAutoresizingMaskIntoConstraints = false

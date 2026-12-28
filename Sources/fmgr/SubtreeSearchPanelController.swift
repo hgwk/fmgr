@@ -20,13 +20,6 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
     private var debounceWork: DispatchWorkItem?
     private var selfRetain: SubtreeSearchPanelController?
 
-    private static let dateFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "yyyy-MM-dd HH:mm"
-        return fmt
-    }()
-
     init(
         scopeURL: URL,
         onOpen: @escaping (URL, QuickJumpPanelController.OpenDestination) -> Void,
@@ -68,16 +61,21 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         panel.contentView = root
 
         searchField.placeholderString = "Search in \(DirectoryHistory.displayTitle(for: scopeURL.path))…"
+        searchField.setAccessibilityLabel("Search subfolders")
         searchField.delegate = self
         searchField.translatesAutoresizingMaskIntoConstraints = false
 
         extField.placeholderString = "ext (e.g. pdf)"
+        extField.setAccessibilityLabel("File extension filter")
+        extField.toolTip = "Filter by file extension (e.g. pdf, md)"
         extField.font = FmgrTheme.monoDigit(size: 11.5)
         extField.delegate = self
         extField.translatesAutoresizingMaskIntoConstraints = false
         extField.widthAnchor.constraint(equalToConstant: 100).isActive = true
 
         for option in SearchRecency.allCases { recencyPopup.addItem(withTitle: option.label) }
+        recencyPopup.setAccessibilityLabel("Modified date filter")
+        recencyPopup.toolTip = "Filter by modification date"
         recencyPopup.target = self
         recencyPopup.action = #selector(filterChanged)
         recencyPopup.translatesAutoresizingMaskIntoConstraints = false
@@ -112,11 +110,12 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         tableView.target = self
         tableView.doubleAction = #selector(rowDoubleClicked)
         tableView.onKeyAction = { [weak self] event in self?.handleTableKey(event) ?? false }
+        tableView.setAccessibilityLabel("Subfolder search results")
         scroll.documentView = tableView
 
         let hint = NSTextField(labelWithString: "↩ Open  ·  ⌘↩ New Tab  ·  ⌥↩ Other Pane  ·  Space Quick Look  ·  Esc Close")
         hint.font = .systemFont(ofSize: 10.5)
-        hint.textColor = .tertiaryLabelColor
+        hint.textColor = FmgrTheme.secondaryInk
         hint.translatesAutoresizingMaskIntoConstraints = false
 
         let closeButton = NSButton(title: "Close", target: self, action: #selector(closeClicked))
@@ -125,6 +124,7 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         closeButton.translatesAutoresizingMaskIntoConstraints = false
 
         for sub in [controls, statusLabel, scroll, hint, closeButton] { root.addSubview(sub) }
+        tableView.installEmptyState(in: root, centeredIn: scroll)
         NSLayoutConstraint.activate([
             controls.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
             controls.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
@@ -165,7 +165,8 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         let options = SubtreeSearchOptions(query: searchField.stringValue, fileExtension: extField.stringValue, recency: recency)
         guard let predicate = SubtreeSearchQuery.buildPredicate(options: options) else {
             results = []
-            statusLabel.stringValue = "Enter a name, extension, or recency filter"
+            statusLabel.stringValue = SubtreeSearchTableView.EmptyState.idle.statusText
+            tableView.setEmptyState(.idle)
             tableView.reloadData()
             return
         }
@@ -176,7 +177,8 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         query.sortDescriptors = [NSSortDescriptor(key: kMDItemFSContentChangeDate as String, ascending: false)]
         activeQuery = query
         results = []
-        statusLabel.stringValue = "Searching…"
+        statusLabel.stringValue = SubtreeSearchTableView.EmptyState.searching.statusText
+        tableView.setEmptyState(.searching)
         tableView.reloadData()
 
         let center = NotificationCenter.default
@@ -212,11 +214,14 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
         query.enableUpdates()
         results = collected
         if finished && total == 0 {
-            statusLabel.stringValue = "No matches (path may not be Spotlight-indexed)"
+            statusLabel.stringValue = SubtreeSearchTableView.EmptyState.noMatches.statusText
+            tableView.setEmptyState(.noMatches)
         } else if total > Self.maxResults {
             statusLabel.stringValue = "\(total) results (showing first \(Self.maxResults))"
+            tableView.setEmptyState(nil)
         } else {
             statusLabel.stringValue = "\(total) \(total == 1 ? "result" : "results")"
+            tableView.setEmptyState(total == 0 ? .searching : nil)
         }
         tableView.reloadData()
         if tableView.selectedRow < 0 && !results.isEmpty {
@@ -280,7 +285,7 @@ final class SubtreeSearchPanelController: NSWindowController, NSTableViewDataSou
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard results.indices.contains(row) else { return nil }
         let hit = results[row]
-        let stamp = hit.modifiedAt.map { Self.dateFormatter.string(from: $0) } ?? ""
+        let stamp = hit.modifiedAt.map { SubtreeSearchFormatting.dateFormatter.string(from: $0) } ?? ""
         return SubtreeHitRowView(hit: hit, timestamp: stamp)
     }
 

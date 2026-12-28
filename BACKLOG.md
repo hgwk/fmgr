@@ -80,8 +80,8 @@ Planned improvements and ideas, roughly ordered by priority.
   - Added `FileUndoHistoryStore` persisting the last 30 `.trash` undo batches atomically to `trash-undo-history.json` alongside `session.json` (respects `FMGR_SESSION_PATH`), pruning batches with missing Trash items and recovering cleanly from corrupt/missing files.
 - [x] **Column View Inline Compare Badges & Active-Column Sync**
   - Stored `activeDiffBadges` / `hideIdenticalInCompare` on `ColumnViewController` so async `render()` and `applyFilter()` preserve Compare badges, `Differences Only` filtering, `activeColumnCount`, and unified status summaries across List, Column, and Grid views.
-- [ ] **Light Mode Audit of Sheets & Popovers + Empty-State Polish**
-  - Capture and inspect `STASH` open tray, `BatchRename` sheet, `History` sheet, `SubtreeSearch` sheet, `TerminalPane` popover, and `RX` Inbox popover under both Dark and Light appearances; add keyboard accessibility polish and confirm readable contrast.
+- [x] **Light Mode Audit of Sheets & Popovers + Empty-State Polish**
+  - Audited and visually captured `STASH` tray, `BatchRename` sheet, `History` sheet, `SubtreeSearch` sheet, `TerminalPane` popover, and `RX` Inbox popover in both Light and Dark appearances; fixed collapsed `Replace`/`Suffix` inputs in `BatchRename`, added centered empty states without zebra stripes in `History` & `SubtreeSearch`, replaced faint `.tertiaryLabelColor` hints/empty labels and missing-stash orange with adaptive high-contrast colors, added keyboard `Return`/`Esc` navigation to `AgentInbox`, and added accessibility labels/tooltips across controls.
 - [ ] **Multi-Window UI (`⇧⌘N` / `⌘N` New Window Support)**
   - Leverage the already-isolated `WindowRuntimeState` to support opening independent windows (with shared `SessionStore` safety and clean close lifecycle).
 

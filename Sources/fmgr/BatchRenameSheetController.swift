@@ -64,9 +64,19 @@ final class BatchRenameSheetController: NSWindowController, NSTableViewDataSourc
             field.delegate = self
             field.font = .systemFont(ofSize: 12)
         }
+        for field in [findField, replaceField, prefixField, suffixField] {
+            field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        findField.setAccessibilityLabel("Find text"); replaceField.setAccessibilityLabel("Replace text")
+        prefixField.setAccessibilityLabel("Filename prefix"); suffixField.setAccessibilityLabel("Filename suffix")
+        seqStartField.setAccessibilityLabel("Sequence start number"); seqPadField.setAccessibilityLabel("Sequence digit padding")
+        seqPrefixField.setAccessibilityLabel("Sequence separator"); tableView.setAccessibilityLabel("Batch rename preview")
         for check in [regexCheck, seqCheck, bumpCheck, dateCheck] {
             check.target = self; check.action = #selector(controlChanged)
             check.font = .systemFont(ofSize: 12)
+            check.setContentHuggingPriority(.required, for: .horizontal)
+            check.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
 
         let row1 = hStack([labeled("Find", findField), labeled("Replace", replaceField), regexCheck], spacing: 10)
@@ -74,6 +84,10 @@ final class BatchRenameSheetController: NSWindowController, NSTableViewDataSourc
         seqStartField.widthAnchor.constraint(equalToConstant: 44).isActive = true
         seqPadField.widthAnchor.constraint(equalToConstant: 36).isActive = true
         seqPrefixField.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        for field in [seqStartField, seqPadField, seqPrefixField] {
+            field.setContentHuggingPriority(.required, for: .horizontal)
+            field.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
         let row3 = hStack([seqCheck, labeled("Start", seqStartField), labeled("Pad", seqPadField), labeled("Sep", seqPrefixField)], spacing: 10)
         let row4 = hStack([bumpCheck, dateCheck], spacing: 18)
 
@@ -118,6 +132,8 @@ final class BatchRenameSheetController: NSWindowController, NSTableViewDataSourc
             formStack.topAnchor.constraint(equalTo: root.topAnchor, constant: 16),
             row1.widthAnchor.constraint(equalTo: formStack.widthAnchor),
             row2.widthAnchor.constraint(equalTo: formStack.widthAnchor),
+            findField.widthAnchor.constraint(equalTo: replaceField.widthAnchor),
+            prefixField.widthAnchor.constraint(equalTo: suffixField.widthAnchor),
 
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
@@ -140,6 +156,8 @@ final class BatchRenameSheetController: NSWindowController, NSTableViewDataSourc
         let lbl = NSTextField(labelWithString: title)
         lbl.font = .systemFont(ofSize: 11.5, weight: .medium)
         lbl.textColor = .secondaryLabelColor
+        lbl.setContentHuggingPriority(.required, for: .horizontal)
+        lbl.setContentCompressionResistancePriority(.required, for: .horizontal)
         let s = NSStackView(views: [lbl, field])
         s.orientation = .horizontal; s.alignment = .centerY; s.spacing = 6
         return s
@@ -200,13 +218,13 @@ final class BatchRenameSheetController: NSWindowController, NSTableViewDataSourc
         switch id {
         case "original":
             label.stringValue = item.originalName
-            label.textColor = item.isChanged ? .secondaryLabelColor : .tertiaryLabelColor
+            label.textColor = .secondaryLabelColor
         case "proposed":
             label.stringValue = item.proposedName
-            label.textColor = item.error != nil ? .systemOrange : (item.isChanged ? .labelColor : .tertiaryLabelColor)
+            label.textColor = item.error != nil ? .systemOrange : (item.isChanged ? .labelColor : .secondaryLabelColor)
         default:
             label.stringValue = item.error ?? (item.isChanged ? "Rename" : "Unchanged")
-            label.textColor = item.error != nil ? .systemOrange : (item.isChanged ? FmgrTheme.accentText : .tertiaryLabelColor)
+            label.textColor = item.error != nil ? .systemOrange : (item.isChanged ? FmgrTheme.accentText : .secondaryLabelColor)
         }
         return label
     }

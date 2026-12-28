@@ -34,17 +34,18 @@ final class StashChipView: NSView, NSDraggingSource {
                 string: entry.name,
                 attributes: [
                     .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
-                    .foregroundColor: NSColor.systemOrange.withAlphaComponent(0.85),
+                    .foregroundColor: Self.missingTextColor,
                     .strikethroughStyle: NSUnderlineStyle.single.rawValue,
                 ]
             )
         }
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        removeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Remove from Stash")
+        removeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Remove \(entry.name) from Stash")
         removeButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8, weight: .semibold)
         removeButton.isBordered = false
         removeButton.contentTintColor = FmgrTheme.secondaryInk
+        removeButton.toolTip = "Remove \(entry.name) from Stash"
         removeButton.target = self
         removeButton.action = #selector(removeClicked)
         removeButton.translatesAutoresizingMaskIntoConstraints = false
@@ -78,10 +79,17 @@ final class StashChipView: NSView, NSDraggingSource {
         refreshAppearance()
     }
 
+    private static let missingTextColor = NSColor(name: nil) { appearance in
+        let match = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
+        return (match == .darkAqua || match == .vibrantDark)
+            ? NSColor.systemOrange
+            : NSColor(hex: 0xB84E00)
+    }
+
     private func refreshAppearance() {
         let app = effectiveAppearance
         layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.tabActiveFill, for: app)
-        let border = entry.exists ? FmgrTheme.hairline : NSColor.systemOrange.withAlphaComponent(0.45)
+        let border = entry.exists ? FmgrTheme.hairline : Self.missingTextColor.withAlphaComponent(0.45)
         layer?.borderColor = FmgrTheme.cgColor(border, for: app)
     }
 

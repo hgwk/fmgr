@@ -8,6 +8,7 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
     private let searchField = NSSearchField()
     private let countLabel = NSTextField(labelWithString: "")
     private let clearButton = NSButton(title: "Clear History", target: nil, action: nil)
+    private let emptyLabel = NSTextField(labelWithString: "")
     private let tableView = HistoryTableView()
     private var allEntries: [VisitEntry] = []
     private var filteredEntries: [VisitEntry] = []
@@ -52,6 +53,7 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
         panel.contentView = root
 
         searchField.placeholderString = "Filter history…"
+        searchField.setAccessibilityLabel("Filter visit history")
         searchField.delegate = self
         searchField.translatesAutoresizingMaskIntoConstraints = false
 
@@ -90,11 +92,17 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
         tableView.target = self
         tableView.doubleAction = #selector(rowDoubleClicked)
         tableView.onKeyAction = { [weak self] event in self?.handleTableKey(event) ?? false }
+        tableView.setAccessibilityLabel("Visited folders")
         scroll.documentView = tableView
+
+        emptyLabel.font = .systemFont(ofSize: 12.5)
+        emptyLabel.textColor = FmgrTheme.secondaryInk
+        emptyLabel.alignment = .center
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let hint = NSTextField(labelWithString: "↩ Open  ·  ⌘↩ New Tab  ·  ⌥↩ Other Pane  ·  Esc Close")
         hint.font = .systemFont(ofSize: 10.5)
-        hint.textColor = .tertiaryLabelColor
+        hint.textColor = FmgrTheme.secondaryInk
         hint.translatesAutoresizingMaskIntoConstraints = false
 
         let closeButton = NSButton(title: "Close", target: self, action: #selector(closeClicked))
@@ -102,7 +110,7 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
         closeButton.bezelStyle = .rounded
         closeButton.translatesAutoresizingMaskIntoConstraints = false
 
-        for sub in [header, scroll, hint, closeButton] { root.addSubview(sub) }
+        for sub in [header, scroll, emptyLabel, hint, closeButton] { root.addSubview(sub) }
         NSLayoutConstraint.activate([
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
@@ -112,6 +120,8 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
             scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 10),
             scroll.bottomAnchor.constraint(equalTo: closeButton.topAnchor, constant: -12),
+            emptyLabel.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
 
             hint.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
             hint.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
@@ -140,6 +150,9 @@ final class HistoryPanelController: NSWindowController, NSTableViewDataSource, N
         }
         countLabel.stringValue = "\(filteredEntries.count) \(filteredEntries.count == 1 ? "entry" : "entries")"
         clearButton.isEnabled = !allEntries.isEmpty
+        emptyLabel.isHidden = !filteredEntries.isEmpty
+        emptyLabel.stringValue = allEntries.isEmpty ? "No visit history yet" : "No matching folders"
+        tableView.usesAlternatingRowBackgroundColors = !filteredEntries.isEmpty
         tableView.reloadData()
         if !filteredEntries.isEmpty {
             tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
@@ -235,6 +248,7 @@ private final class HistoryTableView: NSTableView {
 private final class HistoryRowView: NSView {
     init(entry: VisitEntry, timestamp: String) {
         super.init(frame: .zero)
+        toolTip = entry.path
         let icon = NSImageView(image: NSImage(systemSymbolName: "folder", accessibilityDescription: nil)!)
         icon.contentTintColor = FmgrTheme.secondaryInk
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)

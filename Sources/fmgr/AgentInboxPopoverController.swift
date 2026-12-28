@@ -9,7 +9,7 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
     private let countLabel = NSTextField(labelWithString: "")
     private let clearButton = NSButton()
     private let scrollView = NSScrollView()
-    private let tableView = NSTableView()
+    private let tableView = AgentInboxTableView()
     private let emptyLabel = NSTextField(labelWithString: "No recent agent activity.")
     private var records: [AgentDropRecord] = []
 
@@ -51,6 +51,8 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
         clearButton.isBordered = false
         clearButton.font = .systemFont(ofSize: 11, weight: .medium)
         clearButton.contentTintColor = FmgrTheme.secondaryInk
+        clearButton.toolTip = "Clear recent agent drops"
+        clearButton.setAccessibilityLabel("Clear agent inbox")
         clearButton.target = self
         clearButton.action = #selector(clearClicked)
         clearButton.translatesAutoresizingMaskIntoConstraints = false
@@ -76,10 +78,13 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
         tableView.delegate = self
         tableView.target = self
         tableView.action = #selector(rowClicked)
+        tableView.onReturn = { [weak self] in self?.openSelectedRow() }
+        tableView.onEscape = { [weak self] in self?.popover.performClose(nil) }
+        tableView.setAccessibilityLabel("Recent agent drops")
         scrollView.documentView = tableView
 
         emptyLabel.font = .systemFont(ofSize: 12)
-        emptyLabel.textColor = .tertiaryLabelColor
+        emptyLabel.textColor = FmgrTheme.secondaryInk
         emptyLabel.alignment = .center
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -120,6 +125,7 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
         }
         update(records: records)
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+        view.window?.makeFirstResponder(tableView)
     }
 
     func update(records: [AgentDropRecord]) {
@@ -130,6 +136,9 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
         emptyLabel.isHidden = !records.isEmpty
         scrollView.isHidden = records.isEmpty
         tableView.reloadData()
+        if !records.isEmpty {
+            tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        }
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { records.count }
@@ -147,7 +156,11 @@ final class AgentInboxPopoverController: NSViewController, NSTableViewDataSource
     }
 
     @objc private func rowClicked() {
-        let row = tableView.clickedRow
+        openSelectedRow()
+    }
+
+    private func openSelectedRow() {
+        let row = tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow
         guard row >= 0, records.indices.contains(row) else { return }
         let record = records[row]
         popover.performClose(nil)
@@ -167,6 +180,7 @@ private final class AgentDropRowView: NSView {
     init(record: AgentDropRecord, timeText: String) {
         super.init(frame: .zero)
         wantsLayer = true
+        toolTip = record.path
 
         let titleLabel = NSTextField(labelWithString: record.displayName)
         titleLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -254,5 +268,17 @@ private final class AgentDropRowView: NSView {
 
     private func refreshAppearance() {
         senderPill.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+    }
+}
+
+@MainActor
+private final class AgentInboxTableView: NSTableView {
+    var onReturn: (() -> Void)?
+    var onEscape: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 36 || event.keyCode == 76 { onReturn?(); return }
+        if event.keyCode == 53 { onEscape?(); return }
+        super.keyDown(with: event)
     }
 }

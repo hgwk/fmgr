@@ -106,7 +106,7 @@ final class StashTrayView: NSView {
         scrollView.documentView = docView
 
         emptyLabel.font = .systemFont(ofSize: 11.5)
-        emptyLabel.textColor = .tertiaryLabelColor
+        emptyLabel.textColor = FmgrTheme.secondaryInk
         emptyLabel.alignment = .center
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -165,7 +165,12 @@ final class StashTrayView: NSView {
 
         trayIcon.contentTintColor = hasAny ? FmgrTheme.cobalt : FmgrTheme.secondaryInk
         dragAllPill.urls = existingURLs
-        dragAllPill.alphaValue = hasExisting ? 1.0 : 0.4
+        dragAllPill.alphaValue = hasExisting ? 1.0 : 0.55
+        copyHereButton.toolTip = "Copy all existing stashed items into the active folder"
+        moveHereButton.toolTip = "Move all existing stashed items into the active folder"
+        zipHereButton.toolTip = "Create a zip archive from stashed items in the active folder"
+        copyPathsButton.toolTip = "Copy all stashed paths (NFC) to the clipboard"
+        clearButton.toolTip = "Remove all items from Stash"
         copyHereButton.isEnabled = hasExisting
         moveHereButton.isEnabled = hasExisting
         zipHereButton.isEnabled = hasExisting
@@ -259,6 +264,9 @@ private final class StashDragAllView: NSView, NSDraggingSource {
             label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1.5),
         ])
         toolTip = "Drag all existing stashed items to Finder, Mail, or another app"
+        setAccessibilityElement(true)
+        setAccessibilityRole(.handle)
+        setAccessibilityLabel("Drag all stashed items")
         layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
     }
 
