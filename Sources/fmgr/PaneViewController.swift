@@ -123,7 +123,7 @@ final class PaneViewController: NSViewController {
 
         miniHeader.isHidden = !splitActive
         miniHeaderSeparator.isHidden = true
-        miniHeaderHeightConstraint.constant = splitActive ? 28 : 0
+        miniHeaderHeightConstraint.constant = splitActive ? 34 : 0
         miniTitleLabel.stringValue = tab.title
         miniTitleLabel.textColor = isActivePane ? .labelColor : FmgrTheme.secondaryInk
         miniIcon.contentTintColor = isActivePane ? FmgrTheme.cobalt : FmgrTheme.secondaryInk
