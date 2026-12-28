@@ -193,6 +193,7 @@ extension MainWindowController {
     @objc func newWorkspaceAction(_ sender: Any?) { promptNewWorkspace() }
     @objc func switchWorkspaceByTag(_ sender: NSMenuItem) { _ = session.selectWorkspace(atIndex: sender.tag) }
     @objc func quickJumpAction(_ sender: Any?) { showQuickJump(initialQuery: "") }
+    @objc func showCommandPalette(_ sender: Any?) { CommandPaletteController.toggle(relativeTo: window) }
     @objc func findAction(_ sender: Any?) { dualPaneVC.activePaneVC.presentFindBar() }
     @objc func subtreeSearchAction(_ sender: Any?) {
         guard let hostWindow = window else { return }

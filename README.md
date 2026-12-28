@@ -89,7 +89,7 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   image dimensions (`ImageIO`), POSIX permissions, symlink targets, directory
   counts matched to hidden-file state, multi-selection summaries, async rich
   metadata (8-char SHA-256, PDF page count, text line count/heading/snippet,
-  Office `~$` lock hint, and 1-line Git status — skipping cloud-only files), and
+  Office `~$` lock hint, `.zip` archive contents peek, and 1-line Git status — skipping cloud-only files), and
   equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
@@ -217,6 +217,7 @@ guide automatically with no stale skill copy.
 | Settings sheet (CLI, skill, signing, defaults) | `⌘,` |
 | Focus address bar / omnibox | `⌘L` |
 | Quick Jump / Go to Folder | `⌘K` or `⌘P` / `⇧⌘G` |
+| Command Palette (all menu actions) | `⇧⌘P` |
 | Full visit history panel | `⌘Y` |
 | Select latest changed / modified item | `⇧⌘J` |
 | In-folder Find Bar / Find in Subfolders (`NSMetadataQuery`) | `⌘F` / `⇧⌘F` |

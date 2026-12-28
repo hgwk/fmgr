@@ -11,6 +11,7 @@ public struct FileRichMetadata: Equatable, Sendable {
     public let pptxSlideCount: Int?
     public let pptxFirstTitle: String?
     public let xlsxSheetNames: [String]?
+    public let zipSummary: ZipArchiveSummary?
 
     public init(
         sha256Prefix: String? = nil,
@@ -21,7 +22,8 @@ public struct FileRichMetadata: Equatable, Sendable {
         gitSummary: String? = nil,
         pptxSlideCount: Int? = nil,
         pptxFirstTitle: String? = nil,
-        xlsxSheetNames: [String]? = nil
+        xlsxSheetNames: [String]? = nil,
+        zipSummary: ZipArchiveSummary? = nil
     ) {
         self.sha256Prefix = sha256Prefix
         self.textLineCount = textLineCount
@@ -32,6 +34,7 @@ public struct FileRichMetadata: Equatable, Sendable {
         self.pptxSlideCount = pptxSlideCount
         self.pptxFirstTitle = pptxFirstTitle
         self.xlsxSheetNames = xlsxSheetNames
+        self.zipSummary = zipSummary
     }
 
     public var hasAnyValue: Bool {
@@ -44,6 +47,7 @@ public struct FileRichMetadata: Equatable, Sendable {
             || pptxSlideCount != nil
             || pptxFirstTitle != nil
             || (xlsxSheetNames?.isEmpty == false)
+            || zipSummary != nil
     }
 
     private static let maxHashBytes: Int64 = 64 * 1024 * 1024
@@ -93,6 +97,7 @@ public struct FileRichMetadata: Equatable, Sendable {
         var pptxSlideCount: Int?
         var pptxFirstTitle: String?
         var xlsxSheetNames: [String]?
+        var zipSummary: ZipArchiveSummary?
         if fileSize <= maxHashBytes {
             if ext == "xlsx" {
                 xlsxSheetNames = OfficeXMLSummary.loadXLSXSheets(for: resolved)
@@ -101,6 +106,9 @@ public struct FileRichMetadata: Equatable, Sendable {
                 pptxSlideCount = pptx.slideCount
                 pptxFirstTitle = pptx.firstTitle
             }
+        }
+        if ext == "zip" {
+            zipSummary = ZipArchiveSummary.load(for: resolved)
         }
 
         return FileRichMetadata(
@@ -112,7 +120,8 @@ public struct FileRichMetadata: Equatable, Sendable {
             gitSummary: gitSummary,
             pptxSlideCount: pptxSlideCount,
             pptxFirstTitle: pptxFirstTitle,
-            xlsxSheetNames: xlsxSheetNames
+            xlsxSheetNames: xlsxSheetNames,
+            zipSummary: zipSummary
         )
     }
 

@@ -6,6 +6,7 @@ import FmgrCore
 final class InspectorRichInfoView: NSView {
     private let stack = NSStackView()
     private let rowsStack = NSStackView()
+    private let contentsLabel = NSTextField(labelWithString: "Contents")
     private let snippetContainer = NSView()
     private let snippetScroll = NSScrollView()
     private let snippetTextView = NSTextView()
@@ -28,6 +29,11 @@ final class InspectorRichInfoView: NSView {
         rowsStack.alignment = .leading
         rowsStack.spacing = 7
         rowsStack.translatesAutoresizingMaskIntoConstraints = false
+
+        contentsLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        contentsLabel.textColor = FmgrTheme.secondaryInk
+        contentsLabel.isHidden = true
+        contentsLabel.translatesAutoresizingMaskIntoConstraints = false
 
         snippetContainer.wantsLayer = true
         snippetContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -62,6 +68,7 @@ final class InspectorRichInfoView: NSView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(separator)
         stack.addArrangedSubview(rowsStack)
+        stack.addArrangedSubview(contentsLabel)
         stack.addArrangedSubview(snippetContainer)
         addSubview(stack)
 
@@ -93,6 +100,9 @@ final class InspectorRichInfoView: NSView {
             if let sheets = meta.xlsxSheetNames, !sheets.isEmpty {
                 pairs.append(("Sheets", OfficeXMLSummary.formatSheetNames(sheets), .labelColor, false))
             }
+            if let zip = meta.zipSummary {
+                pairs.append(("Archive", zip.formattedSummary, .labelColor, false))
+            }
             if let lines = meta.textLineCount { pairs.append(("Lines", "\(lines)", .labelColor, true)) }
             if let heading = meta.markdownHeading { pairs.append(("Heading", heading, .labelColor, false)) }
             if meta.isOfficeLocked { pairs.append(("Office", "Open in Office", .systemOrange, false)) }
@@ -101,8 +111,11 @@ final class InspectorRichInfoView: NSView {
             pairs.append(("Pages", "\(pages)", .labelColor, true))
         }
 
-        let snippet = metadata?.textSnippet?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let hasSnippet = snippet.map { !$0.isEmpty } ?? false
+        let textSnippet = metadata?.textSnippet?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let zipContents = metadata?.zipSummary?.formattedContents.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isZipPreview = (textSnippet?.isEmpty != false) && (zipContents?.isEmpty == false)
+        let previewText = (textSnippet?.isEmpty == false) ? textSnippet : zipContents
+        let hasSnippet = previewText.map { !$0.isEmpty } ?? false
         guard !pairs.isEmpty || hasSnippet else {
             isHidden = true
             return
@@ -115,10 +128,12 @@ final class InspectorRichInfoView: NSView {
         }
         rowsStack.isHidden = pairs.isEmpty
 
-        if hasSnippet, let snippet {
-            snippetTextView.string = snippet
+        contentsLabel.isHidden = !isZipPreview
+        if hasSnippet, let previewText {
+            snippetTextView.string = previewText
             snippetContainer.isHidden = false
-            snippetHeightConstraint.constant = 116
+            let lineCount = previewText.split(separator: "\n", omittingEmptySubsequences: false).count
+            snippetHeightConstraint.constant = isZipPreview ? min(116, max(42, CGFloat(lineCount * 15 + 16))) : 116
             snippetTextView.sizeToFit()
             snippetTextView.scrollRangeToVisible(NSRange(location: 0, length: 0))
             snippetContainer.needsLayout = true

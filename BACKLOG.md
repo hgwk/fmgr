@@ -102,10 +102,10 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.6.0 — Power User Workflows
 
-- [ ] **Action / Command Palette (`⇧⌘P`)**
-  - Fuzzy-search and invoke menu and pane actions directly from the keyboard *(inspired by Marta's Action Panel & Files' Command Palette)*.
-- [ ] **Archive Contents Preview (Read-Only `.zip` Peek)**
-  - Show file count and top entries inside `.zip` files in Inspector Rich Info using `/usr/bin/zipinfo -1` with timeout and cloud-only skip safety *(inspired by Yazi & Marta archive previews)*.
+- [x] **Action / Command Palette (`⇧⌘P`)**
+  - Pure `CommandPaletteMatcher` (multi-token Unicode-safe ranking across title & breadcrumb `sectionPath`, enabled priority) + floating `NSPanel` UI (`View → Command Palette…`) walking `NSApp.mainMenu` live with responder-chain validation and shortcut badges *(inspired by Marta's Action Panel & Files' Command Palette)*.
+- [x] **Archive Contents Preview (Read-Only `.zip` Peek)**
+  - Pure `ZipArchiveSummary` inspects local `.zip` files via `/usr/bin/bsdtar -tf` (libarchive UTF-8/Korean safe; 1.5s timeout, 256 KB / 1,000-line cap, filters `__MACOSX`/`.DS_Store`, skips cloud-only files) and renders `Archive` count + selectable `Contents` preview inside Inspector Rich Info *(inspired by Yazi & Marta archive previews)*.
 - [ ] **Dual-Pane Copy/Move Keyboard Shortcuts (`F5` / `F6`) & Tab Cycle**
   - Optional commander-style quick Copy/Move to Other Pane shortcuts *(inspired by Double Commander & Marta)*, with clean shortcut collision guards.
 

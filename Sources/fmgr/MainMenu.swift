@@ -99,6 +99,8 @@ enum MainMenu {
 
     private static func viewMenu() -> NSMenuItem {
         let menu = NSMenu(title: "View")
+        menu.addItem(item("Command Palette…", action: #selector(MainWindowController.showCommandPalette(_:)), key: "p", mods: [.command, .shift]))
+        menu.addItem(.separator())
         menu.addItem(item("as List", action: #selector(MainWindowController.listViewAction(_:)), key: "2", mods: [.command, .option]))
         menu.addItem(item("as Columns", action: #selector(MainWindowController.columnViewAction(_:)), key: "3", mods: [.command, .option]))
         menu.addItem(item("as Grid", action: #selector(MainWindowController.gridViewAction(_:)), key: "4", mods: [.command, .option]))
