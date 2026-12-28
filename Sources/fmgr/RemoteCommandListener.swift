@@ -78,25 +78,27 @@ final class RemoteCommandListener {
         case .addBookmark:
             guard let path = command.path else { return }
             let leaf = DirectoryHistory.displayTitle(for: path)
+            var statusMessage: String
+            var changed = false
             if let mark = command.mark {
-                let changed = session.addBookmark(path, mark: mark, color: command.color, resetColor: command.clearColor == true)
-                if changed { session.saveNow() }
-                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
-                    changed ? "Marked \(leaf) •\(mark)" : "Already marked •\(mark)"
-                )
+                changed = session.addBookmark(path, mark: mark, color: command.color, resetColor: command.clearColor == true)
+                statusMessage = changed ? "Marked \(leaf) •\(mark)" : "Already marked •\(mark)"
             } else if let section = command.section {
-                let changed = session.addBookmark(path, toSection: section)
-                if changed { session.saveNow() }
-                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
-                    changed ? "Bookmarked \(leaf) in \(section)" : "Already in \(section)"
-                )
+                changed = session.addBookmark(path, toSection: section)
+                statusMessage = changed ? "Bookmarked \(leaf) in \(section)" : "Already in \(section)"
             } else {
                 let added = session.addPinnedFolders([path])
-                session.saveNow()
-                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
-                    added > 0 ? "Bookmarked \(leaf)" : "Already bookmarked"
-                )
+                changed = added > 0
+                statusMessage = changed ? "Bookmarked \(leaf)" : "Already bookmarked"
             }
+            if command.label != nil || command.clearLabel == true {
+                if session.setBookmarkLabel(command.clearLabel == true ? nil : command.label, for: path) {
+                    changed = true
+                    statusMessage = command.clearLabel == true ? "Cleared label for \(leaf)" : "Labeled \(leaf) as '\(command.label!)'"
+                }
+            }
+            if changed { session.saveNow() }
+            windowController?.dualPaneVC.activePaneVC.showTransientStatus(statusMessage)
         case .removeBookmark:
             guard let path = command.path else { return }
             if let mark = command.mark {
@@ -154,7 +156,7 @@ final class RemoteCommandListener {
     /// the inbox records only a real change, so a repeated sync stays quiet.
     private func changeWorkspaceBookmark(_ command: RemoteCommand, in session: SessionController) {
         guard let path = command.path, let id = session.workspaceID(forTarget: command.workspaceQuery) else { return }
-        let changed: Bool
+        var changed: Bool
         if let mark = command.mark {
             changed = command.action == .addWorkspaceBookmark
                 ? session.addBookmark(path, mark: mark, color: command.color, resetColor: command.clearColor == true, inWorkspace: id)
@@ -167,6 +169,11 @@ final class RemoteCommandListener {
             changed = command.action == .addWorkspaceBookmark
                 ? session.addBookmark(path, toWorkspace: id)
                 : session.removeBookmark(path, fromWorkspace: id)
+        }
+        if command.action == .addWorkspaceBookmark, (command.label != nil || command.clearLabel == true) {
+            if session.setBookmarkLabel(command.clearLabel == true ? nil : command.label, for: path, inWorkspace: id) {
+                changed = true
+            }
         }
         guard changed else { return }
         session.saveNow()

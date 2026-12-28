@@ -8,7 +8,8 @@ enum FileActionPrompts {
         message: String,
         initialValue: String,
         confirmTitle: String,
-        selectStemOnly: Bool = false
+        selectStemOnly: Bool = false,
+        allowEmpty: Bool = false
     ) -> String? {
         let alert = NSAlert()
         alert.messageText = title
@@ -38,7 +39,7 @@ enum FileActionPrompts {
         let response = alert.runModal()
         guard response == .alertFirstButtonReturn else { return nil }
         let value = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.isEmpty ? nil : value
+        return (value.isEmpty && !allowEmpty) ? nil : value
     }
 
     static func confirm(

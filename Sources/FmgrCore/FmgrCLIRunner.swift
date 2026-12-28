@@ -88,12 +88,12 @@ public enum FmgrCLIRunner {
             return try dispatchMutation(RemoteCommand(action: .setWorkspaceBadge, workspaceQuery: target, badge: badge), fallback: { try FmgrCLIOfflineActions.setWorkspaceBadge(target: target, badge: badge, store: env.store) }, env: env)
         case let .workspaceRemove(target):
             return try dispatchMutation(RemoteCommand(action: .deleteWorkspace, workspaceQuery: target), fallback: { try FmgrCLIOfflineActions.deleteWorkspace(target: target, store: env.store) }, env: env)
-        case let .bookmarksList(json, workspace, section, mark):
-            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, section: section, mark: mark, env: env)
-        case let .bookmarkAdd(path, workspace, section, mark, color, resetColor):
-            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor, env: env)
-        case let .bookmarkRemove(path, workspace, section, mark):
-            return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, section: section, mark: mark, env: env)
+        case let .bookmarksList(json, workspace, section, mark, wsExact):
+            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, env: env)
+        case let .bookmarkAdd(path, workspace, section, mark, color, resetColor, wsExact, label, clearLabel):
+            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor, workspaceExact: wsExact, label: label, clearLabel: clearLabel, env: env)
+        case let .bookmarkRemove(path, workspace, section, mark, wsExact):
+            return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, env: env)
         case let .diff(leftPath, rightPath, recursive, json):
             return try FmgrCLIDiffActions.handleDiff(leftPath: leftPath, rightPath: rightPath, recursive: recursive, json: json, env: env)
         case let .skill(subcommand):
@@ -101,14 +101,15 @@ public enum FmgrCLIRunner {
         }
     }
 
-    /// Resolves a workspace by 1-based index, exact case-insensitive name, badge, or substring.
-    public static func findWorkspaceIndex(query: String, in workspaces: [WorkspaceState]) -> Int? {
+    /// Resolves a workspace by 1-based index, exact case-insensitive name, badge, or (unless `exact`) substring.
+    public static func findWorkspaceIndex(query: String, in workspaces: [WorkspaceState], exact: Bool = false) -> Int? {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if let oneBased = Int(trimmed), workspaces.indices.contains(oneBased - 1) { return oneBased - 1 }
         let lower = trimmed.lowercased()
         if let idx = workspaces.firstIndex(where: { $0.name.lowercased() == lower }) { return idx }
         if let idx = workspaces.firstIndex(where: { $0.displayBadge == trimmed }) { return idx }
+        guard !exact else { return nil }
         return workspaces.firstIndex(where: { $0.displayTitle.lowercased().contains(lower) })
     }
 

@@ -1,15 +1,20 @@
 import Foundation
 
 /// `fmgr bm list|add|rm`. Without `--ws` they act on the active workspace. `--ws <target>`
-/// targets another workspace without switching to it. `--mark <tag>` attaches a single-list
-/// status indicator dot (optionally tinted via `--color <preset|#RRGGBB|default>` on `add`),
-/// and `--section <name>` scopes operations to one named bookmark section.
+/// targets another workspace without switching to it (`--ws-exact` disables substring fallback).
+/// `--mark <tag>` attaches a single-list dot (`--color <preset|#RRGGBB|default>` on `add`),
+/// `--section <name>` scopes to one section, and `--label <text|clear>` sets a sidebar alias.
 enum FmgrCLIBookmarkActions {
     static func parseArgs(_ args: [String], cwd: String) throws -> FmgrCLICommand {
-        let (workspace, afterWS) = try extractOption("--ws", from: args)
+        let (wsExact, afterExact) = extractFlag("--ws-exact", from: args)
+        let (workspace, afterWS) = try extractOption("--ws", from: afterExact)
         let (section, afterSec) = try extractOption("--section", from: afterWS)
         let (rawMark, afterMark) = try extractOption("--mark", from: afterSec)
-        let (rawColor, restArgs) = try extractOption("--color", from: afterMark)
+        let (rawColor, afterColor) = try extractOption("--color", from: afterMark)
+        let (rawLabel, restArgs) = try extractOption("--label", from: afterColor)
+        if wsExact && workspace == nil {
+            throw FmgrCLIError.invalidArguments("--ws-exact requires --ws")
+        }
         if section != nil && rawMark != nil {
             throw FmgrCLIError.invalidArguments("Cannot combine --mark and --section")
         }
@@ -17,48 +22,61 @@ enum FmgrCLIBookmarkActions {
             throw FmgrCLIError.invalidArguments("--color requires --mark")
         }
         let mark = BookmarkMark.normalizeTag(rawMark)
-        var color: String?
-        var resetColor = false
+        var color: String?, resetColor = false
         if let rawColor {
-            if BookmarkMarkColor.isResetKeyword(rawColor) {
-                resetColor = true
-            } else if let normalized = BookmarkMarkColor.normalize(rawColor) {
-                color = normalized
-            } else {
+            if BookmarkMarkColor.isResetKeyword(rawColor) { resetColor = true }
+            else if let norm = BookmarkMarkColor.normalize(rawColor) { color = norm }
+            else {
                 throw FmgrCLIError.invalidArguments("Invalid --color '\(rawColor)'. Use one of: \(BookmarkMarkColor.presetDescription()), #RRGGBB, or default.")
             }
         }
+        var label: String?, clearLabel = false
+        if let rawLabel {
+            if rawLabel.lowercased() == "clear" { clearLabel = true } else { label = rawLabel }
+        }
         guard let sub = restArgs.first else {
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
-            return .bookmarksList(json: false, workspace: workspace, section: section, mark: mark)
+            if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
+            return .bookmarksList(json: false, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
         }
         if sub == "--json" {
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
+            if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
             guard restArgs.count == 1 else { throw FmgrCLIError.invalidArguments("Unexpected arguments after --json") }
-            return .bookmarksList(json: true, workspace: workspace, section: section, mark: mark)
+            return .bookmarksList(json: true, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
         }
         let rest = Array(restArgs.dropFirst())
         switch sub {
         case "list":
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
+            if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
             guard rest.isEmpty || rest == ["--json"] else {
-                throw FmgrCLIError.invalidArguments("Usage: fmgr bm list [--mark <tag>|--section <name>] [--ws <target>] [--json]")
+                throw FmgrCLIError.invalidArguments("Usage: fmgr bm list [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--json]")
             }
-            return .bookmarksList(json: rest == ["--json"], workspace: workspace, section: section, mark: mark)
+            return .bookmarksList(json: rest == ["--json"], workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
         case "add":
             guard rest.count <= 1 else {
-                throw FmgrCLIError.invalidArguments("Usage: fmgr bm add [--mark <tag> [--color <c>]|--section <name>] [--ws <target>] [path]")
+                throw FmgrCLIError.invalidArguments("Usage: fmgr bm add [--label <text|clear>] [--mark <tag> [--color <c>]|--section <name>] [--ws <target> [--ws-exact]] [path]")
             }
-            return .bookmarkAdd(path: FmgrCLICommand.resolvePath(rest.first ?? ".", relativeTo: cwd), workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor)
+            return .bookmarkAdd(path: FmgrCLICommand.resolvePath(rest.first ?? ".", relativeTo: cwd), workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor, workspaceExact: wsExact, label: label, clearLabel: clearLabel)
         case "rm", "remove":
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
+            if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
             guard rest.count <= 1 else {
-                throw FmgrCLIError.invalidArguments("Usage: fmgr bm rm [--mark <tag>|--section <name>] [--ws <target>] [path]")
+                throw FmgrCLIError.invalidArguments("Usage: fmgr bm rm [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [path]")
             }
-            return .bookmarkRemove(path: FmgrCLICommand.resolvePath(rest.first ?? ".", relativeTo: cwd), workspace: workspace, section: section, mark: mark)
+            return .bookmarkRemove(path: FmgrCLICommand.resolvePath(rest.first ?? ".", relativeTo: cwd), workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
         default:
             throw FmgrCLIError.invalidArguments("Unknown bookmarks subcommand: \(sub)")
         }
+    }
+
+    static func extractFlag(_ flag: String, from args: [String]) -> (present: Bool, rest: [String]) {
+        var present = false, rest: [String] = []
+        for arg in args {
+            if arg == flag { present = true } else { rest.append(arg) }
+        }
+        return (present, rest)
     }
 
     static func extractOption(_ flag: String, from args: [String]) throws -> (value: String?, rest: [String]) {
@@ -75,9 +93,9 @@ enum FmgrCLIBookmarkActions {
         return (found, rest)
     }
 
-    static func list(json: Bool, workspace: String?, section: String?, mark: String?, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+    static func list(json: Bool, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         let snap = FmgrCLIRunner.loadSnapshot(env.store)
-        let wsIdx = try workspace.map { try workspaceIndex($0, in: snap) } ?? FmgrCLIRunner.activeWorkspaceIndex(in: snap)
+        let wsIdx = try workspace.map { try workspaceIndex($0, exact: workspaceExact, in: snap) } ?? FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         var summary = "bm list"
         if let workspace { summary += " --ws \(workspace)" }
         if let section { summary += " --section \(section)" }
@@ -92,48 +110,60 @@ enum FmgrCLIBookmarkActions {
         return FmgrCLIResult(exitCode: 0, stdout: folders.isEmpty ? "" : folders.joined(separator: "\n") + "\n")
     }
 
-    static func add(path: String, workspace: String?, section: String?, mark: String?, color: String?, resetColor: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        let clearFlag: Bool? = resetColor ? true : nil
+    static func add(path: String, workspace: String?, section: String?, mark: String?, color: String?, resetColor: Bool, workspaceExact: Bool = false, label: String? = nil, clearLabel: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+        let clearColorFlag: Bool? = resetColor ? true : nil
+        let clearLabelFlag: Bool? = clearLabel ? true : nil
         guard let workspace else {
             let target = try FmgrCLIRunner.resolveTarget(path)
-            let cmd = RemoteCommand(action: .addBookmark, path: target.directory, section: section, mark: mark, color: color, clearColor: clearFlag)
+            let cmd = RemoteCommand(action: .addBookmark, path: target.directory, section: section, mark: mark, color: color, clearColor: clearColorFlag, label: label, clearLabel: clearLabelFlag)
             return try FmgrCLIRunner.dispatchMutation(cmd, fallback: {
-                if mark == nil && section == nil { return try FmgrCLIOfflineActions.addBookmark(path: target.directory, store: env.store) }
+                if mark == nil && section == nil && label == nil && !clearLabel {
+                    return try FmgrCLIOfflineActions.addBookmark(path: target.directory, store: env.store)
+                }
                 var snap = FmgrCLIRunner.loadSnapshot(env.store)
                 let idx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
-                if let mark {
-                    let changed = snap.workspaces[idx].addBookmark(target.directory, mark: mark, color: color, resetColor: resetColor)
-                    if changed { try env.store.save(snap) }
-                    return changed ? "Marked \(target.directory) •\(mark)" : "Already marked •\(mark): \(target.directory)"
-                }
-                let changed = snap.workspaces[idx].addBookmark(target.directory, toSection: section!)
+                let (changed, msg) = applyAdd(&snap.workspaces[idx], path: target.directory, targetLabel: nil, section: section, mark: mark, color: color, resetColor: resetColor, label: label, clearLabel: clearLabel)
                 if changed { try env.store.save(snap) }
-                return changed ? "Bookmarked \(target.directory) in section '\(section!)'" : "Already in section '\(section!)': \(target.directory)"
+                return msg
             }, env: env)
         }
         var snap = FmgrCLIRunner.loadSnapshot(env.store)
-        let idx = try workspaceIndex(workspace, in: snap)
+        let idx = try workspaceIndex(workspace, exact: workspaceExact, in: snap)
         let directory = try FmgrCLIRunner.resolveTarget(path).directory
         let title = snap.workspaces[idx].displayTitle
-        let command = RemoteCommand(action: .addWorkspaceBookmark, path: directory, workspaceQuery: snap.workspaces[idx].id.uuidString, name: title, section: section, mark: mark, color: color, clearColor: clearFlag)
+        let command = RemoteCommand(action: .addWorkspaceBookmark, path: directory, workspaceQuery: snap.workspaces[idx].id.uuidString, name: title, section: section, mark: mark, color: color, clearColor: clearColorFlag, label: label, clearLabel: clearLabelFlag)
         return try FmgrCLIRunner.dispatchMutation(command, fallback: {
-            if let mark {
-                guard snap.workspaces[idx].addBookmark(directory, mark: mark, color: color, resetColor: resetColor) else { return "Already marked •\(mark) in \(title): \(directory)" }
-                try env.store.save(snap)
-                return "Marked \(directory) •\(mark) in \(title)"
-            }
-            if let section {
-                guard snap.workspaces[idx].addBookmark(directory, toSection: section) else { return "Already in section '\(section)' of \(title): \(directory)" }
-                try env.store.save(snap)
-                return "Bookmarked \(directory) in section '\(section)' of \(title)"
-            }
-            guard snap.workspaces[idx].addBookmark(directory) else { return "Already bookmarked in \(title): \(directory)" }
-            try env.store.save(snap)
-            return "Bookmarked \(directory) in \(title)"
+            let (changed, msg) = applyAdd(&snap.workspaces[idx], path: directory, targetLabel: title, section: section, mark: mark, color: color, resetColor: resetColor, label: label, clearLabel: clearLabel)
+            if changed { try env.store.save(snap) }
+            return msg
         }, env: env)
     }
 
-    static func remove(path: String, workspace: String?, section: String?, mark: String?, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+    private static func applyAdd(_ ws: inout WorkspaceState, path: String, targetLabel: String?, section: String?, mark: String?, color: String?, resetColor: Bool, label: String?, clearLabel: Bool) -> (Bool, String) {
+        let suffix = targetLabel.map { " in \($0)" } ?? ""
+        var changed = false
+        var msg: String
+        if let mark {
+            changed = ws.addBookmark(path, mark: mark, color: color, resetColor: resetColor)
+            msg = changed ? "Marked \(path) •\(mark)\(suffix)" : "Already marked •\(mark)\(suffix): \(path)"
+        } else if let section {
+            changed = ws.addBookmark(path, toSection: section)
+            msg = changed ? "Bookmarked \(path) in section '\(section)'\(suffix)" : "Already in section '\(section)'\(suffix): \(path)"
+        } else {
+            changed = ws.addBookmark(path)
+            msg = changed ? "Bookmarked \(path)\(suffix)" : "Already bookmarked\(suffix): \(path)"
+        }
+        if label != nil || clearLabel {
+            let labelChanged = ws.setBookmarkLabel(clearLabel ? nil : label, for: path)
+            if labelChanged {
+                changed = true
+                msg = clearLabel ? "Cleared label for \(path)\(suffix)" : "Labeled \(path) as '\(label!)'\(suffix)"
+            }
+        }
+        return (changed, msg)
+    }
+
+    static func remove(path: String, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         let normalized = DirectoryHistory.normalize(path)
         guard let workspace else {
             let cmd = RemoteCommand(action: .removeBookmark, path: normalized, section: section, mark: mark)
@@ -152,7 +182,7 @@ enum FmgrCLIBookmarkActions {
             }, env: env)
         }
         var snap = FmgrCLIRunner.loadSnapshot(env.store)
-        let idx = try workspaceIndex(workspace, in: snap)
+        let idx = try workspaceIndex(workspace, exact: workspaceExact, in: snap)
         let title = snap.workspaces[idx].displayTitle
         let command = RemoteCommand(action: .removeWorkspaceBookmark, path: normalized, workspaceQuery: snap.workspaces[idx].id.uuidString, name: title, section: section, mark: mark)
         return try FmgrCLIRunner.dispatchMutation(command, fallback: {
@@ -172,8 +202,8 @@ enum FmgrCLIBookmarkActions {
         }, env: env)
     }
 
-    private static func workspaceIndex(_ query: String, in snap: SessionSnapshot) throws -> Int {
-        guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: query, in: snap.workspaces) else {
+    private static func workspaceIndex(_ query: String, exact: Bool, in snap: SessionSnapshot) throws -> Int {
+        guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: query, in: snap.workspaces, exact: exact) else {
             throw FmgrCLIError.workspaceNotFound(query)
         }
         return idx

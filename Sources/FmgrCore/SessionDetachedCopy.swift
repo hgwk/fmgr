@@ -26,6 +26,7 @@ extension SessionController {
             bookmarkSectionOrder: src.bookmarkSectionOrder,
             bookmarkSectionByPath: src.bookmarkSectionByPath,
             bookmarkMarks: src.bookmarkMarks,
+            bookmarkLabels: src.bookmarkLabels,
             autoNestBookmarks: src.autoNestBookmarks,
             collapsedBookmarkPaths: src.collapsedBookmarkPaths
         )

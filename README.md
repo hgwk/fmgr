@@ -163,6 +163,7 @@ fmgr bm rm --ws Works ~/Projects/acme  # Remove from that workspace only
 fmgr bm list --ws Works --mark active --json
 fmgr bm add --ws Works --mark active ~/Projects/acme
 fmgr bm add --ws Works --mark active --color purple ~/Projects/acme   # Custom dot color (or #RRGGBB / default)
+fmgr bm add --ws Works --ws-exact --label "Acme API" ~/Projects/acme-api-service
 fmgr bm rm --ws Works --mark active ~/Projects/acme   # Removes dot; keeps manual bookmarks
 fmgr bm list --ws Works --section Active --json
 fmgr bm add --ws Works --section Active ~/Projects/acme

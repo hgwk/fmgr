@@ -112,6 +112,26 @@ extension SidebarViewController {
             menu.addItem(MenuActionItem(title: "Open in New Tab", symbol: "plus.square.on.square") { [weak self] in self?.onOpenFolderNewTab?(path) })
             menu.addItem(MenuActionItem(title: "Open in Other Pane", symbol: "rectangle.split.2x1") { [weak self] in self?.onOpenFolderOtherPane?(path) })
             menu.addItem(.separator())
+            menu.addItem(MenuActionItem(title: "Rename Label…", symbol: "pencil") { [weak self] in
+                guard let self else { return }
+                let existing = self.session.activeWorkspace.bookmarkLabel(for: path) ?? ""
+                if let next = FileActionPrompts.promptForText(
+                    window: self.view.window,
+                    title: "Bookmark Label",
+                    message: "Set a short sidebar alias for \(DirectoryHistory.displayTitle(for: path)). Leave empty to use the folder name.",
+                    initialValue: existing,
+                    confirmTitle: "Save",
+                    allowEmpty: true
+                ) {
+                    self.session.setBookmarkLabel(next.isEmpty ? nil : next, for: path)
+                }
+            })
+            if session.activeWorkspace.bookmarkLabel(for: path) != nil {
+                menu.addItem(MenuActionItem(title: "Clear Label", symbol: "xmark.circle") { [weak self] in
+                    self?.session.setBookmarkLabel(nil, for: path)
+                })
+            }
+            menu.addItem(.separator())
             menu.addItem(MenuActionItem(title: "Remove Bookmark", symbol: "star.slash") { [weak self] in self?.session.togglePinFolder(path) })
             return menu
         case let .recent(path):

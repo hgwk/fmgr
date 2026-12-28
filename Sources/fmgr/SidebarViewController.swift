@@ -159,10 +159,13 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
                 symbolTint: FmgrTheme.secondaryInk
             )
         case let .bookmark(path, _, _, isCurrent, depth, hasChildren, isCollapsed, markTag, markColor):
+            let alias = session.activeWorkspace.bookmarkLabel(for: path)
+            let displayTitle = alias ?? DirectoryHistory.displayTitle(for: path)
+            let baseTip = alias.map { "\($0) — \(path)" } ?? path
             return SidebarActionRowView(
-                title: DirectoryHistory.displayTitle(for: path),
+                title: displayTitle,
                 symbol: isCurrent ? "star.fill" : "folder",
-                tooltip: markTag.map { "\(path) (\($0))" } ?? path,
+                tooltip: markTag.map { "\(baseTip) (\($0))" } ?? baseTip,
                 isCurrent: isCurrent,
                 depth: depth,
                 hasChildren: hasChildren,

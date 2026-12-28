@@ -93,10 +93,19 @@ Planned improvements and ideas, roughly ordered by priority.
   - Track scan caps independently for left and right subtrees so hitting `maxEntries` on the left never prematurely empties the right scan while keeping `truncated` / `truncationReason` reporting intact (`left maxEntries (N)`, `right maxEntries (N)`, `left+right maxEntries (N)`, or `timeout (Ns)`).
 - [x] **Light Mode Sidebar Selection Pill Contrast Polish**
   - Added adaptive `FmgrTheme.sidebarSelectionFill` (`white @ 0.11` dark / `black @ 0.085` light) drawn with `effectiveAppearance.performAsCurrentDrawingAppearance` in `SidebarRowView` so Light Mode selection pills separate crisply on the frosted white card while preserving Dark Mode look.
-- [ ] **Optional `--ws-exact` Guard & Bookmark Alias Labels**
-  - Add a generic exact-match workspace option to prevent partial-match collisions in automation scripts, plus optional short sidebar display labels for deeply named folders.
+- [x] **Optional `--ws-exact` Guard & Bookmark Alias Labels**
+  - Added `--ws-exact` on `fmgr bm` (disabling substring workspace matching via `findWorkspaceIndex(..., exact: true)`), plus `bookmarkLabels` on `WorkspaceState`, CLI `--label <text|clear>` on `fmgr bm add`, and Sidebar `"Rename Label…"` / `"Clear Label"` context actions preserving the real folder path and tooltip.
 - [ ] **Structural Split of Near-300-Line Files**
   - Split `SessionController.swift` (300), `HistoryPanelController.swift` (299), `SubtreeSearchPanelController.swift` (298), `PaneViewController.swift` (296), and `StashTrayView.swift` (295) cleanly to restore headroom below the 300-line cap.
 - [x] **Folder Usage Description Strings in `Info.plist`**
   - Added concise `NSDesktopFolderUsageDescription`, `NSDocumentsFolderUsageDescription`, and `NSDownloadsFolderUsageDescription` copy in `Resources/Info.plist`.
+
+## v0.6.0 — Power User Workflows
+
+- [ ] **Action / Command Palette (`⇧⌘P`)**
+  - Fuzzy-search and invoke menu and pane actions directly from the keyboard *(inspired by Marta's Action Panel & Files' Command Palette)*.
+- [ ] **Archive Contents Preview (Read-Only `.zip` Peek)**
+  - Show file count and top entries inside `.zip` files in Inspector Rich Info using `/usr/bin/zipinfo -1` with timeout and cloud-only skip safety *(inspired by Yazi & Marta archive previews)*.
+- [ ] **Dual-Pane Copy/Move Keyboard Shortcuts (`F5` / `F6`) & Tab Cycle**
+  - Optional commander-style quick Copy/Move to Other Pane shortcuts *(inspired by Double Commander & Marta)*, with clean shortcut collision guards.
 

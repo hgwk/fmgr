@@ -135,6 +135,7 @@ extension WorkspaceState {
             pinnedFolders.removeAll { DirectoryHistory.normalize($0) == normalized }
             bookmarkSectionByPath?.removeValue(forKey: normalized)
             if bookmarkSectionByPath?.isEmpty == true { bookmarkSectionByPath = nil }
+            clearBookmarkLabel(for: normalized)
         }
         return true
     }

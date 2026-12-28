@@ -54,6 +54,7 @@ public struct WorkspaceState: Codable, Equatable, Identifiable, Sendable {
     public var bookmarkSectionOrder: [String]?
     public var bookmarkSectionByPath: [String: String]?
     public var bookmarkMarks: [String: BookmarkMark]?
+    public var bookmarkLabels: [String: String]?
     public var autoNestBookmarks: Bool?
     public var collapsedBookmarkPaths: [String]?
 
@@ -71,6 +72,7 @@ public struct WorkspaceState: Codable, Equatable, Identifiable, Sendable {
         bookmarkSectionOrder: [String]? = nil,
         bookmarkSectionByPath: [String: String]? = nil,
         bookmarkMarks: [String: BookmarkMark]? = nil,
+        bookmarkLabels: [String: String]? = nil,
         autoNestBookmarks: Bool? = nil,
         collapsedBookmarkPaths: [String]? = nil
     ) {
@@ -87,6 +89,7 @@ public struct WorkspaceState: Codable, Equatable, Identifiable, Sendable {
         self.bookmarkSectionOrder = bookmarkSectionOrder
         self.bookmarkSectionByPath = bookmarkSectionByPath
         self.bookmarkMarks = bookmarkMarks
+        self.bookmarkLabels = bookmarkLabels
         self.autoNestBookmarks = autoNestBookmarks
         self.collapsedBookmarkPaths = collapsedBookmarkPaths
     }
@@ -148,6 +151,7 @@ extension WorkspaceState {
         if bookmarkSectionByPath?.isEmpty == true { bookmarkSectionByPath = nil }
         bookmarkMarks?.removeValue(forKey: normalized)
         if bookmarkMarks?.isEmpty == true { bookmarkMarks = nil }
+        clearBookmarkLabel(for: normalized)
         return true
     }
 }

@@ -59,6 +59,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
     public let mark: String?
     public let color: String?
     public let clearColor: Bool?
+    public let label: String?
+    public let clearLabel: Bool?
     public let index: Int?
     public let summary: String?
     public let from: String?
@@ -78,6 +80,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         mark: String? = nil,
         color: String? = nil,
         clearColor: Bool? = nil,
+        label: String? = nil,
+        clearLabel: Bool? = nil,
         index: Int? = nil,
         summary: String? = nil,
         from: String? = nil,
@@ -96,6 +100,8 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         self.mark = mark
         self.color = color
         self.clearColor = clearColor
+        self.label = label
+        self.clearLabel = clearLabel
         self.index = index
         self.summary = summary
         self.from = from

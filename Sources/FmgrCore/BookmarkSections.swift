@@ -87,6 +87,7 @@ extension WorkspaceState {
         if bookmarkSectionByPath?.isEmpty == true { bookmarkSectionByPath = nil }
         bookmarkMarks?.removeValue(forKey: normalized)
         if bookmarkMarks?.isEmpty == true { bookmarkMarks = nil }
+        clearBookmarkLabel(for: normalized)
         return true
     }
 

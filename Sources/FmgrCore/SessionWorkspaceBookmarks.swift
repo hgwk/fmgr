@@ -62,6 +62,12 @@ extension SessionController {
         changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.removeBookmark(path, withMark: mark) }
     }
 
+    /// Sets, updates, or clears (`nil`/blank) the sidebar alias label without switching workspaces.
+    @discardableResult
+    public func setBookmarkLabel(_ label: String?, for path: String, inWorkspace id: UUID? = nil) -> Bool {
+        changeBookmarks(inWorkspace: id ?? activeWorkspace.id) { $0.setBookmarkLabel(label, for: path) }
+    }
+
     /// The workspace a remote command names: its UUID (as the CLI sends it), else `ws switch` matching.
     public func workspaceID(forTarget target: String?) -> UUID? {
         guard let target else { return nil }
