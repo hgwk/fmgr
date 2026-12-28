@@ -112,6 +112,10 @@ extension MainWindowController {
     @objc func toggleGroupByDateAction(_ sender: Any?) { session.toggleGroupByDate() }
     @objc func toggleSplitAction(_ sender: Any?) { session.toggleSplit() }
     @objc func toggleSidebarAction(_ sender: Any?) { session.toggleSidebar() }
+    @objc func resetLayoutProportionsAction(_ sender: Any?) {
+        applyDefaultPaneProportions(resetSplitRatio: true)
+        dualPaneVC.activePaneVC.showTransientStatus("Layout proportions reset")
+    }
     @objc func toggleInspectorAction(_ sender: Any?) {
         let nextVisible = inspectorSplitItem.isCollapsed
         inspectorSplitItem.isCollapsed = !nextVisible

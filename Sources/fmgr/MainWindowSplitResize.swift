@@ -78,4 +78,27 @@ extension MainWindowController {
         window.setFrame(next, display: true, animate: false)
         persistWindowFrame()
     }
+
+    func applyDefaultPaneProportions(resetSplitRatio: Bool) {
+        guard let window else { return }
+        let width = Double(window.contentView?.bounds.width ?? window.frame.width)
+        let sidebarVisible = !sidebarSplitItem.isCollapsed
+        let inspectorVisible = !inspectorSplitItem.isCollapsed
+        let props = PaneProportionCalculator.compute(
+            windowWidth: width,
+            sidebarVisible: sidebarVisible,
+            inspectorVisible: inspectorVisible
+        )
+        rootSplitVC.view.layoutSubtreeIfNeeded()
+        if sidebarVisible {
+            rootSplitVC.splitView.setPosition(CGFloat(props.sidebarWidth), ofDividerAt: 0)
+        }
+        if inspectorVisible {
+            rootSplitVC.splitView.setPosition(CGFloat(width - props.inspectorWidth), ofDividerAt: 1)
+        }
+        if resetSplitRatio && session.activeWorkspace.splitEnabled {
+            session.setSplitRatio(0.5)
+            dualPaneVC.resetSplitDividerToHalf()
+        }
+    }
 }

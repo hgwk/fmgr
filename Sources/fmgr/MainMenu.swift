@@ -110,6 +110,7 @@ enum MainMenu {
         menu.addItem(item("Recursive Compare", action: #selector(MainWindowController.toggleRecursiveCompareAction(_:)), mods: []))
         menu.addItem(item("Toggle Sidebar", action: #selector(MainWindowController.toggleSidebarAction(_:)), key: "s", mods: [.command, .control]))
         menu.addItem(item("Toggle Inspector", action: #selector(MainWindowController.toggleInspectorAction(_:)), key: "i", mods: [.command, .option]))
+        menu.addItem(item("Reset Layout Proportions", action: #selector(MainWindowController.resetLayoutProportionsAction(_:)), key: "0", mods: [.command, .control]))
         menu.addItem(item("Toggle Stash Shelf", action: #selector(MainWindowController.toggleStashAction(_:)), key: "b", mods: [.command, .shift]))
         menu.addItem(item("Toggle Hidden Files", action: #selector(MainWindowController.toggleHiddenAction(_:)), key: ".", mods: [.command, .shift]))
         menu.addItem(item("Fold Sidecars & Lock Files", action: #selector(MainWindowController.toggleFoldSidecarsAction(_:)), key: "m", mods: [.control, .command]))

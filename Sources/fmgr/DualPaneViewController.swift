@@ -115,6 +115,17 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         rightPaneVC.setShowInlineColumnPreview(show)
     }
 
+    func resetSplitDividerToHalf() {
+        guard session.activeWorkspace.splitEnabled else { return }
+        isApplyingSplitState = true
+        splitView.layoutSubtreeIfNeeded()
+        let total = splitView.bounds.width
+        if total > 200 {
+            splitView.setPosition(total * 0.5, ofDividerAt: 0)
+        }
+        isApplyingSplitState = false
+    }
+
     var isStashVisible: Bool { !stashTray.isHidden }
 
     func setStashVisible(_ visible: Bool) {

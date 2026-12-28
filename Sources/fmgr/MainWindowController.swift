@@ -68,11 +68,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
         window.delegate = self
         configureContent(on: window)
+        let hadSavedFrame = isPrimary && session.snapshot.windowFrame != nil
         if isPrimary { restoreWindowFrame(on: window) }
         lastSplitEnabled = session.activeWorkspace.splitEnabled
         wireCallbacks()
         installKeyMonitor()
         syncAll(forceReload: true)
+        if !hadSavedFrame { applyDefaultPaneProportions(resetSplitRatio: false) }
         dualPaneVC.activePaneVC.focusContent()
     }
 

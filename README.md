@@ -225,6 +225,7 @@ guide automatically with no stale skill copy.
 | Switch tab (1–8 / last tab) | `⌘1`–`⌘8` / `⌘9` |
 | Pin tab / Bookmark folder | `⌃⌘P` / `⌘D` |
 | Toggle sidebar / Inspector / Hidden files | `⌃⌘S` / `⌥⌘I` / `⇧⌘.` |
+| Reset layout proportions (`1:8:1` / `1:4:4:1`) | `⌃⌘0` |
 | Fold sidecars & Office lock files | `⌃⌘M` |
 | Fold older file versions (`+N` badge) | `⌃⌘V` |
 | Toggle Stash shelf / Add selection to Stash | `⇧⌘B` / `⌘E` |

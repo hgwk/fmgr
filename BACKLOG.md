@@ -87,8 +87,8 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.5.0 — Polish & Flexibility
 
-- [ ] **Clamped Default Pane Proportions (`1:8:1` / `1:4:4:1`) & Reset Layout**
-  - Compute initial Sidebar / Center / Inspector proportions clamped to practical min/max bounds (`200–314pt` sidebar, `286–394pt` inspector, `0.5` split ratio) and add `View → Reset Layout Proportions` while preserving user-dragged widths.
+- [x] **Clamped Default Pane Proportions (`1:8:1` / `1:4:4:1`) & Reset Layout**
+  - Added pure `PaneProportionCalculator` (`10%` sidebar clamped `200–314pt`, `10%` inspector clamped `286–394pt`, `>= 360pt` main floor with graceful tight-window scaling), applied on initial layout when no saved window frame exists, plus `View → Reset Layout Proportions` (`⌃⌘0`, resets visible panels and `0.5` dual-pane split ratio).
 - [x] **Per-Side `maxEntries` Cap in `DirectoryDiffRecursive`**
   - Track scan caps independently for left and right subtrees so hitting `maxEntries` on the left never prematurely empties the right scan while keeping `truncated` / `truncationReason` reporting intact (`left maxEntries (N)`, `right maxEntries (N)`, `left+right maxEntries (N)`, or `timeout (Ns)`).
 - [x] **Light Mode Sidebar Selection Pill Contrast Polish**
@@ -97,6 +97,6 @@ Planned improvements and ideas, roughly ordered by priority.
   - Add a generic exact-match workspace option to prevent partial-match collisions in automation scripts, plus optional short sidebar display labels for deeply named folders.
 - [ ] **Structural Split of Near-300-Line Files**
   - Split `SessionController.swift` (300), `HistoryPanelController.swift` (299), `SubtreeSearchPanelController.swift` (298), `PaneViewController.swift` (296), and `StashTrayView.swift` (295) cleanly to restore headroom below the 300-line cap.
-- [ ] **Folder Usage Description Strings in `Info.plist`**
-  - Add concise `NSDesktopFolderUsageDescription`, `NSDocumentsFolderUsageDescription`, and `NSDownloadsFolderUsageDescription` copy for clearer first-time macOS permission prompts.
+- [x] **Folder Usage Description Strings in `Info.plist`**
+  - Added concise `NSDesktopFolderUsageDescription`, `NSDocumentsFolderUsageDescription`, and `NSDownloadsFolderUsageDescription` copy in `Resources/Info.plist`.
 
