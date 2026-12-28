@@ -7,11 +7,13 @@ extension PaneViewController {
 
         cardView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(cardView)
+        cardTopConstraint = cardView.topAnchor.constraint(equalTo: view.topAnchor)
+        cardBottomConstraint = cardView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([
             cardView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             cardView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            cardView.topAnchor.constraint(equalTo: view.topAnchor),
-            cardView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            cardTopConstraint,
+            cardBottomConstraint,
         ])
 
         miniHeader.wantsLayer = true
@@ -66,6 +68,8 @@ extension PaneViewController {
         pathLabel.alignment = .right
         pathLabel.translatesAutoresizingMaskIntoConstraints = false
         statusBar.addSubview(statusLabel); statusBar.addSubview(pathLabel); statusBar.addSubview(activityLED)
+        statusLeadingConstraint = statusLabel.leadingAnchor.constraint(equalTo: statusBar.leadingAnchor, constant: 9)
+        activityLEDTrailingConstraint = activityLED.trailingAnchor.constraint(equalTo: statusBar.trailingAnchor, constant: -10)
 
         for sub in [miniHeader, miniHeaderSeparator, findBar, contentHost, statusSeparator, statusBar] {
             cardView.addSubview(sub)
@@ -118,15 +122,24 @@ extension PaneViewController {
             statusBar.bottomAnchor.constraint(equalTo: cardView.bottomAnchor),
             statusBar.heightAnchor.constraint(equalToConstant: 22),
 
-            statusLabel.leadingAnchor.constraint(equalTo: statusBar.leadingAnchor, constant: 9),
+            statusLeadingConstraint,
             statusLabel.centerYAnchor.constraint(equalTo: statusBar.centerYAnchor),
             statusLabel.trailingAnchor.constraint(lessThanOrEqualTo: pathLabel.leadingAnchor, constant: -10),
             pathLabel.trailingAnchor.constraint(equalTo: activityLED.leadingAnchor, constant: -8),
             pathLabel.centerYAnchor.constraint(equalTo: statusBar.centerYAnchor),
             pathLabel.widthAnchor.constraint(lessThanOrEqualTo: statusBar.widthAnchor, multiplier: 0.45),
-            activityLED.trailingAnchor.constraint(equalTo: statusBar.trailingAnchor, constant: -10),
+            activityLEDTrailingConstraint,
             activityLED.centerYAnchor.constraint(equalTo: statusBar.centerYAnchor),
         ])
+    }
+
+    func applySplitCardAppearance(splitActive: Bool, isActivePane: Bool) {
+        cardTopConstraint.constant = splitActive ? 8 : 0
+        cardBottomConstraint.constant = splitActive ? -8 : 0
+        statusLeadingConstraint.constant = splitActive ? 12 : 9
+        activityLEDTrailingConstraint.constant = splitActive ? -12 : -10
+        contentHost.alphaValue = (splitActive && !isActivePane) ? 0.84 : 1.0
+        cardView.setSplitAppearance(splitEnabled: splitActive, isActive: isActivePane)
     }
 
     @objc private func closeSplitClicked() { onCloseSplit?() }

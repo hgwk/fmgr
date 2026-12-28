@@ -23,6 +23,19 @@ enum FmgrTheme {
         dark: NSColor(white: 1.0, alpha: 0.055),
         light: NSColor(white: 1.0, alpha: 0.52)
     )
+    static let splitPaneActiveFill = adaptive(
+        dark: NSColor(white: 0.0, alpha: 0.20),
+        light: NSColor(white: 1.0, alpha: 0.86)
+    )
+    static let splitPaneInactiveFill = adaptive(
+        dark: NSColor(white: 1.0, alpha: 0.015),
+        light: NSColor(white: 1.0, alpha: 0.36)
+    )
+    static let splitPaneActiveBorder = adaptive(
+        dark: cobalt.withAlphaComponent(0.55),
+        light: cobalt.withAlphaComponent(0.45)
+    )
+    static let splitPaneInactiveBorder = hairline
     static let tabActiveFill = adaptive(
         dark: NSColor(white: 1.0, alpha: 0.10),
         light: NSColor(white: 1.0, alpha: 0.68)

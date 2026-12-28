@@ -14,6 +14,8 @@ final class PaneViewController: NSViewController {
     let miniCountLabel = NSTextField(labelWithString: "")
     let closeSplitButton = NSButton()
     var miniHeaderHeightConstraint: NSLayoutConstraint!
+    var cardTopConstraint, cardBottomConstraint: NSLayoutConstraint!
+    var statusLeadingConstraint, activityLEDTrailingConstraint: NSLayoutConstraint!
     let findBar = FindBarView()
     var findBarHeightConstraint: NSLayoutConstraint!
     let contentHost = NSView()
@@ -130,7 +132,7 @@ final class PaneViewController: NSViewController {
         miniIcon.contentTintColor = isActivePane ? FmgrTheme.cobalt : FmgrTheme.secondaryInk
         miniCountLabel.stringValue = pane.tabs.count > 1 ? "\(pane.tabs.count) tabs" : ""
         closeSplitButton.isHidden = side == .left
-        cardView.setActiveBorder(splitActive && isActivePane)
+        applySplitCardAppearance(splitActive: splitActive, isActivePane: isActivePane)
         listVC.currentDirectoryPath = tab.currentPath
         gridVC.currentDirectoryPath = tab.currentPath
         pathLabel.stringValue = VisitHistory.compactPath(tab.currentPath)
