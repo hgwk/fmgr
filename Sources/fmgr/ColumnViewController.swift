@@ -12,6 +12,7 @@ final class ColumnViewController: NSViewController {
     var selectedFile: FileEntry?
     private(set) var activeColumnAllEntries: [FileEntry] = []
     private var recentChangeKeys: Set<String> = []
+    private var bookmarkStates: [String: BookmarkBadgeState] = [:]
     var activeFilterQuery = ""
     var foldSidecars = false
     var foldOlderVersions = false
@@ -98,6 +99,11 @@ final class ColumnViewController: NSViewController {
     func openSelected() { columns.last?.openSelected() }
     func clearFilterState() { activeFilterQuery = "" }
     func setRecentChangeKeys(_ keys: Set<String>) { recentChangeKeys = keys; columns.last?.setRecentChangeKeys(keys) }
+    func setBookmarkStates(_ states: [String: BookmarkBadgeState]) {
+        guard bookmarkStates != states else { return }
+        bookmarkStates = states
+        columns.forEach { $0.setBookmarkStates(states) }
+    }
     func selectAndReveal(path: String) -> Bool { columns.last?.selectAndReveal(path: path) ?? false }
 
     func reload(
@@ -175,6 +181,7 @@ final class ColumnViewController: NSViewController {
             }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
+            col.bookmarkStates = bookmarkStates
             col.foldedVersionCounts = versioned.foldedCountByPath
             col.expandedVersionPaths = versioned.expandedPaths
             if isCurrent {

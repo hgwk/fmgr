@@ -11,6 +11,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     var currentDirectoryPath: String = NSHomeDirectory()
     private var recentChangeKeys: Set<String> = []
     private var officeLockedKeys: Set<String> = []
+    private var bookmarkStates: [String: BookmarkBadgeState] = [:]
     private var foldedVersionCounts: [String: Int] = [:]
     private var expandedVersionPaths: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
@@ -124,6 +125,12 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         officeLockedKeys = keys
     }
 
+    func setBookmarkStates(_ states: [String: BookmarkBadgeState]) {
+        guard bookmarkStates != states else { return }
+        bookmarkStates = states
+        collectionView.reloadData()
+    }
+
     func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
         guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
         foldedVersionCounts = counts
@@ -221,6 +228,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
             entry: entry,
             isRecentlyChanged: recentChangeKeys.contains(changeKey),
             isOfficeLocked: officeLockedKeys.contains(lockKey),
+            bookmarkState: entry.isTraversableDirectory ? bookmarkStates[changeKey] : nil,
             foldedVersionCount: folded,
             isVersionStackExpanded: isExpanded,
             diffBadge: diff

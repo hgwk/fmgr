@@ -7,6 +7,7 @@ final class ColumnEntryCellView: NSTableCellView {
     private let nameField = NSTextField(labelWithString: "")
     private let versionButton = NSButton()
     private let recentDotView = NSView()
+    private let bookmarkBadge = BookmarkIndicatorView()
     private let lockBadgeView = NSImageView()
     private let trailingBadgeView = NSImageView()
     private let diffLabel = NSTextField(labelWithString: "")
@@ -14,6 +15,8 @@ final class ColumnEntryCellView: NSTableCellView {
     private var versionGapConstraint: NSLayoutConstraint!
     private var dotWidthConstraint: NSLayoutConstraint!
     private var dotGapConstraint: NSLayoutConstraint!
+    private var starWidthConstraint: NSLayoutConstraint!
+    private var starGapConstraint: NSLayoutConstraint!
     private var lockWidthConstraint: NSLayoutConstraint!
     private var lockGapConstraint: NSLayoutConstraint!
     private var trailingWidthConstraint: NSLayoutConstraint!
@@ -52,6 +55,8 @@ final class ColumnEntryCellView: NSTableCellView {
         versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = versionButton.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
+        starWidthConstraint = bookmarkBadge.widthAnchor.constraint(equalToConstant: 0)
+        starGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: bookmarkBadge.leadingAnchor, constant: 0)
         lockBadgeView.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Open in Office")
         lockBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .semibold)
         lockBadgeView.contentTintColor = .systemOrange
@@ -61,7 +66,7 @@ final class ColumnEntryCellView: NSTableCellView {
         lockBadgeView.isHidden = true
         lockBadgeView.translatesAutoresizingMaskIntoConstraints = false
         lockWidthConstraint = lockBadgeView.widthAnchor.constraint(equalToConstant: 0)
-        lockGapConstraint = recentDotView.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
+        lockGapConstraint = bookmarkBadge.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
         trailingBadgeView.imageScaling = .scaleProportionallyDown
         trailingBadgeView.setContentHuggingPriority(.required, for: .horizontal)
         trailingBadgeView.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -72,7 +77,7 @@ final class ColumnEntryCellView: NSTableCellView {
         diffLabel.isHidden = true
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
         diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, versionButton, recentDotView, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
+        for sub in [iconView, nameField, versionButton, recentDotView, bookmarkBadge, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -81,11 +86,13 @@ final class ColumnEntryCellView: NSTableCellView {
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
-            versionGapConstraint, dotGapConstraint, lockGapConstraint,
+            versionGapConstraint, dotGapConstraint, starGapConstraint, lockGapConstraint,
             versionButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             versionWidthConstraint, versionButton.heightAnchor.constraint(equalToConstant: 15),
             recentDotView.centerYAnchor.constraint(equalTo: centerYAnchor),
             dotWidthConstraint, recentDotView.heightAnchor.constraint(equalToConstant: 5),
+            bookmarkBadge.centerYAnchor.constraint(equalTo: centerYAnchor),
+            starWidthConstraint, bookmarkBadge.heightAnchor.constraint(equalToConstant: 12),
             lockBadgeView.trailingAnchor.constraint(equalTo: trailingBadgeView.leadingAnchor, constant: -4),
             lockBadgeView.centerYAnchor.constraint(equalTo: centerYAnchor),
             lockWidthConstraint, lockBadgeView.heightAnchor.constraint(equalToConstant: 12),
@@ -103,15 +110,20 @@ final class ColumnEntryCellView: NSTableCellView {
         fatalError("init(coder:) is unavailable")
     }
 
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { bookmarkBadge.updateBackgroundStyle(backgroundStyle) }
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
         versionButton.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
+        bookmarkBadge.updateBackgroundStyle(backgroundStyle)
     }
 
     @objc private func versionClicked() { onToggleVersionStack?() }
 
-    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, diffBadge: DiffBadge? = nil, foldedVersionCount: Int = 0, isVersionStackExpanded: Bool = false) {
+    func configure(entry: FileEntry, isRecentlyChanged: Bool = false, isOfficeLocked: Bool = false, bookmarkState: BookmarkBadgeState? = nil, diffBadge: DiffBadge? = nil, foldedVersionCount: Int = 0, isVersionStackExpanded: Bool = false) {
         let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
         iconView.image = IconCache.shared.icon(for: entry, size: 16)
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
@@ -140,6 +152,9 @@ final class ColumnEntryCellView: NSTableCellView {
         recentDotView.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)
         dotWidthConstraint.constant = isRecentlyChanged ? 5 : 0
         dotGapConstraint.constant = isRecentlyChanged ? -4 : 0
+        let bmWidth = bookmarkBadge.configure(state: bookmarkState, backgroundStyle: backgroundStyle)
+        starWidthConstraint.constant = bmWidth
+        starGapConstraint.constant = bmWidth > 0 ? -4 : 0
         lockBadgeView.isHidden = !isOfficeLocked
         lockWidthConstraint.constant = isOfficeLocked ? 12 : 0
         lockGapConstraint.constant = isOfficeLocked ? -4 : 0

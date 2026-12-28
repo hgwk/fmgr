@@ -154,14 +154,7 @@ final class SidebarActionRowView: NSTableCellView {
 
     private func refreshMarkDot() {
         guard let tag = markTag else { return }
-        let color: NSColor
-        switch tag {
-        case "active": color = FmgrTheme.cobalt
-        case "hold", "paused", "warn": color = SettingsEnvironment.warningColor
-        case "done", "ok": color = SettingsEnvironment.positiveColor
-        default: color = FmgrTheme.secondaryInk
-        }
-        markDot.layer?.backgroundColor = FmgrTheme.cgColor(color, for: effectiveAppearance)
+        markDot.layer?.backgroundColor = FmgrTheme.cgColor(BookmarkBadgeSupport.markColor(for: tag), for: effectiveAppearance)
     }
 
     @objc private func addClicked() { onAdd?() }

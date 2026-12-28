@@ -20,6 +20,7 @@ final class GridItemView: NSCollectionViewItem {
     private let nameLabel = NSTextField(wrappingLabelWithString: "")
     private let changeDot = NSView()
     private let lockBadge = NSImageView()
+    private let bookmarkBadge = BookmarkIndicatorView(pointSize: 10)
     private let cloudBadge = NSImageView()
     private let versionButton = NSButton()
     private let diffLabel = NSTextField(labelWithString: "")
@@ -93,7 +94,7 @@ final class GridItemView: NSCollectionViewItem {
 
         root.addSubview(cardLayerView)
         thumbContainer.addSubview(thumbView)
-        for sub in [thumbContainer, nameLabel, changeDot, lockBadge, cloudBadge, versionButton, diffLabel] { cardLayerView.addSubview(sub) }
+        for sub in [thumbContainer, nameLabel, changeDot, lockBadge, bookmarkBadge, cloudBadge, versionButton, diffLabel] { cardLayerView.addSubview(sub) }
 
         NSLayoutConstraint.activate([
             cardLayerView.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 2),
@@ -117,6 +118,9 @@ final class GridItemView: NSCollectionViewItem {
             changeDot.heightAnchor.constraint(equalToConstant: 5),
             lockBadge.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
             lockBadge.topAnchor.constraint(equalTo: thumbContainer.bottomAnchor, constant: -14),
+            bookmarkBadge.leadingAnchor.constraint(equalTo: cardLayerView.leadingAnchor, constant: 7),
+            bookmarkBadge.topAnchor.constraint(equalTo: thumbContainer.bottomAnchor, constant: -14),
+            bookmarkBadge.heightAnchor.constraint(equalToConstant: 12),
             cloudBadge.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -7),
             cloudBadge.topAnchor.constraint(equalTo: cardLayerView.topAnchor, constant: 6),
             versionButton.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -6),
@@ -138,7 +142,7 @@ final class GridItemView: NSCollectionViewItem {
         super.prepareForReuse()
         cancelPendingThumbnail()
         currentPath = nil; thumbView.image = nil; isShowingRealThumbnail = false; applyThumbnailBorder()
-        changeDot.isHidden = true; lockBadge.isHidden = true; cloudBadge.isHidden = true
+        changeDot.isHidden = true; lockBadge.isHidden = true; _ = bookmarkBadge.configure(state: nil); cloudBadge.isHidden = true
         versionButton.isHidden = true; onToggleVersionStack = nil; diffLabel.isHidden = true
     }
 
@@ -148,6 +152,7 @@ final class GridItemView: NSCollectionViewItem {
         entry: FileEntry,
         isRecentlyChanged: Bool,
         isOfficeLocked: Bool,
+        bookmarkState: BookmarkBadgeState? = nil,
         foldedVersionCount: Int,
         isVersionStackExpanded: Bool = false,
         diffBadge: DiffBadge?
@@ -164,6 +169,7 @@ final class GridItemView: NSCollectionViewItem {
         changeDot.isHidden = !isRecentlyChanged
         changeDot.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: view.effectiveAppearance)
         lockBadge.isHidden = !isOfficeLocked
+        _ = bookmarkBadge.configure(state: isOfficeLocked ? nil : bookmarkState)
 
         switch entry.cloudStatus {
         case .cloudOnly: cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only"); cloudBadge.isHidden = false

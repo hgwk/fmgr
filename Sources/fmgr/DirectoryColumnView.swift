@@ -9,8 +9,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
 
     let directoryPath: String
     private var entries: [FileEntry]
-    var recentChangeKeys: Set<String> = []
-    var officeLockedKeys: Set<String> = []
+    var recentChangeKeys: Set<String> = []; var officeLockedKeys: Set<String> = []; var bookmarkStates: [String: BookmarkBadgeState] = [:]
     var diffBadges: [String: DiffBadge] = [:]
     var foldedVersionCounts: [String: Int] = [:]; var expandedVersionPaths: Set<String> = []
     private var widthConstraint: NSLayoutConstraint!
@@ -78,24 +77,15 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         suppressSelection = false
     }
 
-    func setRecentChangeKeys(_ keys: Set<String>) {
-        guard recentChangeKeys != keys else { return }
-        recentChangeKeys = keys
-        guard !entries.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    private func reloadEntriesColumn() {
+        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
     }
-
-    func setDiffBadges(_ badges: [String: DiffBadge]) {
-        guard diffBadges != badges else { return }
-        diffBadges = badges
-        guard !entries.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
-    }
-
+    func setRecentChangeKeys(_ keys: Set<String>) { guard recentChangeKeys != keys else { return }; recentChangeKeys = keys; reloadEntriesColumn() }
+    func setBookmarkStates(_ states: [String: BookmarkBadgeState]) { guard bookmarkStates != states else { return }; bookmarkStates = states; reloadEntriesColumn() }
+    func setDiffBadges(_ badges: [String: DiffBadge]) { guard diffBadges != badges else { return }; diffBadges = badges; reloadEntriesColumn() }
     func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
         guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
-        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths
-        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
+        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths; reloadEntriesColumn()
     }
 
     func selectAndReveal(path: String) -> Bool {
@@ -211,11 +201,13 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         guard entries.indices.contains(row) else { return nil }
         let cell = (tableView.makeView(withIdentifier: Self.cellID, owner: self) as? ColumnEntryCellView)
             ?? ColumnEntryCellView(identifier: Self.cellID)
-        let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entries[row].path))
+        let changeKey = RecentChangeTracker.canonicalKey(entries[row].path)
+        let isRecent = recentChangeKeys.contains(changeKey)
+        let bmState = entries[row].isTraversableDirectory ? bookmarkStates[changeKey] : nil
         let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entries[row].name))
         let badge = diffBadges[DirectoryDiff.canonicalKey(entries[row].name)]
         let entry = entries[row]; let vKey = VersionStackGrouper.canonicalPathKey(entry.path)
-        cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
+        cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, bookmarkState: bmState, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
         cell.onToggleVersionStack = { [weak self] in self?.onToggleVersionStack?(entry) }
         return cell
     }

@@ -13,8 +13,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private let emptyStateLabel = NSTextField(labelWithString: "")
     var entries: [FileEntry] = []
     var currentDirectoryPath: String = NSHomeDirectory()
-    private var recentChangeKeys: Set<String> = []
-    private var officeLockedKeys: Set<String> = []
+    private var recentChangeKeys: Set<String> = []; private var officeLockedKeys: Set<String> = []; private var bookmarkStates: [String: BookmarkBadgeState] = [:]
     private var diffBadges: [String: DiffBadge] = [:]
     private var foldedVersionCounts: [String: Int] = [:]; private var expandedVersionPaths: Set<String> = []
     private var isUpdatingSelection = false
@@ -129,31 +128,16 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         isUpdatingSelection = false
     }
 
-    func setRecentChangeKeys(_ keys: Set<String>) {
-        guard recentChangeKeys != keys else { return }
-        recentChangeKeys = keys
-        guard !entries.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
+    private func reloadNameColumn() {
+        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
     }
-
-    func setOfficeLockedKeys(_ keys: Set<String>) {
-        guard officeLockedKeys != keys else { return }
-        officeLockedKeys = keys
-        guard !entries.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
-    }
-
-    func setDiffBadges(_ badges: [String: DiffBadge]) {
-        guard diffBadges != badges else { return }
-        diffBadges = badges
-        guard !entries.isEmpty else { return }
-        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0))
-    }
-
+    func setRecentChangeKeys(_ keys: Set<String>) { guard recentChangeKeys != keys else { return }; recentChangeKeys = keys; reloadNameColumn() }
+    func setOfficeLockedKeys(_ keys: Set<String>) { guard officeLockedKeys != keys else { return }; officeLockedKeys = keys; reloadNameColumn() }
+    func setBookmarkStates(_ states: [String: BookmarkBadgeState]) { guard bookmarkStates != states else { return }; bookmarkStates = states; reloadNameColumn() }
+    func setDiffBadges(_ badges: [String: DiffBadge]) { guard diffBadges != badges else { return }; diffBadges = badges; reloadNameColumn() }
     func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
         guard foldedVersionCounts != counts || expandedVersionPaths != expandedPaths else { return }
-        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths
-        if !entries.isEmpty { tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<entries.count), columnIndexes: IndexSet(integer: 0)) }
+        foldedVersionCounts = counts; expandedVersionPaths = expandedPaths; reloadNameColumn()
     }
 
     func selectAndReveal(path: String) -> Bool {
@@ -197,11 +181,13 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         if colID == Self.nameColID {
             let cell = (tableView.makeView(withIdentifier: colID, owner: self) as? NameCellView)
                 ?? NameCellView(identifier: colID)
-            let isRecent = recentChangeKeys.contains(RecentChangeTracker.canonicalKey(entry.path))
+            let changeKey = RecentChangeTracker.canonicalKey(entry.path)
+            let isRecent = recentChangeKeys.contains(changeKey)
+            let bmState = entry.isTraversableDirectory ? bookmarkStates[changeKey] : nil
             let isLocked = officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name))
             let badge = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
             let vKey = VersionStackGrouper.canonicalPathKey(entry.path)
-            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
+            cell.configure(entry: entry, isRecentlyChanged: isRecent, isOfficeLocked: isLocked, bookmarkState: bmState, diffBadge: badge, foldedVersionCount: foldedVersionCounts[vKey] ?? 0, isVersionStackExpanded: expandedVersionPaths.contains(vKey))
             cell.onToggleVersionStack = { [weak self] in self?.onToggleVersionStack?(entry) }
             return cell
         }

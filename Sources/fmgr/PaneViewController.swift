@@ -130,6 +130,7 @@ final class PaneViewController: NSViewController {
         miniCountLabel.stringValue = pane.tabs.count > 1 ? "\(pane.tabs.count) tabs" : ""
         closeSplitButton.isHidden = side == .left
         applySplitCardAppearance(splitActive: splitActive, isActivePane: isActivePane)
+        syncBookmarkedKeys(from: session.activeWorkspace)
         listVC.currentDirectoryPath = tab.currentPath
         gridVC.currentDirectoryPath = tab.currentPath
         pathLabel.stringValue = VisitHistory.compactPath(tab.currentPath)

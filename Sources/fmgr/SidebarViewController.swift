@@ -151,8 +151,13 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         case let .sectionHeader(title):
             return SidebarSectionHeaderView(title: title)
         case let .bookmarksEmptyHint(section):
-            let text = section == nil ? "Drop folder to bookmark" : "Drop folder or bookmark here"
-            return SidebarActionRowView(title: text, symbol: "plus.circle.dashed", tooltip: text, symbolTint: .tertiaryLabelColor)
+            let text = "Drop folders here"
+            return SidebarActionRowView(
+                title: text,
+                symbol: "plus.circle.dashed",
+                tooltip: section == nil ? "Drop folders here to bookmark" : "Drop folders here to add to \(section!)",
+                symbolTint: FmgrTheme.secondaryInk
+            )
         case let .bookmark(path, _, _, isCurrent, depth, hasChildren, isCollapsed, markTag):
             return SidebarActionRowView(
                 title: DirectoryHistory.displayTitle(for: path),
