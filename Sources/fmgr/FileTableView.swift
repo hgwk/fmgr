@@ -40,11 +40,22 @@ final class FileTableView: NSTableView {
     }
 }
 
-/// Completely transparent unselected row view so behind-window glass stays uniform across lists and columns.
+/// Transparent row view with rounded selection pills so behind-window glass stays uniform across lists and columns.
 @MainActor
 final class ClearTableRowView: NSTableRowView {
     override func drawBackground(in dirtyRect: NSRect) {
         // Leave row background transparent so the unified glass layer shows cleanly.
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard selectionHighlightStyle != .none else { return }
+        let pillRect = bounds.insetBy(dx: 4, dy: 1)
+        let path = NSBezierPath(roundedRect: pillRect, xRadius: 6, yRadius: 6)
+        let fill = isEmphasized
+            ? NSColor.selectedContentBackgroundColor
+            : NSColor.unemphasizedSelectedContentBackgroundColor
+        fill.setFill()
+        path.fill()
     }
 }
 
