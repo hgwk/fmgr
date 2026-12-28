@@ -160,6 +160,9 @@ fmgr bm rm .                           # Remove bookmark
 fmgr bm --ws 2 --json                  # List another workspace's bookmarks (index, badge, or name)
 fmgr bm add --ws 💼 ~/Projects/acme    # Bookmark into that workspace; the active one stays put
 fmgr bm rm --ws Works ~/Projects/acme  # Remove from that workspace only
+fmgr bm list --ws Works --section Active --json
+fmgr bm add --ws Works --section Active ~/Projects/acme
+fmgr bm rm --ws Works --section Active ~/Projects/acme
 
 fmgr tabs --all --json                 # List open tabs (--all includes all workspaces)
 fmgr tab pin                           # Toggle pin on active tab

@@ -41,6 +41,60 @@ extension WorkspaceState {
         return groups
     }
 
+    /// Returns bookmarks assigned to the named section (case-insensitive), preserving `pinnedFolders` order.
+    public func bookmarks(inSection name: String) -> [String] {
+        guard let resolved = matchingSectionTitle(for: name) else { return [] }
+        let map = bookmarkSectionByPath ?? [:]
+        return pinnedFolders
+            .map(DirectoryHistory.normalize)
+            .filter { map[$0] == resolved }
+    }
+
+    /// Adds (or moves) `path` into `name`, creating the section if absent.
+    /// Returns `false` if the section name is blank or `path` is already assigned to that section.
+    @discardableResult
+    public mutating func addBookmark(_ path: String, toSection name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let normalized = DirectoryHistory.normalize(path)
+        let resolvedTitle: String
+        if let existing = matchingSectionTitle(for: trimmed) {
+            resolvedTitle = existing
+        } else {
+            var order = bookmarkSectionOrder ?? []
+            order.append(trimmed)
+            bookmarkSectionOrder = order
+            resolvedTitle = trimmed
+        }
+        let wasPresent = pinnedFolders.contains(normalized)
+        let wasHere = bookmarkSectionByPath?[normalized] == resolvedTitle
+        if wasPresent && wasHere { return false }
+        if !wasPresent { pinnedFolders.append(normalized) }
+        var map = bookmarkSectionByPath ?? [:]
+        map[normalized] = resolvedTitle
+        bookmarkSectionByPath = map
+        return true
+    }
+
+    /// Removes `path` only when it belongs to `name` (case-insensitive). Leaves ungrouped or other-section bookmarks intact.
+    @discardableResult
+    public mutating func removeBookmark(_ path: String, fromSection name: String) -> Bool {
+        guard let resolved = matchingSectionTitle(for: name) else { return false }
+        let normalized = DirectoryHistory.normalize(path)
+        guard bookmarkSectionByPath?[normalized] == resolved else { return false }
+        pinnedFolders.removeAll { DirectoryHistory.normalize($0) == normalized }
+        bookmarkSectionByPath?.removeValue(forKey: normalized)
+        if bookmarkSectionByPath?.isEmpty == true { bookmarkSectionByPath = nil }
+        return true
+    }
+
+    private func matchingSectionTitle(for name: String) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let lower = trimmed.lowercased()
+        return (bookmarkSectionOrder ?? []).first { $0.lowercased() == lower }
+    }
+
     mutating func rebuildBookmarks(from groups: [BookmarkGroup]) {
         var flat: [String] = []
         var order: [String] = []

@@ -19,9 +19,9 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case workspaceRename(target: String, newName: String)
     case workspaceBadge(target: String, badge: String?)
     case workspaceRemove(target: String)
-    case bookmarksList(json: Bool, workspace: String? = nil)
-    case bookmarkAdd(path: String, workspace: String? = nil)
-    case bookmarkRemove(path: String, workspace: String? = nil)
+    case bookmarksList(json: Bool, workspace: String? = nil, section: String? = nil)
+    case bookmarkAdd(path: String, workspace: String? = nil, section: String? = nil)
+    case bookmarkRemove(path: String, workspace: String? = nil, section: String? = nil)
     case diff(leftPath: String, rightPath: String, recursive: Bool = false, json: Bool)
     case skill(FmgrSkillSubcommand)
 

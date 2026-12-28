@@ -77,14 +77,27 @@ final class RemoteCommandListener {
             session.saveNow(); activateWindow()
         case .addBookmark:
             guard let path = command.path else { return }
-            let added = session.addPinnedFolders([path])
-            session.saveNow()
-            windowController?.dualPaneVC.activePaneVC.showTransientStatus(
-                added > 0 ? "Bookmarked \(DirectoryHistory.displayTitle(for: path))" : "Already bookmarked"
-            )
+            let leaf = DirectoryHistory.displayTitle(for: path)
+            if let section = command.section {
+                let changed = session.addBookmark(path, toSection: section)
+                if changed { session.saveNow() }
+                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
+                    changed ? "Bookmarked \(leaf) in \(section)" : "Already in \(section)"
+                )
+            } else {
+                let added = session.addPinnedFolders([path])
+                session.saveNow()
+                windowController?.dualPaneVC.activePaneVC.showTransientStatus(
+                    added > 0 ? "Bookmarked \(leaf)" : "Already bookmarked"
+                )
+            }
         case .removeBookmark:
-            guard let path = command.path, session.isFolderPinned(path) else { return }
-            session.togglePinFolder(path); session.saveNow()
+            guard let path = command.path else { return }
+            if let section = command.section {
+                if session.removeBookmark(path, fromSection: section) { session.saveNow() }
+            } else if session.isFolderPinned(path) {
+                session.togglePinFolder(path); session.saveNow()
+            }
         case .addWorkspaceBookmark, .removeWorkspaceBookmark:
             changeWorkspaceBookmark(command, in: session)
         case .reopen:
@@ -133,9 +146,16 @@ final class RemoteCommandListener {
     /// the inbox records only a real change, so a repeated sync stays quiet.
     private func changeWorkspaceBookmark(_ command: RemoteCommand, in session: SessionController) {
         guard let path = command.path, let id = session.workspaceID(forTarget: command.workspaceQuery) else { return }
-        let changed = command.action == .addWorkspaceBookmark
-            ? session.addBookmark(path, toWorkspace: id)
-            : session.removeBookmark(path, fromWorkspace: id)
+        let changed: Bool
+        if let section = command.section {
+            changed = command.action == .addWorkspaceBookmark
+                ? session.addBookmark(path, toSection: section, inWorkspace: id)
+                : session.removeBookmark(path, fromSection: section, inWorkspace: id)
+        } else {
+            changed = command.action == .addWorkspaceBookmark
+                ? session.addBookmark(path, toWorkspace: id)
+                : session.removeBookmark(path, fromWorkspace: id)
+        }
         guard changed else { return }
         session.saveNow()
         dropHistory.record(path: path, sender: command.from, note: command.note, actionSummary: command.descriptionSummary)

@@ -39,8 +39,8 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr ws rename <target> <new-name>` — rename workspace
 - `fmgr ws badge <target> <emoji|clear>` — set or clear workspace badge
 - `fmgr ws rm <target>` — delete workspace (last-workspace guard enforced)
-- `fmgr bm|bookmarks [list] [--json] [--ws <target>]` — list active workspace bookmarks, or those of the `--ws` workspace
-- `fmgr bm add|rm [path] [--ws <target>]` — add or remove bookmark (default `.`; file paths bookmark their parent directory); `--ws` resolves like `ws switch` (1-based index, badge, or name), changes only that workspace without switching to it, exits 1 when no workspace matches, and `add` never duplicates
+- `fmgr bm|bookmarks [list] [--section <name>] [--ws <target>] [--json]` — list active workspace bookmarks, or those matching `--ws` and/or `--section` (returns `[]` when a section is absent/empty)
+- `fmgr bm add|rm [path] [--section <name>] [--ws <target>]` — add or remove bookmark (default `.`; file paths bookmark their parent directory); `--ws` resolves like `ws switch` (1-based index, badge, or name) without switching workspaces, `--section` creates/scopes to one named section (case-insensitive) and `rm --section` never removes ungrouped or other-section bookmarks, and `add` never duplicates
 - `fmgr tabs [--all] [--json]` — list open tabs (`--all` spans all workspaces)
 - `fmgr tab close [index] | pin | reset` — close active/1-based tab, toggle pin, or return pinned tab to its home folder
 - `fmgr reopen` — reopen last closed tab (stack cap 50)
@@ -50,6 +50,18 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
 - `fmgr --help | --version` — help or version (`0.3.0`)
+
+## External Bookmark Sync Pattern
+
+Any external script or tracker can keep a dedicated sidebar section in sync without touching manual bookmarks or switching workspaces:
+
+```sh
+# 1. Compute desired absolute folder paths from your source of truth (one per line).
+# 2. Read current managed entries: fmgr bm list --ws Works --section Active --json
+# 3. For each desired path not present: fmgr bm add --ws Works --section Active "$path"
+# 4. For each present path no longer desired: fmgr bm rm --ws Works --section Active "$path"
+# Safe to repeat on a schedule: add/rm are idempotent, quiet when unchanged, and never raise the window.
+```
 
 ## Docs
 

@@ -113,8 +113,8 @@ public enum FmgrSkillInstaller {
 
     - `fmgr j <query>` — print top frecency/bookmark match (`--list`, `--open`, `-n N`).
     - `fmgr ws [list] [--json]` — list workspaces (`switch`, `new`, `rename`, `badge`, `rm`).
-    - `fmgr bm [list] [--json]` — list bookmarks (`add [path]`, `rm [path]`). Add `--ws <target>` (index, badge, or name)
-      to read or change another workspace's bookmarks without switching to it.
+    - `fmgr bm [list] [--section <name>] [--ws <target>] [--json]` — list bookmarks (`add [path]`, `rm [path]`). Add `--ws <target>` (index, badge, or name)
+      to target another workspace without switching, and `--section <name>` to scope reads/writes to one named section (leaving manual bookmarks untouched).
     - `fmgr tabs [--all] [--json]` — list open tabs (`tab pin|reset|close`, `reopen`).
     - `fmgr recent [-n N] [--json]` — list recent visited folders.
 

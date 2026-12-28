@@ -88,12 +88,12 @@ public enum FmgrCLIRunner {
             return try dispatchMutation(RemoteCommand(action: .setWorkspaceBadge, workspaceQuery: target, badge: badge), fallback: { try FmgrCLIOfflineActions.setWorkspaceBadge(target: target, badge: badge, store: env.store) }, env: env)
         case let .workspaceRemove(target):
             return try dispatchMutation(RemoteCommand(action: .deleteWorkspace, workspaceQuery: target), fallback: { try FmgrCLIOfflineActions.deleteWorkspace(target: target, store: env.store) }, env: env)
-        case let .bookmarksList(json, workspace):
-            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, env: env)
-        case let .bookmarkAdd(path, workspace):
-            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, env: env)
-        case let .bookmarkRemove(path, workspace):
-            return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, env: env)
+        case let .bookmarksList(json, workspace, section):
+            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, section: section, env: env)
+        case let .bookmarkAdd(path, workspace, section):
+            return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, env: env)
+        case let .bookmarkRemove(path, workspace, section):
+            return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, section: section, env: env)
         case let .diff(leftPath, rightPath, recursive, json):
             return try FmgrCLIDiffActions.handleDiff(leftPath: leftPath, rightPath: rightPath, recursive: recursive, json: json, env: env)
         case let .skill(subcommand):

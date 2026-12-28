@@ -19,9 +19,10 @@ enum FmgrCLIUsage {
       fmgr ws rename <target> <new-name>      Rename a workspace
       fmgr ws badge <target> <emoji|clear>    Set or clear a workspace badge
       fmgr ws rm <target>                     Delete a workspace
-      fmgr bm|bookmarks [list] [--json] [--ws <target>]
-                                              List bookmarks in active workspace (or the --ws one)
-      fmgr bm add|rm [path] [--ws <target>]   Add or remove a bookmark (default: .)
+      fmgr bm|bookmarks [list] [--section <name>] [--ws <target>] [--json]
+                                              List bookmarks (optionally scoped to one section or --ws workspace)
+      fmgr bm add|rm [path] [--section <name>] [--ws <target>]
+                                              Add or remove a bookmark (default: .); --section creates/scopes safely
                                               --ws: workspace by index, badge, or name; never switches to it
       fmgr tabs [--all] [--json]              List open tabs (--all includes all workspaces)
       fmgr tab close [index]                  Close active tab (or 1-based tab index)
