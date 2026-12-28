@@ -65,5 +65,68 @@ struct TerminalPaneBridgeTests {
         let info = TerminalPaneInfo(id: "block:0000123456", label: "   ", flavor: "terminal", placement: "placed")
         #expect(info.shortID == "123456")
         #expect(info.displayTitle == "shell · 123456")
+        #expect(info.backend == .rex)
+    }
+
+    @Test("parseTmuxPanesOutput parses valid rows, skips blank or malformed lines, and tags tmux backend")
+    func parsesTmuxOutput() {
+        let raw = """
+        %3\tmain:0.1\tzsh
+        %7\tdev:1.0\t
+        malformed-line
+
+        \tmissing-id\tnvim
+        %9\t\tnvim
+        """
+        let panes = TerminalPaneBridge.parseTmuxPanesOutput(raw)
+        #expect(panes.count == 2)
+        #expect(panes[0].id == "%3")
+        #expect(panes[0].label == "main:0.1 (zsh)")
+        #expect(panes[0].backend == .tmux)
+        #expect(panes[0].displayTitle == "main:0.1 (zsh) · %3")
+        #expect(panes[1].id == "%7")
+        #expect(panes[1].label == "dev:1.0")
+    }
+
+    @Test("findTmuxBinary locates executable via PATH env and returns nil when absent")
+    func findsTmuxInTempPath() throws {
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("fmgr-tmux-test-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tempDir) }
+
+        #expect(TerminalPaneBridge.findTmuxBinary(pathEnv: tempDir.path, commonDirs: []) == nil)
+
+        let fakeTmux = tempDir.appendingPathComponent("tmux")
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: fakeTmux)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeTmux.path)
+        #expect(TerminalPaneBridge.findTmuxBinary(pathEnv: tempDir.path, commonDirs: [])?.path == fakeTmux.path)
+    }
+
+    @Test("TerminalAppOptions detects installed candidates and falls back to Terminal when preferred is missing")
+    func terminalAppDetectionAndFallback() {
+        let installed: Set<String> = ["com.apple.Terminal", "com.mitchellh.ghostty"]
+        let provider: (String) -> URL? = { installed.contains($0) ? URL(fileURLWithPath: "/Applications/Fake.app") : nil }
+        let detected = TerminalAppOptions.detected(urlProvider: provider)
+        #expect(detected.map(\.bundleID) == ["com.apple.Terminal", "com.mitchellh.ghostty"])
+        #expect(TerminalAppOptions.resolveBundleID(preferred: "com.mitchellh.ghostty", urlProvider: provider) == "com.mitchellh.ghostty")
+        #expect(TerminalAppOptions.resolveBundleID(preferred: "com.example.missing", urlProvider: provider) == "com.apple.Terminal")
+        #expect(TerminalAppOptions.resolveBundleID(preferred: nil, urlProvider: provider) == "com.apple.Terminal")
+    }
+
+    @Test("SessionSnapshot persists preferredTerminalBundleID and decodes legacy JSON as nil")
+    func preferredTerminalCodable() throws {
+        var snap = SessionController.defaultSnapshot(homePath: "/tmp")
+        #expect(snap.preferredTerminalBundleID == nil)
+        snap.preferredTerminalBundleID = "com.mitchellh.ghostty"
+        let encoded = try JSONEncoder().encode(snap)
+        let decoded = try JSONDecoder().decode(SessionSnapshot.self, from: encoded)
+        #expect(decoded.preferredTerminalBundleID == "com.mitchellh.ghostty")
+
+        var dict = try JSONSerialization.jsonObject(with: encoded) as! [String: Any]
+        dict.removeValue(forKey: "preferredTerminalBundleID")
+        let legacyData = try JSONSerialization.data(withJSONObject: dict)
+        let legacyDecoded = try JSONDecoder().decode(SessionSnapshot.self, from: legacyData)
+        #expect(legacyDecoded.preferredTerminalBundleID == nil)
     }
 }

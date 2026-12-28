@@ -241,7 +241,7 @@ guide automatically with no stale skill copy.
 | Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
-| Send selection to terminal pane (optional `rex` CLI) | `⌃⇧R` |
+| Send selection to terminal pane (`rex` / `tmux`, clipboard fallback) | `⌃⇧R` |
 
 ## Signing and permissions
 

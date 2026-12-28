@@ -57,10 +57,9 @@ extension MainWindowController {
         }
         inspectorVC.onQuickLook = { [weak self] urls in self?.quickLook.toggle(urls: urls) }
         inspectorVC.onReveal = { urls in NSWorkspace.shared.activateFileViewerSelecting(urls) }
-        inspectorVC.onOpenInTerminal = { urls in
-            guard let url = urls.first else { return }
-            let folder = LocalFileSystemEngine().directoryExists(at: url) ? url : url.deletingLastPathComponent()
-            NSWorkspace.shared.open([folder], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration())
+        inspectorVC.onOpenInTerminal = { [weak self] urls in
+            guard let self, let url = urls.first else { return }
+            TerminalLauncher.openDirectory(url, preferredBundleID: self.session.preferredTerminalBundleID)
         }
         inspectorVC.onCopyPath = { urls in
             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(urls.map(\.path).joined(separator: "\n"), forType: .string)
@@ -149,10 +148,24 @@ extension MainWindowController {
     private func presentTerminalPanePopover(for urls: [URL]) {
         guard !urls.isEmpty else { return }
         let paneVC = dualPaneVC.activePaneVC
-        let popover = TerminalPanePopoverController(urls: urls) { [weak paneVC] msg in
-            paneVC?.showTransientStatus(msg)
+        Task { @MainActor [weak paneVC] in
+            let panes = await Task.detached(priority: .userInitiated) {
+                TerminalPaneBridge.listAllPanes()
+            }.value
+            guard let paneVC else { return }
+            if panes.isEmpty {
+                let payload = TerminalPaneBridge.formatPathsPayload(urls)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(payload, forType: .string)
+                let noun = urls.count == 1 ? "path" : "paths"
+                paneVC.showTransientStatus("Copied \(urls.count) \(noun) (no active rex/tmux panes)")
+                return
+            }
+            let popover = TerminalPanePopoverController(urls: urls, preloadedPanes: panes) { [weak paneVC] msg in
+                paneVC?.showTransientStatus(msg)
+            }
+            popover.present(relativeTo: paneVC.activityLED)
         }
-        popover.present(relativeTo: paneVC.activityLED)
     }
     private func openDirectoryInTerminalSplit(_ url: URL) {
         let dir = LocalFileSystemEngine().directoryExists(at: url) ? url : url.deletingLastPathComponent()

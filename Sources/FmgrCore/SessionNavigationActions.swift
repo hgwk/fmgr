@@ -189,4 +189,16 @@ extension SessionController {
         mutateSnapshot { $0.isDownloadsCollapsed = !($0.isDownloadsCollapsed ?? true) }
         didMutate()
     }
+
+    public var preferredTerminalBundleID: String? {
+        snapshot.preferredTerminalBundleID
+    }
+
+    public func setPreferredTerminal(bundleID: String?) {
+        let trimmed = bundleID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = (trimmed?.isEmpty == false) ? trimmed : nil
+        guard snapshot.preferredTerminalBundleID != normalized else { return }
+        mutateSnapshot { $0.preferredTerminalBundleID = normalized }
+        didMutate()
+    }
 }

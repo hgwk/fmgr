@@ -11,14 +11,17 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
     private let tableView = TerminalPaneTableView()
     private let scrollView = NSScrollView()
     private let emptyLabel = NSTextField(labelWithString: "Loading panes…")
+    private let copyFallbackButton = NSButton(title: "Copy Paths", target: nil, action: nil)
     private let atPrefixCheckbox = NSButton(checkboxWithTitle: "Prefix with @", target: nil, action: nil)
     private let refreshButton = NSButton()
+    private let preloadedPanes: [TerminalPaneInfo]?
     private var panes: [TerminalPaneInfo] = []
     private var tableHeightConstraint: NSLayoutConstraint!
     private var loadGeneration = 0
 
-    init(urls: [URL], onStatus: @escaping (String) -> Void) {
+    init(urls: [URL], preloadedPanes: [TerminalPaneInfo]? = nil, onStatus: @escaping (String) -> Void) {
         self.targetURLs = urls
+        self.preloadedPanes = preloadedPanes
         self.onStatus = onStatus
         super.init(nibName: nil, bundle: nil)
         popover.behavior = .transient
@@ -32,7 +35,11 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
     func present(relativeTo anchorView: NSView) {
         let bounds = anchorView.bounds
         popover.show(relativeTo: bounds, of: anchorView, preferredEdge: .maxY)
-        loadPanes()
+        if let preloadedPanes {
+            applyPanes(preloadedPanes)
+        } else {
+            loadPanes()
+        }
         view.window?.makeFirstResponder(tableView)
     }
 
@@ -81,6 +88,13 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
         emptyLabel.lineBreakMode = .byWordWrapping
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
 
+        copyFallbackButton.bezelStyle = .rounded
+        copyFallbackButton.controlSize = .small
+        copyFallbackButton.target = self
+        copyFallbackButton.action = #selector(copyPathsFallbackClicked)
+        copyFallbackButton.isHidden = true
+        copyFallbackButton.translatesAutoresizingMaskIntoConstraints = false
+
         atPrefixCheckbox.state = Self.lastAtPrefix ? .on : .off
         atPrefixCheckbox.font = .systemFont(ofSize: 11.5)
         atPrefixCheckbox.toolTip = "Prefix each sent path with @"
@@ -98,7 +112,7 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
         let topRule = FmgrTheme.hairlineView(horizontal: true)
         let bottomRule = FmgrTheme.hairlineView(horizontal: true)
 
-        for sub in [title, refreshButton, topRule, scrollView, emptyLabel, bottomRule, atPrefixCheckbox, countLabel] {
+        for sub in [title, refreshButton, topRule, scrollView, emptyLabel, copyFallbackButton, bottomRule, atPrefixCheckbox, countLabel] {
             root.addSubview(sub)
         }
         NSLayoutConstraint.activate([
@@ -121,7 +135,9 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
 
             emptyLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
             emptyLabel.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            emptyLabel.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor, constant: -10),
+            copyFallbackButton.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            copyFallbackButton.topAnchor.constraint(equalTo: emptyLabel.bottomAnchor, constant: 6),
 
             bottomRule.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             bottomRule.trailingAnchor.constraint(equalTo: root.trailingAnchor),
@@ -143,41 +159,39 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
     @objc private func refreshClicked() { loadPanes() }
     @objc private func atPrefixToggled() { Self.lastAtPrefix = (atPrefixCheckbox.state == .on) }
     @objc private func rowClicked() { sendToSelectedRow() }
+    @objc private func copyPathsFallbackClicked() {
+        let payload = TerminalPaneBridge.formatPathsPayload(targetURLs, atPrefix: atPrefixCheckbox.state == .on)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(payload, forType: .string)
+        let noun = targetURLs.count == 1 ? "path" : "paths"
+        popover.performClose(nil)
+        onStatus("Copied \(targetURLs.count) \(noun) (no active rex/tmux panes)")
+    }
+
+    private func applyPanes(_ found: [TerminalPaneInfo]) {
+        panes = found
+        emptyLabel.stringValue = "No active rex/tmux panes"
+        emptyLabel.isHidden = !found.isEmpty
+        copyFallbackButton.isHidden = !found.isEmpty
+        tableHeightConstraint.constant = found.isEmpty ? 72 : min(220, max(56, CGFloat(found.count) * 32))
+        tableView.reloadData()
+        if !found.isEmpty {
+            tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        }
+    }
 
     private func loadPanes() {
         loadGeneration += 1
         let gen = loadGeneration
-        guard let rexURL = TerminalPaneBridge.findRexBinary() else {
-            panes = []
-            emptyLabel.stringValue = "rex CLI not found"
-            emptyLabel.isHidden = false
-            tableView.reloadData()
-            return
-        }
         emptyLabel.stringValue = "Loading panes…"
         emptyLabel.isHidden = !panes.isEmpty
+        copyFallbackButton.isHidden = true
         Task { @MainActor [weak self] in
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { try TerminalPaneBridge.listPanes(rexURL: rexURL) }
+            let found = await Task.detached(priority: .userInitiated) {
+                TerminalPaneBridge.listAllPanes()
             }.value
             guard let self, self.loadGeneration == gen else { return }
-            switch result {
-            case let .success(found):
-                self.panes = found
-                self.emptyLabel.stringValue = "No terminal panes found"
-                self.emptyLabel.isHidden = !found.isEmpty
-                let targetHeight = min(220, max(56, CGFloat(found.count) * 32))
-                self.tableHeightConstraint.constant = targetHeight
-                self.tableView.reloadData()
-                if !found.isEmpty {
-                    self.tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
-                }
-            case let .failure(error):
-                self.panes = []
-                self.emptyLabel.stringValue = error.localizedDescription
-                self.emptyLabel.isHidden = false
-                self.tableView.reloadData()
-            }
+            self.applyPanes(found)
         }
     }
 
@@ -190,7 +204,7 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
         popover.performClose(nil)
         Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .userInitiated) {
-                Result { try TerminalPaneBridge.sendPaths(urls, toBlockID: pane.id, atPrefix: atPrefix) }
+                Result { try TerminalPaneBridge.sendPaths(urls, to: pane, atPrefix: atPrefix) }
             }.value
             switch result {
             case .success:
@@ -215,15 +229,24 @@ final class TerminalPanePopoverController: NSViewController, NSTableViewDataSour
         let label = NSTextField(labelWithString: pane.displayTitle)
         label.font = FmgrTheme.monoDigit(size: 11.5, weight: .medium)
         label.lineBreakMode = .byTruncatingMiddle
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         label.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(icon); cell.addSubview(label)
+        let badge = NSTextField(labelWithString: pane.backend.rawValue)
+        badge.font = FmgrTheme.monoDigit(size: 9.5, weight: .semibold)
+        badge.textColor = FmgrTheme.secondaryInk
+        badge.setContentHuggingPriority(.required, for: .horizontal)
+        badge.setContentCompressionResistancePriority(.required, for: .horizontal)
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(icon); cell.addSubview(label); cell.addSubview(badge)
         NSLayoutConstraint.activate([
             icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 12),
             icon.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 16),
             label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
-            label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -12),
+            label.trailingAnchor.constraint(equalTo: badge.leadingAnchor, constant: -6),
             label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            badge.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -10),
+            badge.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
         return cell
     }

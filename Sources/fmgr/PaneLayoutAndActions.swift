@@ -183,7 +183,7 @@ extension PaneViewController {
         if let first = targets.first { folderURL = first.isTraversableDirectory ? first.url : first.url.deletingLastPathComponent() }
         else if let current = session.activeTab(in: side)?.currentPath { folderURL = URL(fileURLWithPath: current) }
         else { return }
-        NSWorkspace.shared.open([folderURL], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration())
+        TerminalLauncher.openDirectory(folderURL, preferredBundleID: session.preferredTerminalBundleID)
     }
 
     func revealInFinder(_ explicit: [FileEntry]? = nil) {

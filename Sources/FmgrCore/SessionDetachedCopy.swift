@@ -40,7 +40,8 @@ extension SessionController {
             isDownloadsCollapsed: snapshot.isDownloadsCollapsed,
             foldSidecars: snapshot.foldSidecars,
             foldOlderVersions: snapshot.foldOlderVersions,
-            bookmarkMarkColors: snapshot.bookmarkMarkColors
+            bookmarkMarkColors: snapshot.bookmarkMarkColors,
+            preferredTerminalBundleID: snapshot.preferredTerminalBundleID
         )
         return SessionController(snapshot: detachedSnapshot, store: store, persistsToDisk: false)
     }

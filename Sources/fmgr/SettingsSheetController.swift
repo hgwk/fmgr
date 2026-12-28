@@ -102,7 +102,7 @@ final class SettingsSheetController: NSWindowController {
             FmgrTheme.hairlineView(horizontal: true),
             makeSection("Indicator Colors", [SettingsMarkColorsView(session: session)]),
             FmgrTheme.hairlineView(horizontal: true),
-            makeSection("Defaults", [autoNestCheck, sidecarsCheck, versionsCheck]),
+            makeSection("Defaults", [autoNestCheck, sidecarsCheck, versionsCheck, SettingsTerminalRow(session: session)]),
         ])
         sections.orientation = .vertical
         sections.alignment = .leading
