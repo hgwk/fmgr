@@ -51,6 +51,9 @@ enum ContextMenuBuilder {
         let newFolder: @MainActor () -> Void
         let reload: @MainActor () -> Void
         let toggleHidden: @MainActor () -> Void
+        let sortKey: FileSortKey
+        let sortAscending: Bool
+        let onSortChange: @MainActor (FileSortKey, Bool) -> Void
         let currentDirectoryPath: String
     }
 
@@ -67,6 +70,11 @@ enum ContextMenuBuilder {
             menu.addItem(.separator())
             menu.addItem(MenuActionItem(title: "Reload", handler: actions.reload))
             menu.addItem(MenuActionItem(title: "Toggle Hidden Files", handler: actions.toggleHidden))
+            menu.addItem(SortMenuBuilder.contextSubmenu(
+                sortKey: actions.sortKey,
+                ascending: actions.sortAscending,
+                onChange: actions.onSortChange
+            ))
             menu.addItem(.separator())
             let pinned = actions.isFolderPinned(actions.currentDirectoryPath)
             menu.addItem(MenuActionItem(
@@ -132,6 +140,12 @@ enum ContextMenuBuilder {
             menu.addItem(MenuActionItem(title: "Send to Terminal Pane…", handler: sendPane))
         }
         menu.addItem(MenuActionItem(title: "Reveal in Finder", handler: actions.revealInFinder))
+        menu.addItem(.separator())
+        menu.addItem(SortMenuBuilder.contextSubmenu(
+            sortKey: actions.sortKey,
+            ascending: actions.sortAscending,
+            onChange: actions.onSortChange
+        ))
         return menu
     }
 

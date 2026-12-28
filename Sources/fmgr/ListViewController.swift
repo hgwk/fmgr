@@ -213,7 +213,8 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-        guard let descriptor = tableView.sortDescriptors.first,
+        guard !isUpdatingSelection,
+              let descriptor = tableView.sortDescriptors.first,
               let key = descriptor.key.flatMap(FileSortKey.init(rawValue:)) else { return }
         tableView.headerView?.needsDisplay = true
         onSortChange?(key, descriptor.ascending)

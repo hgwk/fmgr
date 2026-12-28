@@ -3,7 +3,8 @@ import FmgrCore
 
 extension PaneViewController {
     func buildMenu(for targets: [FileEntry]) -> NSMenu {
-        let currentPath = session.activeTab(in: side)?.currentPath ?? NSHomeDirectory()
+        let activeTab = session.activeTab(in: side)
+        let currentPath = activeTab?.currentPath ?? NSHomeDirectory()
         let openInTerminalSplit: (@MainActor () -> Void)?
         if TerminalPaneBridge.findRexBinary() != nil {
             openInTerminalSplit = { [weak self] in
@@ -54,6 +55,12 @@ extension PaneViewController {
             toggleHidden: { [weak self] in
                 guard let self else { return }
                 self.session.toggleShowHidden(in: self.side)
+            },
+            sortKey: activeTab?.sortKey ?? .name,
+            sortAscending: activeTab?.sortAscending ?? true,
+            onSortChange: { [weak self] key, ascending in
+                guard let self else { return }
+                self.session.setSort(key: key, ascending: ascending, in: self.side)
             },
             currentDirectoryPath: currentPath
         ))

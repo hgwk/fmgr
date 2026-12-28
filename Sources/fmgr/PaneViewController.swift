@@ -45,6 +45,7 @@ final class PaneViewController: NSViewController {
     private var lastLoadedPath: String?
     private var lastLoadedShowHidden: Bool?
     private var lastLoadedViewMode: ViewMode?
+    private var lastLoadedSort: (key: FileSortKey, ascending: Bool)?
     private var loadGeneration = 0
     var loadError: String?
 
@@ -143,11 +144,12 @@ final class PaneViewController: NSViewController {
         columnVC.foldSidecars = session.isFoldingSidecars
         columnVC.foldOlderVersions = session.isFoldingOlderVersions
         columnVC.expandedVersionKeys = expandedVersionKeys
+        let sortChanged = lastLoadedSort?.key != tab.sortKey || lastLoadedSort?.ascending != tab.sortAscending
         let needsReload = forceReload
             || lastLoadedPath != tab.currentPath
             || lastLoadedShowHidden != tab.showHidden
             || lastLoadedViewMode != tab.viewMode
-            || (foldChanged && tab.viewMode == .column)
+            || ((foldChanged || sortChanged) && tab.viewMode == .column)
 
         if needsReload {
             if lastLoadedPath != nil && lastLoadedPath != tab.currentPath {
@@ -157,7 +159,7 @@ final class PaneViewController: NSViewController {
             reloadCurrentDirectory(force: true)
         } else if tab.viewMode == .list || tab.viewMode == .grid {
             lastLoadedFoldSidecars = session.isFoldingSidecars
-            lastLoadedFoldOlderVersions = session.isFoldingOlderVersions
+            lastLoadedFoldOlderVersions = session.isFoldingOlderVersions; lastLoadedSort = (tab.sortKey, tab.sortAscending)
             entries = FileEntry.sort(entries, key: tab.sortKey, ascending: tab.sortAscending)
             applyCurrentFilter(preferredSelection: tab.selectedPath)
         }
@@ -170,7 +172,7 @@ final class PaneViewController: NSViewController {
         lastLoadedShowHidden = tab.showHidden
         lastLoadedViewMode = tab.viewMode
         lastLoadedFoldSidecars = session.isFoldingSidecars
-        lastLoadedFoldOlderVersions = session.isFoldingOlderVersions
+        lastLoadedFoldOlderVersions = session.isFoldingOlderVersions; lastLoadedSort = (tab.sortKey, tab.sortAscending)
         lastReloadWasFromWatcher = fromWatcher
         loadError = nil
 

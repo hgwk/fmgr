@@ -100,6 +100,15 @@ extension MainWindowController {
     @objc func listViewAction(_ sender: Any?) { session.setViewMode(.list) }
     @objc func columnViewAction(_ sender: Any?) { session.setViewMode(.column) }
     @objc func gridViewAction(_ sender: Any?) { session.setViewMode(.grid) }
+    @objc func setSortKeyAction(_ sender: NSMenuItem) {
+        guard let key = SortMenuBuilder.sortKey(forTag: sender.tag),
+              let tab = session.activeTab() else { return }
+        session.setSort(key: key, ascending: tab.sortAscending)
+    }
+    @objc func setSortOrderAction(_ sender: NSMenuItem) {
+        guard let tab = session.activeTab() else { return }
+        session.setSort(key: tab.sortKey, ascending: sender.tag == 1)
+    }
     @objc func toggleSplitAction(_ sender: Any?) { session.toggleSplit() }
     @objc func toggleSidebarAction(_ sender: Any?) { session.toggleSidebar() }
     @objc func toggleInspectorAction(_ sender: Any?) {
