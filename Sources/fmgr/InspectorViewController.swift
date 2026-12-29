@@ -142,7 +142,7 @@ final class InspectorViewController: NSViewController {
 
             try? await Task.sleep(for: Self.richLoadDelay)
             guard !Task.isCancelled else { return }
-            let rich = FileRichMetadata.load(for: url, isDirectory: false)
+            let rich = FileRichMetadata.load(for: url, isDirectory: false, isCancelled: { Task.isCancelled })
             guard !Task.isCancelled else { return }
             let pdfPages: Int?
             if url.pathExtension.lowercased() == "pdf", !CloudItemStatus.isDataless(path: url.path) {

@@ -65,7 +65,12 @@ public struct FileRichMetadata: Equatable, Sendable {
     private static let officeExtensions: Set<String> = ["docx", "xlsx", "pptx"]
     private static let markdownExtensions: Set<String> = ["md", "markdown"]
 
-    public static func load(for url: URL, isDirectory: Bool = false) -> FileRichMetadata {
+    /// Once `isCancelled` returns true, stops reading the file and leaves the content fields nil.
+    public static func load(
+        for url: URL,
+        isDirectory: Bool = false,
+        isCancelled: @Sendable () -> Bool = { false }
+    ) -> FileRichMetadata {
         let resolved = url.resolvingSymlinksInPath()
         let gitSummary = GitRepoInspector.readBranchOnly(for: resolved)
         if isDirectory {
@@ -81,7 +86,10 @@ public struct FileRichMetadata: Equatable, Sendable {
         }
 
         let fileSize = Int64(values?.fileSize ?? 0)
-        let hashPrefix = fileSize <= maxHashBytes ? computeSHA256Prefix(for: resolved) : nil
+        let hashPrefix = fileSize <= maxHashBytes ? computeSHA256Prefix(for: resolved, isCancelled: isCancelled) : nil
+        guard !isCancelled() else {
+            return FileRichMetadata(isOfficeLocked: locked, gitSummary: gitSummary)
+        }
 
         let ext = resolved.pathExtension.lowercased()
         var lineCount: Int?
@@ -143,11 +151,13 @@ public struct FileRichMetadata: Equatable, Sendable {
         return false
     }
 
-    private static func computeSHA256Prefix(for url: URL) -> String? {
+    private static func computeSHA256Prefix(for url: URL, isCancelled: @Sendable () -> Bool) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()
         while true {
+            // A hash of only part of the file would look valid, so return nothing.
+            guard !isCancelled() else { return nil }
             guard let chunk = try? handle.read(upToCount: hashChunkSize), !chunk.isEmpty else { break }
             hasher.update(data: chunk)
         }

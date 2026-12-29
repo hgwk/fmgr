@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import FmgrCore
 
@@ -42,6 +43,36 @@ struct FileRichMetadataTests {
         #expect(meta.sha256Prefix == "5891b5b5")
         #expect(meta.textLineCount == nil)
         #expect(meta.textSnippet == nil)
+    }
+
+    @Test("cancelling mid-read stops hashing early and leaves content fields nil")
+    func cancellationStopsHashing() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cancel-\(UUID().uuidString).txt")
+        // 16 chunks of 64 KB, and small enough that the text preview would also run.
+        try Data(repeating: UInt8(ascii: "a"), count: 1024 * 1024).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        let fullChecks = OSAllocatedUnfairLock(initialState: 0)
+        let full = FileRichMetadata.load(for: file, isCancelled: {
+            fullChecks.withLock { $0 += 1 }
+            return false
+        })
+        #expect(full.sha256Prefix == FileRichMetadata.load(for: file).sha256Prefix)
+        #expect(full.sha256Prefix != nil)
+        #expect(full.textSnippet != nil)
+        #expect(fullChecks.withLock { $0 } > 16)
+
+        let checks = OSAllocatedUnfairLock(initialState: 0)
+        let cancelled = FileRichMetadata.load(for: file, isCancelled: {
+            checks.withLock { count in
+                count += 1
+                return count >= 4
+            }
+        })
+        #expect(cancelled.sha256Prefix == nil)
+        #expect(cancelled.textLineCount == nil)
+        #expect(cancelled.textSnippet == nil)
+        #expect(checks.withLock { $0 } <= 5)
     }
 
     @Test("detects Office lock files for both full-name and dropFirst(2) conventions")
