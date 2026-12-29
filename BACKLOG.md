@@ -120,7 +120,9 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.8.0 — Everyday Developer Ergonomics
 
-- [ ] **Copy Relative Path** *(inspired by ForkLift & lf)* — copy selected paths relative to the active workspace/bookmark root (or opposite pane folder when Split View is on) via context menu and Command Palette.
-- [ ] **Nonisolated Hardening for Pure `NSView` Overrides** *(from macOS 27 Swift 6 crash audit)* — mark remaining pure constant-true `wantsUpdateLayer` getters (17) and `hitTest -> nil` overrides (3) `nonisolated` to remove unnecessary MainActor executor assertions.
+- [x] **Copy Relative Path** *(inspired by ForkLift & lf)*
+  - Pure NFC-safe `RelativePathFormatter` picks the deepest matching bookmark root, opposite pane folder (when Split View is on), or active folder, falling back to absolute NFC paths; wired in `File` menu, item context menu, and Command Palette (`⇧⌘P`).
+- [x] **Nonisolated Hardening for Pure `NSView` Overrides** *(from macOS 27 Swift 6 crash audit)*
+  - Marked all 18 pure `override var wantsUpdateLayer: Bool { true }` getters and 3 pure `override func hitTest(_:) -> NSView? { nil }` overrides `nonisolated`, eliminating unnecessary MainActor executor checks (verified via `otool -tV`).
 - [ ] **Split Remaining Near-300-Line Files** — restore headroom on `DirectoryColumnView.swift` (299), `SettingsSheetController.swift` (296), and `ListViewController.swift` (296).
 

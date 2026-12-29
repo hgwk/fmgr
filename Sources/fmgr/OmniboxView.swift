@@ -173,7 +173,7 @@ final class OmniboxView: NSView, NSTextFieldDelegate {
         ])
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let appearance = effectiveAppearance

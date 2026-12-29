@@ -45,6 +45,7 @@ extension PaneViewController {
             trash: { [weak self] in self?.trashSelected() },
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },
             copyPath: { [weak self] in self?.copyCurrentOrSelectedPaths(targets) },
+            copyRelativePath: { [weak self] in self?.copyRelativePaths(targets) },
             copyAgentPaths: { [weak self] in self?.copyAgentPaths(targets) },
             openInTerminal: { [weak self] in self?.openInTerminal(targets) },
             openInTerminalSplit: openInTerminalSplit,

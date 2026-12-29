@@ -16,7 +16,7 @@ final class InspectorPreviewWell: NSView {
         fatalError("init(coder:) is unavailable")
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let appearance = effectiveAppearance

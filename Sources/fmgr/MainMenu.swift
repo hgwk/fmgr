@@ -68,6 +68,7 @@ enum MainMenu {
         menu.addItem(item("Add to Stash", action: #selector(MainWindowController.addToStashAction(_:)), key: "e"))
         menu.addItem(.separator())
         menu.addItem(item("Copy Path", action: #selector(MainWindowController.copyPathAction(_:)), key: "c", mods: [.command, .option]))
+        menu.addItem(item("Copy Relative Path", action: #selector(MainWindowController.copyRelativePathAction(_:)), mods: []))
         menu.addItem(item("Copy Agent Paths (NFC)", action: #selector(MainWindowController.copyAgentPathsAction(_:)), key: "c", mods: [.command, .option, .shift]))
         menu.addItem(item("Open in Terminal", action: #selector(MainWindowController.openInTerminalAction(_:)), key: "\r", mods: [.command, .option]))
         menu.addItem(item("Open in Terminal Split", action: #selector(MainWindowController.openInTerminalSplitAction(_:)), mods: []))

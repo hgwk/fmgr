@@ -137,7 +137,7 @@ final class UnifiedChromeBarView: NSView {
         button.heightAnchor.constraint(equalToConstant: 28).isActive = true
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         layer?.backgroundColor = NSColor.clear.cgColor

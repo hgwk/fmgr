@@ -232,7 +232,7 @@ final class ColumnPreviewView: NSView {
         ])
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         layer?.backgroundColor = NSColor.clear.cgColor

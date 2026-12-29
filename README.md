@@ -245,6 +245,7 @@ guide automatically with no stale skill copy.
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
 | Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
+| Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
 | Send selection to terminal pane (`rex` / `tmux`, clipboard fallback) | `⌃⇧R` |
 

@@ -97,7 +97,7 @@ final class AgentActivityLED: NSView {
         onClick?(self)
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let idle = idleColor(for: effectiveAppearance)

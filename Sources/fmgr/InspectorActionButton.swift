@@ -49,7 +49,7 @@ final class InspectorActionButton: NSButton {
         fatalError("init(coder:) is unavailable")
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let appearance = effectiveAppearance
@@ -67,5 +67,5 @@ final class InspectorActionButton: NSButton {
 }
 
 private final class NonInteractiveStack: NSStackView {
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    nonisolated override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

@@ -56,6 +56,26 @@ extension PaneViewController: NSMenuItemValidation {
         showTransientStatus("Copied \(urls.count) \(noun) (NFC)")
     }
 
+    func copyRelativePaths(_ explicit: [FileEntry]? = nil) {
+        let targets = explicit ?? selectedEntries()
+        let paths = targets.map(\.path)
+        guard !paths.isEmpty else { return }
+        let otherPanePath = session.activeWorkspace.splitEnabled ? session.activeTab(in: side.other)?.currentPath : nil
+        let result = RelativePathFormatter.formatSelection(
+            paths: paths,
+            bookmarks: session.activeWorkspace.pinnedFolders,
+            otherPanePath: otherPanePath,
+            currentFolder: session.activeTab(in: side)?.currentPath
+        )
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(result.text, forType: .string)
+        if let label = result.baseLabel {
+            showTransientStatus(paths.count == 1 ? "Copied relative path (\(label))" : "Copied \(paths.count) relative paths (\(label))")
+        } else {
+            showTransientStatus(paths.count == 1 ? "Copied path (no shared root)" : "Copied \(paths.count) paths (no shared root)")
+        }
+    }
+
     func pasteFilesFromClipboard(move: Bool) {
         let sources = ClipboardFileTransfer.readFileURLs()
         guard !sources.isEmpty, let destPath = session.activeTab(in: side)?.currentPath else { return }

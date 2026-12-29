@@ -33,7 +33,7 @@ private final class MiniNeonUnderglow: NSView {
         fatalError("init(coder:) is unavailable")
     }
 
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    nonisolated override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func setActive(_ active: Bool, appearance: NSAppearance) {
         isActive = active
@@ -181,7 +181,7 @@ final class NeonViewModeSwitch: NSView {
         ])
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let appearance = effectiveAppearance

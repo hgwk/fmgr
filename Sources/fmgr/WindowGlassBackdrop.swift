@@ -56,7 +56,7 @@ private final class WindowGlassTintView: NSView {
         fatalError("init(coder:) is unavailable")
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.windowGlassTint, for: effectiveAppearance)

@@ -135,6 +135,7 @@ extension MainWindowController {
     @objc func renameAction(_ sender: Any?) { dualPaneVC.activePaneVC.renameSelected() }
     @objc func trashAction(_ sender: Any?) { dualPaneVC.activePaneVC.trashSelected() }
     @objc func copyPathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyCurrentOrSelectedPaths() }
+    @objc func copyRelativePathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyRelativePaths() }
     @objc func openInTerminalAction(_ sender: Any?) { dualPaneVC.activePaneVC.openInTerminal() }
     @objc func openInTerminalSplitAction(_ sender: Any?) {
         let dir = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first

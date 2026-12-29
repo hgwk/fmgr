@@ -144,7 +144,7 @@ final class TopTabItemView: NSView, NSDraggingSource {
         ])
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         let appearance = effectiveAppearance

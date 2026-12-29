@@ -32,7 +32,7 @@ final class TopTabNeonUnderglow: NSView {
         fatalError("init(coder:) is unavailable")
     }
 
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    nonisolated override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func setActive(_ active: Bool, appearance: NSAppearance) {
         isActive = active

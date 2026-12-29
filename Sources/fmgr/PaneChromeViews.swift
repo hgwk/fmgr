@@ -22,7 +22,7 @@ final class PaneCardView: NSView {
         needsDisplay = true
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         applyAppearance()
@@ -63,7 +63,7 @@ final class PaneCardView: NSView {
 final class ChassisBarView: NSView {
     override init(frame frameRect: NSRect) { super.init(frame: frameRect); wantsLayer = true }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
     override func updateLayer() { layer?.backgroundColor = NSColor.clear.cgColor }
 }
 
@@ -72,7 +72,7 @@ final class PaneRootView: NSView {
     var onClickInside: (() -> Void)?
     override init(frame frameRect: NSRect) { super.init(frame: frameRect); wantsLayer = true }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
     override func updateLayer() { layer?.backgroundColor = NSColor.clear.cgColor }
     override func mouseDown(with event: NSEvent) { onClickInside?(); super.mouseDown(with: event) }
 }

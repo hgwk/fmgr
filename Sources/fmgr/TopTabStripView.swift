@@ -203,7 +203,7 @@ final class TopTabStripView: NSView {
         rowCenterYConstraint?.constant = offset
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         layer?.backgroundColor = NSColor.clear.cgColor
         insertionIndicator.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: effectiveAppearance)

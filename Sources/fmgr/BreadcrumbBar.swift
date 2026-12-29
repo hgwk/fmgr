@@ -132,7 +132,7 @@ final class BreadcrumbBar: NSView {
         onClickEmptySpace?()
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    nonisolated override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         if showsWellChrome {

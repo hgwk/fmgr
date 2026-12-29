@@ -54,6 +54,7 @@ enum ContextMenuBuilder {
         let trash: @MainActor () -> Void
         let togglePinFolder: @MainActor (String) -> Void
         let copyPath: @MainActor () -> Void
+        let copyRelativePath: @MainActor () -> Void
         let copyAgentPaths: @MainActor () -> Void
         let openInTerminal: @MainActor () -> Void
         let openInTerminalSplit: (@MainActor () -> Void)?
@@ -149,6 +150,7 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: "Move to Trash", symbol: "trash", handler: actions.trash))
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Copy Path", symbol: "link", handler: actions.copyPath))
+        menu.addItem(MenuActionItem(title: "Copy Relative Path", symbol: "arrow.turn.down.right", handler: actions.copyRelativePath))
         menu.addItem(MenuActionItem(title: "Copy Agent Paths (NFC)", symbol: "doc.text", handler: actions.copyAgentPaths))
         menu.addItem(MenuActionItem(title: "Open in Terminal", symbol: "terminal", handler: actions.openInTerminal))
         if let openSplit = actions.openInTerminalSplit {
