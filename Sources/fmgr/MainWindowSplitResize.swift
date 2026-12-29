@@ -89,9 +89,26 @@ extension MainWindowController {
         )
         session.setPanelWidths(sidebar: defaults.sidebarWidth, inspector: defaults.inspectorWidth)
         applyPanelWidths()
-        if resetSplitRatio && session.activeWorkspace.splitEnabled {
-            session.setSplitRatio(0.5)
-            dualPaneVC.resetSplitDividerToHalf()
+        if resetSplitRatio { dualPaneVC.resetSplitRatio() }
+    }
+
+    /// Returns one panel to its `1:8:1` width and leaves the other panel alone.
+    func resetPanelWidth(atDivider index: Int) {
+        let splitView = rootSplitVC.splitView
+        let defaults = PaneProportionCalculator.compute(
+            windowWidth: Double(splitView.bounds.width),
+            sidebarVisible: true,
+            inspectorVisible: true
+        )
+        // Secondary windows keep the width in memory only; their session never writes to disk.
+        if index == 0, !sidebarSplitItem.isCollapsed,
+           let width = PaneProportionCalculator.validSidebarWidth(defaults.sidebarWidth) {
+            session.setPanelWidths(sidebar: width)
+            splitView.setPosition(CGFloat(width), ofDividerAt: 0)
+        } else if index == 1, !inspectorSplitItem.isCollapsed,
+                  let width = PaneProportionCalculator.validInspectorWidth(defaults.inspectorWidth) {
+            session.setPanelWidths(inspector: width)
+            splitView.setPosition(splitView.bounds.width - CGFloat(width) - splitView.dividerThickness, ofDividerAt: 1)
         }
     }
 

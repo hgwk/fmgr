@@ -109,8 +109,12 @@ final class FloatingPanelView: NSView {
 /// NSSplitViewController with transparent dividers so floating cards and canvas share one glass layer.
 @MainActor
 final class FloatingHostSplitViewController: NSSplitViewController {
+    var onDoubleClickDivider: ((Int) -> Void)?
+
     override func loadView() {
-        splitView = ClearDividerSplitView()
+        let clearSplitView = ClearDividerSplitView()
+        clearSplitView.onDoubleClickDivider = { [weak self] index in self?.onDoubleClickDivider?(index) }
+        splitView = clearSplitView
         splitView.isVertical = true
         splitView.dividerStyle = .thin
         splitView.wantsLayer = true
@@ -131,7 +135,7 @@ final class FloatingHostSplitViewController: NSSplitViewController {
 }
 
 @MainActor
-private final class ClearDividerSplitView: NSSplitView {
+private final class ClearDividerSplitView: ResettableSplitView {
     override var dividerColor: NSColor { .clear }
     override func drawDivider(in rect: NSRect) {}
 }

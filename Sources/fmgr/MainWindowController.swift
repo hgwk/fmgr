@@ -115,16 +115,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         inspectorItem.isCollapsed = !session.isInspectorVisible
         rootSplitVC.addSplitViewItem(inspectorItem)
         inspectorSplitItem = inspectorItem
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(panelSplitDidResize(_:)),
-            name: NSSplitView.didResizeSubviewsNotification, object: rootSplitVC.splitView
-        )
+        rootSplitVC.onDoubleClickDivider = { [weak self] index in self?.resetPanelWidth(atDivider: index) }
 
         dualPaneVC.setShowInlineColumnPreview(inspectorItem.isCollapsed)
 
         let container = ChassisBarView()
         let glassBackdrop = WindowGlassBackdropView()
         let splitHost = rootSplitVC.view
+        // Observe only after `view` loads: `loadView` replaces the controller's original split view.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelSplitDidResize(_:)),
+            name: NSSplitView.didResizeSubviewsNotification, object: rootSplitVC.splitView
+        )
         splitHost.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(glassBackdrop)
         container.addSubview(tabStrip)

@@ -33,6 +33,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         splitView.isVertical = true
         splitView.dividerStyle = .thin
         splitView.delegate = self
+        splitView.onDoubleClickDivider = { [weak self] _ in self?.resetSplitRatio() }
 
         addChild(leftPaneVC)
         addChild(rightPaneVC)
@@ -115,8 +116,9 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         rightPaneVC.setShowInlineColumnPreview(show)
     }
 
-    func resetSplitDividerToHalf() {
+    func resetSplitRatio() {
         guard session.activeWorkspace.splitEnabled else { return }
+        session.setSplitRatio(0.5)
         isApplyingSplitState = true
         splitView.layoutSubtreeIfNeeded()
         let total = splitView.bounds.width
@@ -206,7 +208,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
 }
 
 @MainActor
-private final class SplitGutterView: NSSplitView {
+private final class SplitGutterView: ResettableSplitView {
     override var dividerColor: NSColor { .clear }
     override var dividerThickness: CGFloat { 10 }
     override func drawDivider(in rect: NSRect) {}
