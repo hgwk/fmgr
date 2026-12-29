@@ -111,7 +111,9 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.7.0 — Selection & Storage Clarity
 
-- [ ] **Invert Selection (`Edit → Invert Selection`)** *(inspired by Yazi `Ctrl+R` & nnn `A`)* — flip selection across visible entries in List, Column, and Grid views (also surfaced in Command Palette).
+- [x] **Invert Selection (`Edit → Invert Selection`, `⇧⌘I`)** *(inspired by Yazi `Ctrl+R` & nnn `A`)*
+  - Pure NFC-safe `SelectionPatternMatcher.invertedPaths` flips selection across visible entries in List (skipping date-group headers), Column (active column only, syncing inline preview), and Grid views, surfaced automatically in Command Palette (`⇧⌘P`).
 - [ ] **On-Demand Folder Size Calculation in Inspector** *(inspired by Yazi `what-size` / Files toggle / nnn disk usage)* — bounded async recursive byte tally for a selected local folder with timeout, entry cap, and cloud-only skip so large trees never block UI.
-- [ ] **Select by Pattern (Glob / Substring)** *(inspired by nnn `/` filter & Double Commander `Num+`)* — select matching items inside the active directory without hiding non-matching entries.
+- [x] **Select by Pattern (`Edit → Select by Pattern…`, `⌥⌘F`)** *(inspired by nnn `/` filter & Double Commander `Num+`)*
+  - Pure NFC-safe `SelectionPatternMatcher.matchingPaths` supports case-insensitive substrings and safe `*`/`?` globs (per-character escaped regex, collapsed `*`, zero ReDoS risk); 0-match leaves current selection intact with a transient status message.
 

@@ -127,4 +127,17 @@ extension ListViewController {
         }
         return nil
     }
+
+    func selectPaths(_ paths: [String]) {
+        let wanted = Set(paths.map(SelectionPatternMatcher.canonicalPathKey))
+        let indexes = IndexSet(rows.indices.filter { row in
+            guard let entry = rows[row].entry else { return false }
+            return wanted.contains(SelectionPatternMatcher.canonicalPathKey(entry.path))
+        })
+        isUpdatingSelection = true
+        tableView.selectRowIndexes(indexes, byExtendingSelection: false)
+        if let first = indexes.first { tableView.scrollRowToVisible(first) }
+        isUpdatingSelection = false
+        onSelectionChange?(selectedEntries())
+    }
 }

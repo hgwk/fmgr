@@ -13,6 +13,10 @@ extension PaneViewController: NSMenuItemValidation {
             return count > 0
         case #selector(deselectAll(_:)):
             return !selectedEntries().isEmpty
+        case #selector(invertSelection(_:)), #selector(selectByPattern(_:)):
+            if view.window?.firstResponder is NSText { return false }
+            let count = session.activeTab(in: side)?.viewMode == .column ? columnVC.activeColumnCount : displayedEntries.count
+            return count > 0
         case #selector(NSText.cut(_:)):
             return false
         default:

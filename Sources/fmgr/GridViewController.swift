@@ -114,6 +114,20 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         collectionView.selectionIndexPaths = []
     }
 
+    func selectPaths(_ paths: [String]) {
+        let wanted = Set(paths.map(SelectionPatternMatcher.canonicalPathKey))
+        let indexPaths = Set(entries.indices.compactMap { idx -> IndexPath? in
+            wanted.contains(SelectionPatternMatcher.canonicalPathKey(entries[idx].path)) ? IndexPath(item: idx, section: 0) : nil
+        })
+        isUpdatingSelection = true
+        collectionView.selectionIndexPaths = indexPaths
+        isUpdatingSelection = false
+        if let first = indexPaths.min(by: { $0.item < $1.item }) {
+            collectionView.scrollToItems(at: [first], scrollPosition: .centeredVertically)
+        }
+        onSelectionChange?(selectedEntries())
+    }
+
     func setRecentChangeKeys(_ keys: Set<String>) {
         guard recentChangeKeys != keys else { return }
         recentChangeKeys = keys

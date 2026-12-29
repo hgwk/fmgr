@@ -27,6 +27,8 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     var onToggleVersionStack: ((FileEntry) -> Void)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
 
+    var displayedEntries: [FileEntry] { entries }
+
     var selectedEntries: [FileEntry] {
         tableView.selectedRowIndexes.compactMap { entries.indices.contains($0) ? entries[$0] : nil }
     }
@@ -60,6 +62,15 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     func deselectAll() {
         suppressSelection = true
         tableView.deselectAll(nil)
+        suppressSelection = false
+    }
+
+    func selectPaths(_ paths: [String]) {
+        let wanted = Set(paths.map(SelectionPatternMatcher.canonicalPathKey))
+        let indexes = IndexSet(entries.indices.filter { wanted.contains(SelectionPatternMatcher.canonicalPathKey(entries[$0].path)) })
+        suppressSelection = true
+        tableView.selectRowIndexes(indexes, byExtendingSelection: false)
+        if let first = indexes.first { tableView.scrollRowToVisible(first) }
         suppressSelection = false
     }
 

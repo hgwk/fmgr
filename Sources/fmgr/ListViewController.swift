@@ -9,7 +9,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private static let kindColID = NSUserInterfaceItemIdentifier("kind")
 
     private let scrollView = HorizontalWheelScrollView()
-    private let tableView = FileTableView()
+    let tableView = FileTableView()
     private let emptyStateLabel = NSTextField(labelWithString: "")
     var entries: [FileEntry] = []
     var rows: [ListRowItem] = []
@@ -18,7 +18,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private var recentChangeKeys: Set<String> = []; private var officeLockedKeys: Set<String> = []; private var bookmarkStates: [String: BookmarkBadgeState] = [:]
     private var diffBadges: [String: DiffBadge] = [:]
     private var foldedVersionCounts: [String: Int] = [:]; private var expandedVersionPaths: Set<String> = []
-    private var isUpdatingSelection = false
+    var isUpdatingSelection = false
 
     private let dateFormatter: DateFormatter = {
         let fmt = DateFormatter()

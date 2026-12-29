@@ -89,6 +89,8 @@ enum MainMenu {
         menu.addItem(item("Move Item Here", action: #selector(PaneViewController.moveItemHere(_:)), key: "v", mods: [.command, .option]))
         menu.addItem(item("Select All", action: #selector(NSText.selectAll(_:)), key: "a"))
         menu.addItem(item("Deselect All", action: #selector(PaneViewController.deselectAll(_:)), key: "a", mods: [.command, .option]))
+        menu.addItem(item("Invert Selection", action: #selector(PaneViewController.invertSelection(_:)), key: "i", mods: [.command, .shift]))
+        menu.addItem(item("Select by Pattern…", action: #selector(PaneViewController.selectByPattern(_:)), key: "f", mods: [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item("Find…", action: #selector(MainWindowController.findAction(_:)), key: "f"))
         menu.addItem(item("Find in Subfolders…", action: #selector(MainWindowController.subtreeSearchAction(_:)), key: "f", mods: [.command, .shift]))

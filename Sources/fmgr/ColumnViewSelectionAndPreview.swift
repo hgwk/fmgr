@@ -22,6 +22,23 @@ extension ColumnViewController {
         removePreview()
     }
 
+    func activeColumnDisplayedEntries() -> [FileEntry] { columns.last?.displayedEntries ?? [] }
+    func activeColumnSelectedEntries() -> [FileEntry] { columns.last?.selectedEntries ?? [] }
+
+    func selectPaths(_ paths: [String]) {
+        guard let activeColumn = columns.last else { return }
+        activeColumn.selectPaths(paths)
+        let selected = activeColumn.selectedEntries
+        if selected.count == 1, !selected[0].isTraversableDirectory {
+            selectedFile = selected[0]
+            if showInlinePreview { attachPreview(for: selected[0]) } else { removePreview() }
+        } else {
+            selectedFile = nil
+            removePreview()
+        }
+        onSelectionChange?(selected)
+    }
+
     func applyFilter(query: String, preferredSelection: String? = nil) -> (matched: Int, total: Int) {
         activeFilterQuery = query
         guard let activeColumn = columns.last else { return (0, 0) }

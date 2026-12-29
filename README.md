@@ -237,7 +237,8 @@ guide automatically with no stale skill copy.
 | Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
 | List view / Column view / Grid view | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
-| Select All / Deselect All | `⌘A` / `⌥⌘A` |
+| Select All / Deselect All / Invert Selection | `⌘A` / `⌥⌘A` / `⇧⌘I` |
+| Select by Pattern (substring or `*`/`?` glob) | `⌥⌘F` |
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Quick Look | `Space` |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
