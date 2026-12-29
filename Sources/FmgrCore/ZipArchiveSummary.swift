@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Bounded, read-only `.zip` archive listing summary powered by `/usr/bin/bsdtar -tf` (UTF-8 safe).
@@ -147,7 +148,7 @@ public struct ZipArchiveSummary: Equatable, Sendable {
     private final class BoundedBuffer: @unchecked Sendable {
         private let lock = NSLock()
         private var data = Data()
-        private(set) var truncated = false
+        private var truncated = false
         private let limit: Int
 
         init(limit: Int) { self.limit = limit }
@@ -214,12 +215,23 @@ public struct ZipArchiveSummary: Equatable, Sendable {
         }
 
         if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
-            process.terminate()
+            process.stopAfterTimeout(exited: exitSem)
             return (nil, false)
         }
-        _ = group.wait(timeout: .now() + 0.3)
+        guard group.wait(timeout: .now() + 0.3) == .success else { return (nil, false) }
         let (data, hitCap) = outBuf.snapshot()
         guard hitCap || process.terminationStatus == 0 else { return (nil, false) }
         return (data, hitCap)
+    }
+}
+
+extension Process {
+    /// Stops a process that overran its timeout: SIGTERM, up to 200 ms to exit, then SIGKILL.
+    /// `exited` must be signalled by the process's `terminationHandler`.
+    func stopAfterTimeout(exited: DispatchSemaphore) {
+        terminate()
+        guard exited.wait(timeout: .now() + 0.2) == .timedOut, isRunning else { return }
+        kill(processIdentifier, SIGKILL)
+        _ = exited.wait(timeout: .now() + 0.5)
     }
 }

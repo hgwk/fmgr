@@ -125,7 +125,7 @@ public enum OfficeXMLSummary {
         }
 
         if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
-            process.terminate()
+            process.stopAfterTimeout(exited: exitSem)
             return nil
         }
         guard group.wait(timeout: .now() + 0.3) == .success else { return nil }

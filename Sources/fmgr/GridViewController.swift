@@ -17,6 +17,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     private var diffBadges: [String: DiffBadge] = [:]
     private var isUpdatingSelection = false
     var selectionContext: SelectionContext?
+    var typeSelectBuffer = TypeSelectBuffer()
 
     var onActivatePane: (() -> Void)?
     var onSelectionChange: (([FileEntry]) -> Void)?
@@ -180,7 +181,11 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         } else {
             next = delta >= 0 ? 0 : entries.count - 1
         }
-        let ip = IndexPath(item: next, section: 0)
+        selectItem(at: next)
+    }
+
+    func selectItem(at index: Int) {
+        let ip = IndexPath(item: index, section: 0)
         collectionView.selectionIndexPaths = [ip]
         collectionView.scrollToItems(at: [ip], scrollPosition: .nearestHorizontalEdge)
         onSelectionChange?(selectedEntries())
@@ -212,7 +217,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         case 126:
             moveSelection(delta: -estimatedColumnCount()); return true
         default:
-            return false
+            return handleTypeSelect(event)
         }
     }
 

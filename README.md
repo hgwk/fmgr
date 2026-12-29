@@ -93,7 +93,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   counts matched to hidden-file state, on-demand folder size (`Calculate`,
   bounded & cloud-safe), multi-selection summaries, async rich
   metadata (8-char SHA-256, PDF page count, text line count/heading/snippet,
-  Office `~$` lock hint, `.xlsx` sheet names, `.pptx` slide count and first title, `.zip` archive contents peek, and 1-line Git status — skipping cloud-only files), and
+  Office `~$` lock hint, `.xlsx` sheet names, `.pptx` slide count and first title, `.zip` archive contents peek — skipping cloud-only files), and
+  the Git branch. Selecting an item only reads `.git/HEAD` and starts no `git`
+  process; **Check Status** runs `git status` when you click it. The panel also has
   equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
@@ -103,7 +105,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   `Previous Versions/`), and context actions to open, copy, or move
   items to the other pane. The collapsible **`STASH`** shelf holds references
   across folders (NFC-deduplicated) for single/batch drag-out, `Copy Here`,
-  `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`.
+  `Move Here`, collision-safe `Zip Here…`, and NFC `Copy Paths`. Zips are written with
+  `bsdtar -H`, so names starting with `-` are never read as options and symlinks
+  inside folders are stored as links, which avoids loops.
 - **List (`⌥⌘2`), Column (`⌥⌘3`) & Grid (`⌥⌘4`) views:** Omnibox-styled rounded List View
   header, multi-column browser, and a transparent `NSCollectionView` +
   `QLThumbnailGenerator` thumbnail grid view (cloud-safe, `NSCache`-backed, with
@@ -116,7 +120,19 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
   move, trash, copy, new folder, and zip creation, with Trash undo persisted across restarts), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
   upscales), bidirectional drag-and-drop with Finder and external
-  apps (`Option`-drag copies), cached icons, and `Space` Quick Look.
+  apps (`Option`-drag copies), cached icons, and `Space` Quick Look. Typing the start
+  of a filename selects it in all three views (Grid takes directly typed characters
+  only, not Hangul IME composition). Reloading the same folder keeps a multi-selection.
+  The context menu's **Open With** lists the apps that can open every selected file,
+  default app first, plus `Other…`.
+- **Background file transfers:** Copy or move to the other pane (`F5` / `F6`), Move to
+  Trash, Paste, and Drop run in the background with progress in the status bar.
+  `File → Stop File Transfer` (`⌘.`) stops after the current item. If some items fail
+  or you stop early, `⌘Z` still undoes the finished ones, and quitting mid-transfer
+  asks whether to wait. When names already exist in the destination, one prompt covers
+  the whole batch: **Keep Both** (default), **Skip**, or **Replace**. Replace moves the
+  existing files to the Trash and undoes with a single `⌘Z`; it is unavailable when a
+  conflict involves a folder.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
   Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;
   `↩` active tab, `⌘↩` new tab, `⌥↩` other pane), instant per-pane in-memory
@@ -248,6 +264,7 @@ guide automatically with no stale skill copy.
 | New workspace / Switch workspace | `⌃⌘N` / `⌃⌥1`–`⌃⌥9` |
 | Toggle dual pane / Focus left or right pane | `⌘\` / `⌃⌥←`, `⌃⌥→` |
 | Copy / Move selection to other pane *(macOS may need `Fn+F5`/`Fn+F6`)* | `F5` / `F6` |
+| Stop File Transfer (after the current item) | `⌘.` |
 | Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
 | List view / Column view / Grid view | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
@@ -255,10 +272,12 @@ guide automatically with no stale skill copy.
 | Select by Pattern (substring or `*`/`?` glob) | `⌥⌘F` |
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Quick Look | `Space` |
+| Select by typing a filename prefix (List / Column / Grid) | Type letters |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
 | Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
+| Open With (apps that can open every selected file) | context menu |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
 | Open in Terminal Split (requires `rex`) | `File` / context menu |
 | Send selection to terminal pane (`rex` / `tmux`, clipboard fallback) | `⌃⇧R` |

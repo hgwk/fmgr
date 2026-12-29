@@ -35,6 +35,28 @@ public struct SyncPlan: Equatable, Sendable {
     public var isEmpty: Bool { operations.isEmpty }
 }
 
+/// The sync stopped at `failedName`; the counts cover files completed before it.
+public struct SyncExecutionError: Error, LocalizedError, Equatable, Sendable {
+    public let copied: Int
+    public let updated: Int
+    public let archived: Int
+    public let failedName: String
+    public let reason: String
+
+    public var errorDescription: String? {
+        "Stopped at “\(failedName)”: \(reason)\n\nCompleted before the failure: \(copied) copied, \(updated) updated (\(archived) archived)."
+    }
+}
+
+private struct SyncRollbackError: Error, LocalizedError {
+    let archivePath: String
+    let reason: String
+
+    var errorDescription: String? {
+        "The original could not be put back (\(reason)). It is kept at \(archivePath)."
+    }
+}
+
 /// Safe one-way dual-pane sync that archives overwritten files inside `Previous Versions/`.
 public enum DirectorySync {
     public static let archiveFolderName = "Previous Versions"
@@ -121,6 +143,8 @@ public enum DirectorySync {
         )
     }
 
+    /// Each file is copied to a hidden sibling first, so a failed copy leaves the destination untouched.
+    /// Stops at the first failure and throws `SyncExecutionError` with the counts finished before it.
     public static func execute(
         _ plan: SyncPlan,
         using fileManager: FileManager = .default
@@ -130,28 +154,60 @@ public enum DirectorySync {
         var archived = 0
 
         for op in plan.operations {
+            if op.kind == .updateExisting && op.archiveURL == nil { continue }
+            do {
+                try perform(op, using: fileManager)
+            } catch {
+                throw SyncExecutionError(
+                    copied: copied,
+                    updated: updated,
+                    archived: archived,
+                    failedName: op.sourceURL.lastPathComponent,
+                    reason: error.localizedDescription
+                )
+            }
             switch op.kind {
             case .copyNew:
-                try fileManager.copyItem(at: op.sourceURL, to: op.destinationURL)
                 copied += 1
             case .updateExisting:
-                guard let archive = op.archiveURL else { continue }
-                let archiveDir = archive.deletingLastPathComponent()
-                if !fileManager.fileExists(atPath: archiveDir.path) {
-                    try fileManager.createDirectory(at: archiveDir, withIntermediateDirectories: true)
-                }
-                try fileManager.moveItem(at: op.destinationURL, to: archive)
-                do {
-                    try fileManager.copyItem(at: op.sourceURL, to: op.destinationURL)
-                } catch {
-                    try? fileManager.moveItem(at: archive, to: op.destinationURL)
-                    throw error
-                }
                 updated += 1
                 archived += 1
             }
         }
         return (copied, updated, archived)
+    }
+
+    static let stagingPrefix = ".fmgr-sync-"
+
+    private static func perform(_ op: SyncOperation, using fileManager: FileManager) throws {
+        let staged = op.destinationURL.deletingLastPathComponent()
+            .appendingPathComponent(stagingPrefix + UUID().uuidString)
+        var isStaged = true
+        defer { if isStaged { try? fileManager.removeItem(at: staged) } }
+
+        try fileManager.copyItem(at: op.sourceURL, to: staged)
+        // The copy inherits Finder's "Locked" flag, which would block both the rename and the cleanup.
+        let isLocked = try fileManager.attributesOfItem(atPath: staged.path)[.immutable] as? Bool ?? false
+        if isLocked { try fileManager.setAttributes([.immutable: false], ofItemAtPath: staged.path) }
+
+        if let archive = op.archiveURL {
+            try fileManager.createDirectory(at: archive.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fileManager.moveItem(at: op.destinationURL, to: archive)
+            do {
+                try fileManager.moveItem(at: staged, to: op.destinationURL)
+            } catch {
+                do {
+                    try fileManager.moveItem(at: archive, to: op.destinationURL)
+                } catch let rollbackError {
+                    throw SyncRollbackError(archivePath: archive.path, reason: rollbackError.localizedDescription)
+                }
+                throw error
+            }
+        } else {
+            try fileManager.moveItem(at: staged, to: op.destinationURL)
+        }
+        isStaged = false
+        if isLocked { try? fileManager.setAttributes([.immutable: true], ofItemAtPath: op.destinationURL.path) }
     }
 
     private static func splitName(_ name: String) -> (stem: String, ext: String) {

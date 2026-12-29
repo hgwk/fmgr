@@ -49,6 +49,11 @@ extension ListViewController {
         return cell
     }
 
+    func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
+        guard tableColumn?.identifier == Self.nameColID else { return nil }
+        return entry(atRow: row)?.name.precomposedStringWithCanonicalMapping
+    }
+
     func tableViewSelectionDidChange(_ notification: Notification) {
         guard !isUpdatingSelection else { return }
         onSelectionChange?(selectedEntries())

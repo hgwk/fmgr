@@ -240,7 +240,10 @@ public enum TerminalPaneBridge {
     }
 
     private final class PipeBuffer: @unchecked Sendable {
-        var data = Data()
+        private let lock = NSLock()
+        private var data = Data()
+        func set(_ value: Data) { lock.lock(); data = value; lock.unlock() }
+        func snapshot() -> Data { lock.lock(); defer { lock.unlock() }; return data }
     }
 
     private static func runProcess(
@@ -267,26 +270,26 @@ public enum TerminalPaneBridge {
 
         group.enter()
         DispatchQueue.global(qos: .userInitiated).async {
-            outBuf.data = outPipe.fileHandleForReading.readDataToEndOfFile()
+            outBuf.set(outPipe.fileHandleForReading.readDataToEndOfFile())
             group.leave()
         }
         group.enter()
         DispatchQueue.global(qos: .userInitiated).async {
-            errBuf.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+            errBuf.set(errPipe.fileHandleForReading.readDataToEndOfFile())
             group.leave()
         }
 
         if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
-            process.terminate()
+            process.stopAfterTimeout(exited: exitSem)
             throw TerminalPaneBridgeError.timedOut
         }
         _ = group.wait(timeout: .now() + 0.5)
 
         if process.terminationStatus != 0 {
-            let errText = String(data: errBuf.data, encoding: .utf8)?
+            let errText = String(data: errBuf.snapshot(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             throw TerminalPaneBridgeError.commandFailed(errText)
         }
-        return outBuf.data
+        return outBuf.snapshot()
     }
 }

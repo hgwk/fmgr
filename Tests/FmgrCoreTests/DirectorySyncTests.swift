@@ -83,4 +83,106 @@ struct DirectorySyncTests {
         let archive = try #require(plan.operations.first(where: { $0.kind == .updateExisting })?.archiveURL)
         #expect(try String(contentsOf: archive, encoding: .utf8) == "version 1")
     }
+
+    @Test("a failed copy keeps the existing target and reports what finished before it")
+    func failedCopyLeavesTargetUntouched() throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let first = try f.addUpdate("a.txt")
+        let second = try f.addUpdate("b.txt")
+        try f.fm.removeItem(at: second.sourceURL)
+
+        let error = #expect(throws: SyncExecutionError.self) {
+            _ = try DirectorySync.execute(SyncPlan(operations: [first, second]))
+        }
+        #expect(error?.copied == 0)
+        #expect(error?.updated == 1)
+        #expect(error?.archived == 1)
+        #expect(error?.failedName == "b.txt")
+        #expect(try f.text(first.destinationURL) == "new a.txt")
+        #expect(try f.text(second.destinationURL) == "old b.txt")
+        let archive = try #require(second.archiveURL)
+        #expect(!f.fm.fileExists(atPath: archive.path))
+        #expect(try f.stagedLeftovers().isEmpty)
+    }
+
+    @Test("a new file never replaces one that appeared after planning")
+    func copyNewKeepsUnexpectedTarget() throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let source = f.src.appendingPathComponent("new.txt")
+        let target = f.dst.appendingPathComponent("new.txt")
+        try Data("mine".utf8).write(to: source)
+        try Data("theirs".utf8).write(to: target)
+
+        #expect(throws: SyncExecutionError.self) {
+            _ = try DirectorySync.execute(SyncPlan(operations: [SyncOperation(sourceURL: source, destinationURL: target, kind: .copyNew)]))
+        }
+        #expect(try f.text(target) == "theirs")
+        #expect(try f.stagedLeftovers().isEmpty)
+    }
+
+    @Test("if the staged copy cannot be put in place, the archived original is restored")
+    func failedSwapRestoresOriginal() throws {
+        final class StagedMoveFails: FileManager {
+            override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+                if srcURL.lastPathComponent.hasPrefix(DirectorySync.stagingPrefix) { throw CocoaError(.fileWriteUnknown) }
+                try super.moveItem(at: srcURL, to: dstURL)
+            }
+        }
+        let f = try Fixture(); defer { f.cleanup() }
+        let op = try f.addUpdate("a.txt")
+
+        #expect(throws: SyncExecutionError.self) {
+            _ = try DirectorySync.execute(SyncPlan(operations: [op]), using: StagedMoveFails())
+        }
+        #expect(try f.text(op.destinationURL) == "old a.txt")
+        let archive = try #require(op.archiveURL)
+        #expect(!f.fm.fileExists(atPath: archive.path))
+        #expect(try f.stagedLeftovers().isEmpty)
+    }
+
+    @Test("a locked source file syncs and stays locked")
+    func lockedSourceSyncs() throws {
+        let f = try Fixture()
+        let op = try f.addUpdate("a.txt")
+        defer {
+            for url in [op.sourceURL, op.destinationURL] { try? f.fm.setAttributes([.immutable: false], ofItemAtPath: url.path) }
+            f.cleanup()
+        }
+        try f.fm.setAttributes([.immutable: true], ofItemAtPath: op.sourceURL.path)
+
+        #expect(try DirectorySync.execute(SyncPlan(operations: [op])).updated == 1)
+        #expect(try f.text(op.destinationURL) == "new a.txt")
+        #expect(try f.fm.attributesOfItem(atPath: op.destinationURL.path)[.immutable] as? Bool == true)
+        #expect(try f.stagedLeftovers().isEmpty)
+    }
+
+    private struct Fixture {
+        let fm = FileManager.default
+        let root: URL
+        let src: URL
+        let dst: URL
+
+        init() throws {
+            root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-sync-\(UUID().uuidString)", isDirectory: true)
+            src = root.appendingPathComponent("left", isDirectory: true)
+            dst = root.appendingPathComponent("right", isDirectory: true)
+            for dir in [src, dst] { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        }
+
+        func cleanup() { try? fm.removeItem(at: root) }
+        func text(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
+
+        func addUpdate(_ name: String) throws -> SyncOperation {
+            let source = src.appendingPathComponent(name)
+            let target = dst.appendingPathComponent(name)
+            try Data("new \(name)".utf8).write(to: source)
+            try Data("old \(name)".utf8).write(to: target)
+            let archive = dst.appendingPathComponent(DirectorySync.archiveFolderName).appendingPathComponent(name)
+            return SyncOperation(sourceURL: source, destinationURL: target, archiveURL: archive, kind: .updateExisting)
+        }
+
+        func stagedLeftovers() throws -> [String] {
+            try fm.contentsOfDirectory(atPath: dst.path).filter { $0.hasPrefix(DirectorySync.stagingPrefix) }
+        }
+    }
 }

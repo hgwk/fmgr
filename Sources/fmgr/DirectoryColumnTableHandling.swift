@@ -25,8 +25,27 @@ extension DirectoryColumnView {
         return cell
     }
 
+    func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
+        guard entries.indices.contains(row) else { return nil }
+        return entries[row].name.precomposedStringWithCanonicalMapping
+    }
+
     func tableViewSelectionDidChange(_ notification: Notification) {
+        let commit = #selector(commitTypeSelectedFolder)
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: commit, object: nil)
         guard !suppressSelection else { return }
+        // Selecting a folder opens it and rebuilds the columns, which would cut typing short after one letter.
+        // Wait for a pause so "re" can still move on from "resources" to "report".
+        if NSApp.currentEvent?.typeSelectText != nil, selectedEntry?.isTraversableDirectory == true {
+            perform(commit, with: nil, afterDelay: TypeSelectBuffer().timeout)
+            return
+        }
+        onSelectEntries?(selectedEntries)
+    }
+
+    @objc private func commitTypeSelectedFolder() {
+        // Return or the right arrow may already have opened the folder and removed this column.
+        guard window != nil, selectedEntry?.isTraversableDirectory == true else { return }
         onSelectEntries?(selectedEntries)
     }
 

@@ -29,6 +29,8 @@ public enum FileUndoAction: Equatable, Sendable {
     case move(items: [FileMoveRecord])
     case trash(items: [FileMoveRecord])
     case create(kind: CreatedItemKind, items: [URL], trashed: [FileMoveRecord] = [])
+    /// A copy or move batch that replaced at least one existing file.
+    case replace(items: [TransferPlacement])
 
     public var menuTitle: String {
         switch self {
@@ -36,6 +38,7 @@ public enum FileUndoAction: Equatable, Sendable {
         case .move: return "Move"
         case .trash: return "Move to Trash"
         case let .create(kind, _, _): return kind.menuTitle
+        case .replace: return "Replace"
         }
     }
 }
@@ -78,7 +81,7 @@ public struct LocalFileUndoExecutor: FileUndoExecutor {
     }
 }
 
-/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, and Create Zip.
+/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, Create Zip, and Replace.
 public struct FileUndoStack: Equatable, Sendable {
     public static let defaultMaxDepth = 50
 
@@ -102,6 +105,8 @@ public struct FileUndoStack: Equatable, Sendable {
             return
         case let .create(_, urls, _) where urls.isEmpty:
             return
+        case let .replace(items) where items.isEmpty:
+            return
         default:
             break
         }
@@ -121,6 +126,8 @@ public struct FileUndoStack: Equatable, Sendable {
                 let trashed = try trashWithRollback(items, using: ops)
                 guard !trashed.isEmpty else { return action }
                 updated = .create(kind: kind, items: trashed.reversed().map(\.from), trashed: trashed)
+            } else if case let .replace(items) = action {
+                updated = .replace(items: try FileUndoReplace.undo(items, using: ops))
             } else {
                 let pairs = inverseMoves(for: action)
                 try validateMoves(pairs, using: ops)
@@ -162,6 +169,8 @@ public struct FileUndoStack: Equatable, Sendable {
                 try validateMoves(restorePairs, using: ops)
                 try executeMoves(restorePairs, using: ops)
                 updated = .create(kind: kind, items: items, trashed: [])
+            case let .replace(items):
+                updated = .replace(items: try FileUndoReplace.redo(items, using: ops))
             }
             if case let .trash(newItems) = updated, newItems.isEmpty {
                 return updated
@@ -200,7 +209,7 @@ public struct FileUndoStack: Equatable, Sendable {
             return [FileMoveRecord(from: to, to: from)]
         case let .move(items), let .trash(items):
             return items.reversed().map { FileMoveRecord(from: $0.to, to: $0.from) }
-        case .create:
+        case .create, .replace:
             return []
         }
     }

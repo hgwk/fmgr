@@ -133,9 +133,11 @@ Planned improvements and ideas, roughly ordered by priority.
   - Added `FileTransferRunner` + `PaneTransferActions` (`FileTransferCenter`): `F5`/`F6`, Move to Trash, Paste, and Drop run off the main thread with fixed start-time destinations, item-level progress, `File → Stop File Transfer` (`⌘.`), partial-failure Undo retention, and `AppDelegate` quit guard (`Wait for Completion` / `Quit Anyway` / `Cancel`, plus graceful `SIGTERM`/`SIGINT` drain). Note: Stash batch ops, Batch Rename, Compare Sync, and Undo/Redo execution are not yet tracked in the quit-guard counter.
 - [x] **Preserve Multi-Selection on Reload**
   - Added pure NFC-safe `SelectionRestorer` wired into List, Grid, and Column (`active column`) views: same-folder reloads preserve surviving selections without jumping scroll, exclude hidden/filtered items, and defer to explicit single-path targets (paste, rename, CLI, navigation).
-- [ ] **Replace / Keep Both / Skip Conflict Prompt** *(builds on the background transfer runner)*
-  - One prompt per batch, defaulting to Keep Both. Replace moves the existing item to Trash (never deletes permanently) and undoes in one `⌘Z`; same-folder copies keep the current duplicate behavior.
+- [x] **Replace / Keep Both / Skip Conflict Prompt**
+  - Added pure `TransferConflictPlanner` (case-insensitive, NFC/NFD-aware) and `TransferConflictPrompt`: one prompt per batch, defaulting to Keep Both. Replace is files-only, stages the incoming file before moving the existing one to Trash (never deletes permanently), and undoes in one `⌘Z`; same-folder copies keep the current duplicate behavior.
 - [x] **Open With Submenu**
   - Added lazy `OpenWithMenuBuilder` (`arrow.up.forward.app`, `menuNeedsUpdate`) showing the intersection of apps able to open all selected files, default app first, plus `Other…`.
-- [ ] **Shared Type-Select in List, Column & Grid**
-  - Typing a filename prefix moves the selection (NFC-normalized) while `Space` stays Quick Look. Verify current List/Column behavior in the running app first; Hangul composition in Grid needs separate scoping.
+- [x] **Shared Type-Select in List, Column & Grid**
+  - Added pure `TypeSelectMatcher` (NFC-normalized, case-insensitive prefix, repeated-letter cycling) and `GridTypeSelect`; List and Column use native table type-select on filenames. `Space` stays Quick Look. Grid v1 handles direct printable characters only; Hangul IME composition is not supported.
+- [x] **Sync & Subprocess Hardening** *(audit P2-4, P2-6)*
+  - `DirectorySync` stages the incoming copy beside the target before archiving the existing file, so a failed copy leaves the original in place. Terminal, Office, and ZIP helper processes escalate `SIGTERM` to `SIGKILL` on timeout and read pipes through locked buffers.

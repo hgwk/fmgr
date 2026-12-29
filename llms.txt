@@ -25,6 +25,7 @@
 - Session store: `~/Library/Application Support/com.hgwk.fmgr/session.json` (atomic JSON; flushed on quit, `SIGTERM`, and `SIGINT`). Set `FMGR_SESSION_PATH` to use another session file; `live-state.json` and `trash-undo-history.json` then live beside it.
 - Live GUI state: `~/Library/Application Support/com.hgwk.fmgr/live-state.json` (atomic JSON published on navigation/selection changes; contains `pid`, `workspaceIndex`, `workspaceName`, `workspaceBadge`, `splitEnabled`, `activePane`, `leftPath`, `rightPath`, `activePath`, `selectedPaths`, `updatedAt`; removed on graceful exit)
 - Remote IPC: `DistributedNotificationCenter` notification name `com.hgwk.fmgr.command`, JSON payload string in `userInfo["payload"]`. Running GUI remains the single writer of `session.json`.
+- Offline writes: when the GUI is not running, mutating commands hold an advisory `flock` on `<session>.lock` (kept on disk; exits 1 if still busy after 5s) and refuse to overwrite a corrupt `session.json`.
 - Delivery semantics: `Sent <action>: …` with exit 0 means the command was posted to the running GUI, not that it took effect. Workspace and tab targets (`ws switch|rename|badge|rm`, `tab close <index>`) are not checked first, so confirm with `fmgr ws list --json` or `fmgr tabs --json`. Only `bm --ws` validates its workspace before sending.
 
 ## CLI
@@ -41,14 +42,14 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 - `fmgr ws badge <target> <emoji|clear>` — set or clear workspace badge
 - `fmgr ws rm <target>` — delete workspace (last-workspace guard enforced)
 - `fmgr bm|bookmarks [list] [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--json]` — list active workspace bookmarks, or those matching `--ws`, `--mark`, or `--section` (returns `[]` when none; `--mark` and `--section` are mutually exclusive; `--ws-exact` disables substring workspace matching); `--json` returns an array of paths only, without `bookmarkLabels` aliases, marks, or sections
-- `fmgr bm add|rm [path] [--label <text|clear>] [--mark <tag> [--color <preset|#RRGGBB|default>]|--section <name>] [--ws <target> [--ws-exact]]` — add/tag/label or remove bookmark (default `.`; for both `add` and `rm`, a file path means its parent directory); when the GUI is not running, `rm` reports when there was nothing to remove; `--label` sets or clears a short sidebar alias on `add`; `--ws` resolves like `ws switch` (1-based index, badge, or name; add `--ws-exact` to disallow substring fallback) without switching workspaces; `--mark` displays a trailing status dot (default `active` cobalt, `hold`/`paused`/`warn` orange, `done`/`ok` green, others gray; customizable per item via `--color` or globally in `Settings…`) and `rm --mark` preserves pre-existing manual bookmarks (clearing only the dot); `--section` scopes to one named section
+- `fmgr bm add|rm [path] [--label <text|clear>] [--mark <tag> [--color <preset|#RRGGBB|default>]|--section <name>] [--ws <target> [--ws-exact]]` — add/tag/label or remove bookmark (default `.`; for both `add` and `rm`, a file path means its parent directory); when the GUI is not running, `rm` of a missing bookmark prints `Not bookmarked` and exits 0 (same convention with `--ws`, `--section`, and `--mark`); `--label` sets or clears a short sidebar alias on `add`; `--ws` resolves like `ws switch` (1-based index, badge, or name; add `--ws-exact` to disallow substring fallback) without switching workspaces; `--mark` displays a trailing status dot (default `active` cobalt, `hold`/`paused`/`warn` orange, `done`/`ok` green, others gray; customizable per item via `--color` or globally in `Settings…`) and `rm --mark` preserves pre-existing manual bookmarks (clearing only the dot); `--section` scopes to one named section
 - `fmgr tabs [--all] [--json]` — list open tabs (`--all` spans all workspaces)
 - `fmgr tab close [index] | pin | reset` — close active/1-based tab, toggle pin, or return pinned tab to its home folder
 - `fmgr reopen` — reopen last closed tab (stack cap 50)
 - `fmgr recent [-n N] [--json]` — list recent visited folders by frecency
 - `fmgr current [--json]` — read-only live GUI workspace, pane paths, and selection (never launches GUI; exits 1 if not running)
 - `fmgr diff [-r|--recursive] <dirA> <dirB> [--json]` — compare two directories by canonical name/size/mtime/SHA-256
-  - Agents should pass `--json`. Plain `fmgr diff A B` (neither `--json` nor `-r`) opens the GUI in Compare Mode; `--json` and `-r` never do.
+  - Agents should pass `--json`. Plain `fmgr diff A B` (neither `--json` nor `-r`) opens the GUI in Compare Mode and exits 1 if the running GUI cannot be reached; `--json` and `-r` never open it.
   - `-r` compares subtrees, skipping `.git`, `node_modules`, `.build`, `DerivedData`, and `.DS_Store`. It is bounded by entry count and time: when `truncated` is `true`, `truncationReason` says why and the result is incomplete.
 - `fmgr selection|sel [--null|-0|--json]` — read-only currently selected paths (`\0`-delimited for `xargs -0`; exits 1 if not running)
 - `fmgr skill <setup|status|remove|show>` — install/inspect/remove self-updating stub at `~/.agents/skills/fmgr/SKILL.md` (linked into `~/.claude/skills/fmgr` and `~/.gemini/skills/fmgr` when present) or print the version-matched agent guide
@@ -60,10 +61,16 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 For answering user questions; these have no CLI equivalent:
 
 - `⇧⌘P` Command Palette (every menu action), `F5` / `F6` copy or move the selection to the other pane
+- Copy/move to the other pane, Trash, Paste, and Drop run in the background; `⌘.` (`File → Stop File Transfer`) stops after the current item, finished items stay undoable, and quitting mid-transfer asks first
+- Name conflicts prompt once per batch: Keep Both (default), Skip, or Replace (files only; the existing file goes to the Trash; one `⌘Z` undoes it)
+- Context menu `Open With`: apps that can open every selected file, plus `Other…`
+- Type a filename prefix to select it in List, Column, or Grid (`Space` stays Quick Look; Grid does not support Hangul IME composition)
+- Reloading the same folder preserves a multi-selection
+- Stash `Zip Here…` uses `bsdtar -H`: names starting with `-` are safe, and symlinks inside folders are stored as links
 - `⇧⌘I` Invert Selection, `⌥⌘F` Select by Pattern (substring or `*`/`?` glob)
 - `View → Sort By` (name, date modified, size, kind) and `Group by Date Modified` in List View
 - `File → Copy Relative Path` (relative to a bookmark, the other pane, or the current folder)
-- Inspector (`⌥⌘I`): `.zip` contents preview, `.xlsx` sheet names, `.pptx` slide count and first title, and on-demand folder size (`Calculate`)
+- Inspector (`⌥⌘I`): `.zip` contents preview, `.xlsx` sheet names, `.pptx` slide count and first title, on-demand folder size (`Calculate`), and the Git branch read from `.git/HEAD` without running `git`; `Check Status` runs `git status` on click
 
 ## External Bookmark Sync Pattern (Recommended: Single-List `--mark`)
 
