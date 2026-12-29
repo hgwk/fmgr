@@ -124,5 +124,6 @@ Planned improvements and ideas, roughly ordered by priority.
   - Pure NFC-safe `RelativePathFormatter` picks the deepest matching bookmark root, opposite pane folder (when Split View is on), or active folder, falling back to absolute NFC paths; wired in `File` menu, item context menu, and Command Palette (`⇧⌘P`).
 - [x] **Nonisolated Hardening for Pure `NSView` Overrides** *(from macOS 27 Swift 6 crash audit)*
   - Marked all 18 pure `override var wantsUpdateLayer: Bool { true }` getters and 3 pure `override func hitTest(_:) -> NSView? { nil }` overrides `nonisolated`, eliminating unnecessary MainActor executor checks (verified via `otool -tV`).
-- [ ] **Split Remaining Near-300-Line Files** — restore headroom on `DirectoryColumnView.swift` (299), `SettingsSheetController.swift` (296), and `ListViewController.swift` (296).
+- [x] **Split Remaining Near-300-Line Files**
+  - Split `DirectoryColumnView.swift` (299 → 222 + `DirectoryColumnTableHandling.swift` 81), `ListViewController.swift` (296 → 218 + `ListViewTableData.swift` 82), and `SettingsSheetController.swift` (296 → 184 + `SettingsSheetLayout.swift` 116) with zero behavior changes (all 44 `@objc` symbols preserved).
 
