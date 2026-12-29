@@ -255,16 +255,16 @@ extension PaneViewController {
             }
         }
         let sheet = BatchRenameSheetController(entries: entries, existingNamesByParent: existing) { [weak self] rows in
-            Task { @MainActor [weak self] in
-                do {
-                    let records = try await Task.detached(priority: .userInitiated) {
-                        try BatchRenamePlanner.apply(rows: rows)
-                    }.value
+            FileTransferCenter.shared.runUncancellable {
+                Result { try BatchRenamePlanner.apply(rows: rows) }
+            } onFinish: { [weak self] result in
+                switch result {
+                case let .success(records):
                     guard let self else { return }
                     if !records.isEmpty { self.onRecordUndo?(.move(items: records)) }
                     self.reloadCurrentDirectory(force: true)
                     self.showTransientStatus("Renamed \(records.count) \(records.count == 1 ? "item" : "items")")
-                } catch {
+                case let .failure(error):
                     self?.reloadCurrentDirectory(force: true)
                     FileActionPrompts.showError(title: "Batch Rename Failed", message: error.localizedDescription)
                 }

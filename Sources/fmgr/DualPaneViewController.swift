@@ -183,7 +183,9 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     }
 
     func splitViewDidResizeSubviews(_ notification: Notification) {
-        guard !isApplyingSplitState, session.activeWorkspace.splitEnabled else { return }
+        // The session turns split on before `syncFromSession` adds the right pane and applies the stored ratio.
+        // Until then the left pane fills the view, so recording would store 1.0 (clamped to 0.85).
+        guard !isApplyingSplitState, lastSplitEnabled == true, session.activeWorkspace.splitEnabled else { return }
         let total = splitView.bounds.width
         guard total > 200 else { return }
         let leftWidth = leftPaneVC.view.frame.width

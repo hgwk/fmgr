@@ -92,7 +92,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "File operation in progress"
-        alert.informativeText = "fmgr can quit when the operation completes. Quit Anyway finishes the current item, skips the rest, and then quits."
+        alert.informativeText = transfers.canCancel
+            ? "fmgr can quit when the operation completes. Quit Anyway finishes the current item, skips the rest of cancellable transfers, and then quits."
+            : "fmgr is finishing an uninterruptible file operation and will quit as soon as it completes."
         alert.addButton(withTitle: "Wait for Completion")
         alert.addButton(withTitle: "Quit Anyway")
         alert.addButton(withTitle: "Cancel")
@@ -128,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         guard menuItem.action == #selector(stopFileTransferAction(_:)) else { return true }
-        return FileTransferCenter.shared.activeCount > 0
+        return FileTransferCenter.shared.canCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {

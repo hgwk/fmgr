@@ -214,10 +214,9 @@ extension MainWindowController {
                 self.refuseStaleSync()
                 return
             }
-            Task { @MainActor [weak self] in
-                let result = await Task.detached(priority: .userInitiated) {
-                    Result { try DirectorySync.execute(plan) }
-                }.value
+            FileTransferCenter.shared.runUncancellable {
+                Result { try DirectorySync.execute(plan) }
+            } onFinish: { [weak self] result in
                 guard let self else { return }
                 self.dualPaneVC.reloadAllVisiblePanes()
                 switch result {

@@ -119,7 +119,7 @@ extension MainWindowController: NSMenuItemValidation {
 
         runtimeState.isUndoBusy = true
         let snapshot = runtimeState.undoStack
-        Task.detached(priority: .userInitiated) {
+        FileTransferCenter.shared.runUncancellable { () -> (FileUndoStack, Result<FileUndoAction, Error>) in
             var working = snapshot
             let result: Result<FileUndoAction, Error>
             do {
@@ -131,33 +131,33 @@ extension MainWindowController: NSMenuItemValidation {
             } catch {
                 result = .failure(error)
             }
-            let updatedStack = working
-            await MainActor.run { [weak self] in
-                guard let self else { return }
-                self.runtimeState.undoStack = updatedStack
-                self.runtimeState.isUndoBusy = false
-                let hadPendingTrash = self.runtimeState.pendingUndoActions.contains {
-                    if case .trash = $0 { return true }
-                    return false
-                }
-                if !self.runtimeState.pendingUndoActions.isEmpty {
-                    let buffered = self.runtimeState.pendingUndoActions
-                    self.runtimeState.pendingUndoActions.removeAll()
-                    for action in buffered { self.runtimeState.undoStack.push(action) }
-                }
-                if case let .success(action) = result, case .trash = action {
-                    self.persistTrashUndo()
-                } else if hadPendingTrash {
-                    self.persistTrashUndo()
-                }
-                self.dualPaneVC.reloadAllVisiblePanes()
-                switch result {
-                case let .success(action):
-                    let verb = isUndo ? "Undid" : "Redid"
-                    self.dualPaneVC.activePaneVC.showTransientStatus("\(verb) \(action.menuTitle)")
-                case let .failure(error):
-                    self.dualPaneVC.activePaneVC.showTransientStatus(error.localizedDescription, duration: 3.5)
-                }
+            return (working, result)
+        } onFinish: { [weak self] outcome in
+            let (updatedStack, result) = outcome
+            guard let self else { return }
+            self.runtimeState.undoStack = updatedStack
+            self.runtimeState.isUndoBusy = false
+            let hadPendingTrash = self.runtimeState.pendingUndoActions.contains {
+                if case .trash = $0 { return true }
+                return false
+            }
+            if !self.runtimeState.pendingUndoActions.isEmpty {
+                let buffered = self.runtimeState.pendingUndoActions
+                self.runtimeState.pendingUndoActions.removeAll()
+                for action in buffered { self.runtimeState.undoStack.push(action) }
+            }
+            if case let .success(action) = result, case .trash = action {
+                self.persistTrashUndo()
+            } else if hadPendingTrash {
+                self.persistTrashUndo()
+            }
+            self.dualPaneVC.reloadAllVisiblePanes()
+            switch result {
+            case let .success(action):
+                let verb = isUndo ? "Undid" : "Redid"
+                self.dualPaneVC.activePaneVC.showTransientStatus("\(verb) \(action.menuTitle)")
+            case let .failure(error):
+                self.dualPaneVC.activePaneVC.showTransientStatus(error.localizedDescription, duration: 3.5)
             }
         }
     }

@@ -2,7 +2,7 @@ import AppKit
 import FmgrCore
 import os
 
-/// App-wide owner of background file transfers, used by every window and by the quit guard.
+/// App-wide owner of background file transfers and other file changes, used by every window and by the quit guard.
 @MainActor
 final class FileTransferCenter {
     static let shared = FileTransferCenter()
@@ -15,9 +15,14 @@ final class FileTransferCenter {
     }
 
     private var active: [UUID: ActiveTransfer] = [:]
+    private var uncancellableCount = 0
     var onIdle: (() -> Void)?
 
-    var activeCount: Int { active.values.filter(\.isRunning).count }
+    /// Everything that quitting must wait for, whether or not it can be stopped.
+    var activeCount: Int { active.values.filter(\.isRunning).count + uncancellableCount }
+
+    /// True only when `cancelActiveTransfer()` has something to stop.
+    var canCancel: Bool { active.values.contains(where: \.isRunning) }
 
     /// Stops every active transfer after the item it is currently processing.
     func cancelActiveTransfer() {
@@ -97,6 +102,23 @@ final class FileTransferCenter {
                 if let action = kind.undoAction(for: outcome) { onRecordUndo(action) }
                 self.active[id] = nil
                 onFinish(FileTransferResult(kind: kind, total: total, outcome: outcome))
+                if self.activeCount == 0 { self.onIdle?() }
+            }
+        }
+    }
+
+    /// Runs file changes that have no stop point, such as undo or zip, and counts them as active until `onFinish`.
+    /// `work` returns its errors, so every outcome reaches the point where the count drops.
+    func runUncancellable<Value: Sendable>(
+        _ work: @escaping @Sendable () -> Value,
+        onFinish: @escaping @MainActor (Value) -> Void
+    ) {
+        uncancellableCount += 1
+        Task.detached(priority: .userInitiated) {
+            let value = work()
+            Self.deliverOnMain {
+                self.uncancellableCount -= 1
+                onFinish(value)
                 if self.activeCount == 0 { self.onIdle?() }
             }
         }

@@ -110,6 +110,7 @@ extension InspectorView {
         kindLabel.textColor = .secondaryLabelColor
         kindLabel.alignment = .center
         kindLabel.lineBreakMode = .byTruncatingTail
+        kindLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         setupGitRow()
         let headerSep = FmgrTheme.hairlineView(horizontal: true)

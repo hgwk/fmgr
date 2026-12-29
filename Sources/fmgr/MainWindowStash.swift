@@ -60,7 +60,7 @@ extension MainWindowController {
         let sources = runtimeState.stash.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
         guard !sources.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Copying \(sources.count) from Stash…", autoClear: false)
-        Task.detached(priority: .userInitiated) {
+        FileTransferCenter.shared.runUncancellable { () -> ([URL], Error?) in
             let engine = LocalFileSystemEngine()
             var copiedURLs: [URL] = []
             var firstError: Error?
@@ -68,16 +68,17 @@ extension MainWindowController {
                 do { copiedURLs.append(try engine.copyItem(at: url, toDirectory: destURL)) }
                 catch { if firstError == nil { firstError = error } }
             }
-            await MainActor.run { [weak self] in
-                guard let self else { return }
-                if !copiedURLs.isEmpty { self.recordUndoAction(.create(kind: .copy, items: copiedURLs)) }
-                self.dualPaneVC.reloadAllVisiblePanes()
-                let copied = copiedURLs.count
-                if let firstError {
-                    self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied); error: \(firstError.localizedDescription)", duration: 3.5)
-                } else {
-                    self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied) \(copied == 1 ? "item" : "items") from Stash")
-                }
+            return (copiedURLs, firstError)
+        } onFinish: { [weak self] outcome in
+            let (copiedURLs, firstError) = outcome
+            guard let self else { return }
+            if !copiedURLs.isEmpty { self.recordUndoAction(.create(kind: .copy, items: copiedURLs)) }
+            self.dualPaneVC.reloadAllVisiblePanes()
+            let copied = copiedURLs.count
+            if let firstError {
+                self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied); error: \(firstError.localizedDescription)", duration: 3.5)
+            } else {
+                self.dualPaneVC.activePaneVC.showTransientStatus("Copied \(copied) \(copied == 1 ? "item" : "items") from Stash")
             }
         }
     }
@@ -88,7 +89,7 @@ extension MainWindowController {
         let sources = runtimeState.stash.entries().filter(\.exists).map { URL(fileURLWithPath: $0.path) }
         guard !sources.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Moving \(sources.count) from Stash…", autoClear: false)
-        Task.detached(priority: .userInitiated) {
+        FileTransferCenter.shared.runUncancellable { () -> ([String], [FileMoveRecord], Error?) in
             let engine = LocalFileSystemEngine()
             var movedPaths: [String] = []
             var moveRecords: [FileMoveRecord] = []
@@ -103,18 +104,19 @@ extension MainWindowController {
                 }
                 catch { if firstError == nil { firstError = error } }
             }
-            await MainActor.run { [weak self] in
-                guard let self else { return }
-                if !moveRecords.isEmpty { self.recordUndoAction(.move(items: moveRecords)) }
-                self.runtimeState.stash.remove(movedPaths)
-                self.refreshStashUI()
-                self.dualPaneVC.reloadAllVisiblePanes()
-                let count = movedPaths.count
-                if let firstError {
-                    self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count); error: \(firstError.localizedDescription)", duration: 3.5)
-                } else {
-                    self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count) \(count == 1 ? "item" : "items") from Stash")
-                }
+            return (movedPaths, moveRecords, firstError)
+        } onFinish: { [weak self] outcome in
+            let (movedPaths, moveRecords, firstError) = outcome
+            guard let self else { return }
+            if !moveRecords.isEmpty { self.recordUndoAction(.move(items: moveRecords)) }
+            self.runtimeState.stash.remove(movedPaths)
+            self.refreshStashUI()
+            self.dualPaneVC.reloadAllVisiblePanes()
+            let count = movedPaths.count
+            if let firstError {
+                self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count); error: \(firstError.localizedDescription)", duration: 3.5)
+            } else {
+                self.dualPaneVC.activePaneVC.showTransientStatus("Moved \(count) \(count == 1 ? "item" : "items") from Stash")
             }
         }
     }
@@ -126,27 +128,23 @@ extension MainWindowController {
         let sourcePaths = runtimeState.stash.paths
         guard !sourcePaths.isEmpty else { return }
         dualPaneVC.activePaneVC.showTransientStatus("Creating \(archiveURL.lastPathComponent)…", autoClear: false)
-        Task.detached(priority: .userInitiated) {
-            let result: Result<URL, Error>
-            do {
+        FileTransferCenter.shared.runUncancellable { () -> Result<URL, Error> in
+            Result {
                 try StashState.createZip(from: sourcePaths, to: archiveURL)
-                result = .success(archiveURL)
-            } catch {
-                result = .failure(error)
+                return archiveURL
             }
-            await MainActor.run { [weak self] in
-                guard let self else { return }
-                switch result {
-                case let .success(url):
-                    self.recordUndoAction(.create(kind: .createZip, items: [url]))
-                    if DirectoryHistory.normalize(destDir.path) == self.session.activeTab()?.currentPath {
-                        self.session.setSelectedPath(url.path, in: self.session.activePaneSide)
-                    }
-                    self.dualPaneVC.reloadAllVisiblePanes()
-                    self.dualPaneVC.activePaneVC.showTransientStatus("Created \(url.lastPathComponent)")
-                case let .failure(error):
-                    FileActionPrompts.showError(title: "Zip Failed", message: error.localizedDescription)
+        } onFinish: { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case let .success(url):
+                self.recordUndoAction(.create(kind: .createZip, items: [url]))
+                if DirectoryHistory.normalize(destDir.path) == self.session.activeTab()?.currentPath {
+                    self.session.setSelectedPath(url.path, in: self.session.activePaneSide)
                 }
+                self.dualPaneVC.reloadAllVisiblePanes()
+                self.dualPaneVC.activePaneVC.showTransientStatus("Created \(url.lastPathComponent)")
+            case let .failure(error):
+                FileActionPrompts.showError(title: "Zip Failed", message: error.localizedDescription)
             }
         }
     }
