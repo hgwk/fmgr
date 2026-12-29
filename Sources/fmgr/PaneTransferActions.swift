@@ -1,6 +1,5 @@
 import AppKit
 import FmgrCore
-import os
 
 enum FileTransferKind: Sendable {
     case copy(to: URL)
@@ -99,119 +98,6 @@ struct FileTransferResult {
         guard let failureText else { return false }
         FileActionPrompts.showError(title: kind.failureTitle, message: failureText)
         return true
-    }
-}
-
-/// App-wide owner of background file transfers, used by every window and by the quit guard.
-@MainActor
-final class FileTransferCenter {
-    static let shared = FileTransferCenter()
-
-    private struct ActiveTransfer {
-        let consumedPaths: Set<String>
-        let cancelFlag: OSAllocatedUnfairLock<Bool>
-        /// False while checking for conflicts or waiting for an answer, when no file has changed yet.
-        var isRunning = false
-    }
-
-    private var active: [UUID: ActiveTransfer] = [:]
-    var onIdle: (() -> Void)?
-
-    var activeCount: Int { active.values.filter(\.isRunning).count }
-
-    /// Stops every active transfer after the item it is currently processing.
-    func cancelActiveTransfer() {
-        for transfer in active.values { transfer.cancelFlag.withLock { $0 = true } }
-    }
-
-    /// Asks about name conflicts first, then runs in the background. Cancelling the prompt changes nothing.
-    /// Does nothing when every source is already being moved or trashed by another transfer.
-    func start(
-        _ kind: FileTransferKind,
-        sources: [URL],
-        onRecordUndo: @escaping @MainActor (FileUndoAction) -> Void,
-        onProgress: @escaping @MainActor (String) -> Void,
-        onFinish: @escaping @MainActor (FileTransferResult) -> Void
-    ) {
-        let claimed = active.values.reduce(into: Set<String>()) { $0.formUnion($1.consumedPaths) }
-        let pending = kind.consumesSources ? sources.filter { !claimed.contains($0.path) } : sources
-        guard !pending.isEmpty else { return }
-
-        let id = UUID()
-        active[id] = ActiveTransfer(
-            consumedPaths: kind.consumesSources ? Set(pending.map(\.path)) : [],
-            cancelFlag: OSAllocatedUnfairLock(initialState: false)
-        )
-        let runTransfer: @MainActor (ConflictResolution) -> Void = { resolution in
-            self.run(kind, id: id, sources: pending, resolution: resolution, onRecordUndo: onRecordUndo, onProgress: onProgress, onFinish: onFinish)
-        }
-        guard let destination = kind.destination else {
-            runTransfer(.keepBoth)
-            return
-        }
-        Task.detached(priority: .userInitiated) {
-            let plan = TransferConflictPlanner.plan(incoming: pending, destination: destination)
-            // Default mode only, so the prompt never opens during a drag, another alert, or a pending quit.
-            Self.deliverOnMain(inModes: [.default]) {
-                guard plan.hasConflicts else {
-                    runTransfer(.keepBoth)
-                    return
-                }
-                guard let resolution = TransferConflictPrompt.ask(plan: plan, destination: destination) else {
-                    self.active[id] = nil
-                    return
-                }
-                runTransfer(resolution)
-            }
-        }
-    }
-
-    private func run(
-        _ kind: FileTransferKind,
-        id: UUID,
-        sources: [URL],
-        resolution: ConflictResolution,
-        onRecordUndo: @escaping @MainActor (FileUndoAction) -> Void,
-        onProgress: @escaping @MainActor (String) -> Void,
-        onFinish: @escaping @MainActor (FileTransferResult) -> Void
-    ) {
-        guard let cancelFlag = active[id]?.cancelFlag else { return }
-        active[id]?.isRunning = true
-        let total = sources.count
-        onProgress("\(kind.progressVerb) \(total) \(total == 1 ? "item" : "items")…")
-
-        let lastReport = OSAllocatedUnfairLock(initialState: DispatchTime.now().uptimeNanoseconds)
-        Task.detached(priority: .userInitiated) {
-            let outcome = kind.run(sources, resolution: resolution, isCancelled: { cancelFlag.withLock { $0 } }) { completed, total, _ in
-                let now = DispatchTime.now().uptimeNanoseconds
-                let isDue = lastReport.withLock { last in
-                    guard now - last >= 100_000_000 else { return false }
-                    last = now
-                    return true
-                }
-                guard isDue else { return }
-                Self.deliverOnMain { onProgress("\(kind.progressVerb) \(completed + 1) of \(total)…") }
-            }
-            Self.deliverOnMain {
-                // Undo is recorded before the transfer stops counting as active, so quitting cannot lose it.
-                if let action = kind.undoAction(for: outcome) { onRecordUndo(action) }
-                self.active[id] = nil
-                onFinish(FileTransferResult(kind: kind, total: total, outcome: outcome))
-                if self.activeCount == 0 { self.onIdle?() }
-            }
-        }
-    }
-
-    /// Uses the run loop, not the main queue: `.terminateLater` can spin a nested run loop inside a main-queue block,
-    /// where queued main-actor work would never run and quitting would hang.
-    private nonisolated static func deliverOnMain(
-        inModes modes: [RunLoop.Mode] = [.common, .modalPanel],
-        _ body: @escaping @MainActor @Sendable () -> Void
-    ) {
-        RunLoop.main.perform(inModes: modes) {
-            MainActor.assumeIsolated { body() }
-        }
-        CFRunLoopWakeUp(CFRunLoopGetMain())
     }
 }
 

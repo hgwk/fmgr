@@ -187,6 +187,8 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
     public var foldOlderVersions: Bool?
     public var bookmarkMarkColors: [String: String]?
     public var preferredTerminalBundleID: String?
+    public var sidebarWidth: Double?
+    public var inspectorWidth: Double?
 
     public init(
         version: Int = SessionSnapshot.currentVersion,
@@ -202,7 +204,9 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         foldSidecars: Bool? = nil,
         foldOlderVersions: Bool? = nil,
         bookmarkMarkColors: [String: String]? = nil,
-        preferredTerminalBundleID: String? = nil
+        preferredTerminalBundleID: String? = nil,
+        sidebarWidth: Double? = nil,
+        inspectorWidth: Double? = nil
     ) {
         precondition(!workspaces.isEmpty, "SessionSnapshot requires at least one workspace")
         self.version = version
@@ -221,5 +225,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
         self.foldOlderVersions = foldOlderVersions
         self.bookmarkMarkColors = bookmarkMarkColors
         self.preferredTerminalBundleID = preferredTerminalBundleID
+        self.sidebarWidth = sidebarWidth
+        self.inspectorWidth = inspectorWidth
     }
 }

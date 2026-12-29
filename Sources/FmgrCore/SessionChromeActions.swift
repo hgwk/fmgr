@@ -121,4 +121,59 @@ extension SessionController {
         mutateSnapshot { $0.windowFrame = frame }
         scheduleSave()
     }
+
+    /// Saves clamped panel widths; `nil`, non-finite, and non-positive values leave the stored width unchanged.
+    public func setPanelWidths(sidebar: Double? = nil, inspector: Double? = nil) {
+        let nextSidebar = PaneProportionCalculator.validSidebarWidth(sidebar) ?? snapshot.sidebarWidth
+        let nextInspector = PaneProportionCalculator.validInspectorWidth(inspector) ?? snapshot.inspectorWidth
+        guard nextSidebar != snapshot.sidebarWidth || nextInspector != snapshot.inspectorWidth else { return }
+        mutateSnapshot {
+            $0.sidebarWidth = nextSidebar
+            $0.inspectorWidth = nextInspector
+        }
+        scheduleSave()
+    }
+}
+
+extension PaneProportionCalculator {
+    public static func validSidebarWidth(_ width: Double?) -> Double? {
+        validWidth(width, in: minSidebarWidth...maxSidebarWidth)
+    }
+
+    public static func validInspectorWidth(_ width: Double?) -> Double? {
+        validWidth(width, in: minInspectorWidth...maxInspectorWidth)
+    }
+
+    /// Saved widths where valid, `1:8:1` defaults otherwise, shrunk so main keeps `mainFloor`.
+    /// Panels give up width above their minimums first and go below them only when the window is too narrow.
+    public static func resolvePanelWidths(
+        savedSidebar: Double?,
+        savedInspector: Double?,
+        availableWidth: Double,
+        sidebarVisible: Bool,
+        inspectorVisible: Bool,
+        mainFloor: Double = minMainWidth
+    ) -> (sidebar: Double, inspector: Double) {
+        let available = availableWidth.isFinite ? max(0, availableWidth) : 0
+        let share = max(1, (available * sideProportion).rounded())
+        let sidebar = sidebarVisible ? validSidebarWidth(savedSidebar) ?? validSidebarWidth(share) ?? minSidebarWidth : 0
+        let inspector = inspectorVisible ? validInspectorWidth(savedInspector) ?? validInspectorWidth(share) ?? minInspectorWidth : 0
+
+        let budget = max(0, available - max(minMainWidth, mainFloor))
+        guard sidebar + inspector > budget else { return (sidebar, inspector) }
+        let sidebarMin = sidebarVisible ? minSidebarWidth : 0
+        let inspectorMin = inspectorVisible ? minInspectorWidth : 0
+        let minSum = sidebarMin + inspectorMin
+        if budget <= minSum {
+            let scale = budget / minSum
+            return (sidebarMin * scale, inspectorMin * scale)
+        }
+        let scale = (budget - minSum) / (sidebar + inspector - minSum)
+        return (sidebarMin + (sidebar - sidebarMin) * scale, inspectorMin + (inspector - inspectorMin) * scale)
+    }
+
+    private static func validWidth(_ width: Double?, in range: ClosedRange<Double>) -> Double? {
+        guard let width, width.isFinite, width > 0 else { return nil }
+        return min(max(width, range.lowerBound), range.upperBound)
+    }
 }

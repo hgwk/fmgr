@@ -40,6 +40,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     var inspectorSplitItem: NSSplitViewItem!
     private var lastSplitEnabled = false
     var savedSinglePaneMainWidth: Double?
+    /// Widths after the latest layout; `nil` until the initial widths are applied, which also blocks saving.
+    var lastPanelWidths: PanelWidths?
     let quickLook = QuickLookCoordinator()
     lazy var quickJump = QuickJumpPanelController(session: session)
     nonisolated(unsafe) var keyMonitor: Any?
@@ -70,13 +72,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
         window.delegate = self
         configureContent(on: window)
-        let hadSavedFrame = isPrimary && session.snapshot.windowFrame != nil
         if isPrimary { restoreWindowFrame(on: window) }
         lastSplitEnabled = session.activeWorkspace.splitEnabled
         wireCallbacks()
         installKeyMonitor()
         syncAll(forceReload: true)
-        if !hadSavedFrame { applyDefaultPaneProportions(resetSplitRatio: false) }
         dualPaneVC.activePaneVC.focusContent()
     }
 
@@ -89,11 +89,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
     }
 
+    /// Above main (250) so window resizes go to main, but below divider drags (490): at `.defaultHigh`
+    /// neither the mouse nor `setPosition` can move a divider.
+    private static let panelHoldingPriority = NSLayoutConstraint.Priority(260)
+
+    /// `canCollapse` is off because it only governs drag-to-collapse, which would bypass the session's visibility flags.
     private func configureContent(on window: NSWindow) {
         let sidebarItem = NSSplitViewItem(viewController: sidebarVC)
         sidebarItem.minimumThickness = 200; sidebarItem.maximumThickness = 314
-        sidebarItem.holdingPriority = .defaultHigh
-        sidebarItem.canCollapse = true
+        sidebarItem.holdingPriority = Self.panelHoldingPriority
+        sidebarItem.canCollapse = false
         sidebarItem.isCollapsed = !session.isSidebarVisible
         rootSplitVC.addSplitViewItem(sidebarItem)
         sidebarSplitItem = sidebarItem
@@ -105,11 +110,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
         let inspectorItem = NSSplitViewItem(viewController: inspectorVC)
         inspectorItem.minimumThickness = 286; inspectorItem.maximumThickness = 394
-        inspectorItem.holdingPriority = .defaultHigh
-        inspectorItem.canCollapse = true
+        inspectorItem.holdingPriority = Self.panelHoldingPriority
+        inspectorItem.canCollapse = false
         inspectorItem.isCollapsed = !session.isInspectorVisible
         rootSplitVC.addSplitViewItem(inspectorItem)
         inspectorSplitItem = inspectorItem
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelSplitDidResize(_:)),
+            name: NSSplitView.didResizeSubviewsNotification, object: rootSplitVC.splitView
+        )
 
         dualPaneVC.setShowInlineColumnPreview(inspectorItem.isCollapsed)
 
@@ -171,6 +180,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         }
 
         sidebarSplitItem.isCollapsed = !session.isSidebarVisible
+        restorePanelWidthsIfShown()
         tabStrip.update(
             pane: session.pane(for: session.activePaneSide),
             canReopenClosed: !session.activeWorkspace.closedTabs.isEmpty
@@ -217,7 +227,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         quickLook.detachIfOwned()
         onWindowClosed?(self)
     }
-    override func showWindow(_ sender: Any?) { super.showWindow(sender); tabStrip.alignRowWithTrafficLights() }
+    override func showWindow(_ sender: Any?) {
+        // The first show is the earliest point where secondary windows also have their final frame.
+        if lastPanelWidths == nil { applyPanelWidths() }
+        super.showWindow(sender)
+        tabStrip.alignRowWithTrafficLights()
+    }
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
     override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { MainActor.assumeIsolated { quickLook.attach(panel: panel) } }
     override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { MainActor.assumeIsolated { quickLook.detach(panel: panel) } }
