@@ -15,11 +15,15 @@ final class InspectorViewController: NSViewController {
     private var lastDimensions: (width: Int, height: Int)?
     private var loadGeneration = 0
     private var richLoadGeneration = 0
+    private var activeRichLoadTask: Task<Void, Never>?
     private var folderSizeGeneration = 0
     private var activeFolderSizeCancellation: OSAllocatedUnfairLock<Bool>?
     private var gitStatusGeneration = 0
     private var activeGitStatusTask: Task<Void, Never>?
     private var activeThumbnailRequest: QLThumbnailGenerator.Request?
+
+    /// Longer than a typical key-repeat interval, so holding an arrow key never starts reading the files it passes.
+    private nonisolated static let richLoadDelay = Duration.milliseconds(130)
 
     var onQuickLook: (([URL]) -> Void)?
     var onReveal: (([URL]) -> Void)?
@@ -63,6 +67,7 @@ final class InspectorViewController: NSViewController {
             }
             return
         }
+        cancelPendingRichLoad()
         cancelPendingThumbnail()
         cancelPendingFolderSize()
         cancelPendingGitStatus()
@@ -71,7 +76,6 @@ final class InspectorViewController: NSViewController {
         lastMetadata = nil
         lastDimensions = nil
         loadGeneration += 1
-        richLoadGeneration += 1
         let generation = loadGeneration
         let richGen = richLoadGeneration
         inspectorView.updateRichInfo(nil, pdfPageCount: nil)
@@ -124,20 +128,42 @@ final class InspectorViewController: NSViewController {
         }
     }
 
+    /// Shows the Git branch right away, then waits before reading file contents, which can hash up to 64 MB.
     private func loadRichMetadata(for url: URL, isDirectory: Bool, generation: Int) {
-        Task.detached(priority: .utility) {
-            let rich = FileRichMetadata.load(for: url, isDirectory: isDirectory)
+        activeRichLoadTask = Task.detached(priority: .utility) {
+            guard !Task.isCancelled else { return }
+            let branch = GitRepoInspector.readBranchOnly(for: url)
+            await MainActor.run { [weak self] in
+                guard let self, self.richLoadGeneration == generation else { return }
+                self.inspectorView.updateGitStatus(branch.map(GitStatusDisplayState.branch) ?? .hidden)
+            }
+            // The branch is all that a folder has to show.
+            guard !isDirectory else { return }
+
+            try? await Task.sleep(for: Self.richLoadDelay)
+            guard !Task.isCancelled else { return }
+            let rich = FileRichMetadata.load(for: url, isDirectory: false)
+            guard !Task.isCancelled else { return }
             let pdfPages: Int?
-            if !isDirectory, url.pathExtension.lowercased() == "pdf", !CloudItemStatus.isDataless(path: url.path) {
+            if url.pathExtension.lowercased() == "pdf", !CloudItemStatus.isDataless(path: url.path) {
                 pdfPages = PDFDocument(url: url)?.pageCount
             } else {
                 pdfPages = nil
             }
             await MainActor.run { [weak self] in
                 guard let self, self.richLoadGeneration == generation else { return }
+                // `updateRichInfo` resets the Git row, which may already show a status check the user started.
+                let gitStatus = self.inspectorView.gitStatusState
                 self.inspectorView.updateRichInfo(rich, pdfPageCount: pdfPages)
+                self.inspectorView.updateGitStatus(gitStatus)
             }
         }
+    }
+
+    private func cancelPendingRichLoad() {
+        activeRichLoadTask?.cancel()
+        activeRichLoadTask = nil
+        richLoadGeneration += 1
     }
 
     private func requestThumbnail(for url: URL, generation: Int) {

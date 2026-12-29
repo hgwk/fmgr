@@ -11,6 +11,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     private var stashHeightConstraint: NSLayoutConstraint!
     private var isApplyingSplitState = false
     private var lastSplitEnabled: Bool?
+    private var lastWorkspaceID: UUID?
 
     var onQuickLook: (([URL]) -> Void)?
     var onSelectionUpdated: (([URL]) -> Void)?
@@ -144,7 +145,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
                 rightPaneVC.view.isHidden = false
                 splitView.addArrangedSubview(rightPaneVC.view)
             }
-            if lastSplitEnabled != true {
+            if lastSplitEnabled != true || lastWorkspaceID != ws.id {
                 splitView.layoutSubtreeIfNeeded()
                 let total = splitView.bounds.width
                 if total > 200 {
@@ -160,6 +161,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
             splitView.adjustSubviews()
         }
         lastSplitEnabled = ws.splitEnabled
+        lastWorkspaceID = ws.id
         isApplyingSplitState = false
 
         leftPaneVC.syncFromSession(forceReload: forceReload)
@@ -183,9 +185,10 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
     }
 
     func splitViewDidResizeSubviews(_ notification: Notification) {
-        // The session turns split on before `syncFromSession` adds the right pane and applies the stored ratio.
-        // Until then the left pane fills the view, so recording would store 1.0 (clamped to 0.85).
-        guard !isApplyingSplitState, lastSplitEnabled == true, session.activeWorkspace.splitEnabled else { return }
+        // The session changes before `syncFromSession` applies the stored ratio. Until then the panes still show the
+        // old state: a lone left pane (1.0, clamped to 0.85) or the previous workspace's ratio. Never record those.
+        let ws = session.activeWorkspace
+        guard !isApplyingSplitState, ws.splitEnabled, lastSplitEnabled == true, lastWorkspaceID == ws.id else { return }
         let total = splitView.bounds.width
         guard total > 200 else { return }
         let leftWidth = leftPaneVC.view.frame.width

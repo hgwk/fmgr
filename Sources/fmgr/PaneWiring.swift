@@ -195,16 +195,15 @@ extension PaneViewController {
         }.map(\.url)
         guard !urls.isEmpty else { return }
         showTransientStatus("Saving \(urls.count) web \(urls.count == 1 ? "copy" : "copies")…", autoClear: false)
-        Task { @MainActor [weak self] in
-            let outcome = await Task.detached(priority: .userInitiated) { () -> ([URL], Error?) in
-                var saved: [URL] = []
-                var firstError: Error?
-                for url in urls {
-                    do { saved.append(try ImageWebExporter.exportWebCopy(from: url)) }
-                    catch { if firstError == nil { firstError = error } }
-                }
-                return (saved, firstError)
-            }.value
+        FileTransferCenter.shared.runUncancellable { () -> ([URL], Error?) in
+            var saved: [URL] = []
+            var firstError: Error?
+            for url in urls {
+                do { saved.append(try ImageWebExporter.exportWebCopy(from: url)) }
+                catch { if firstError == nil { firstError = error } }
+            }
+            return (saved, firstError)
+        } onFinish: { [weak self] outcome in
             guard let self else { return }
             if outcome.0.count == 1, let single = outcome.0.first {
                 self.session.setSelectedPath(single.path, in: self.side)
