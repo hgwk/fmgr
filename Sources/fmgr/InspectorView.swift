@@ -1,6 +1,13 @@
 import AppKit
 import FmgrCore
 
+enum FolderSizeDisplayState: Equatable {
+    case idle
+    case calculating
+    case loaded(FolderSizeResult)
+    case unavailable
+}
+
 @MainActor
 final class InspectorView: NSView {
     let scrollView = NSScrollView()
@@ -14,6 +21,10 @@ final class InspectorView: NSView {
     let kindLabel = NSTextField(labelWithString: "")
     let rowsStack = NSStackView()
     let richInfoView = InspectorRichInfoView()
+    let folderSizeButton = InspectorCalcButton(title: "Calculate")
+    let folderSizeValueLabel = NSTextField(labelWithString: "")
+    let folderSizeNoteLabel = NSTextField(labelWithString: "")
+    var folderSizeState: FolderSizeDisplayState = .idle
     let actionsSeparator = FmgrTheme.hairlineView(horizontal: true)
     let actionBar = NSStackView()
 
@@ -26,6 +37,7 @@ final class InspectorView: NSView {
     var onReveal: (() -> Void)?
     var onOpenInTerminal: (() -> Void)?
     var onCopyPath: (() -> Void)?
+    var onCalculateFolderSize: (() -> Void)?
 
     private let dateFormatter: DateFormatter = { let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd HH:mm"; return fmt }()
     private let sizeFormatter: ByteCountFormatter = { let fmt = ByteCountFormatter(); fmt.countStyle = .file; return fmt }()
@@ -42,6 +54,48 @@ final class InspectorView: NSView {
     }
 
     func updateRichInfo(_ metadata: FileRichMetadata?, pdfPageCount: Int?) { richInfoView.render(metadata, pdfPageCount: pdfPageCount) }
+
+    func updateFolderSize(_ state: FolderSizeDisplayState) {
+        folderSizeState = state
+        applyFolderSizeState()
+    }
+
+    func applyFolderSizeState() {
+        switch folderSizeState {
+        case .idle:
+            folderSizeButton.isHidden = false
+            folderSizeButton.isEnabled = true
+            folderSizeButton.title = "Calculate"
+            folderSizeValueLabel.isHidden = true
+            folderSizeNoteLabel.isHidden = true
+        case .calculating:
+            folderSizeButton.isHidden = true
+            folderSizeValueLabel.isHidden = false
+            folderSizeValueLabel.stringValue = "Calculating…"
+            folderSizeValueLabel.textColor = FmgrTheme.secondaryInk
+            folderSizeValueLabel.toolTip = "Calculating recursive folder size"
+            folderSizeNoteLabel.isHidden = true
+        case let .loaded(result):
+            folderSizeButton.isHidden = true
+            folderSizeValueLabel.isHidden = false
+            folderSizeValueLabel.stringValue = result.formattedSummary
+            folderSizeValueLabel.textColor = .labelColor
+            folderSizeValueLabel.toolTip = result.tooltipText
+            if let note = result.detailNote {
+                folderSizeNoteLabel.stringValue = note
+                folderSizeNoteLabel.isHidden = false
+            } else {
+                folderSizeNoteLabel.isHidden = true
+            }
+        case .unavailable:
+            folderSizeButton.isHidden = true
+            folderSizeValueLabel.isHidden = false
+            folderSizeValueLabel.stringValue = "Unavailable"
+            folderSizeValueLabel.textColor = FmgrTheme.secondaryInk
+            folderSizeValueLabel.toolTip = nil
+            folderSizeNoteLabel.isHidden = true
+        }
+    }
 
     func setPreviewImage(_ image: NSImage, isThumbnail: Bool) {
         previewImageView.image = image
@@ -142,11 +196,12 @@ final class InspectorView: NSView {
         if let target = metadata.symlinkTarget { items.append(("Target", target, target)) }
         items.append(("Path", metadata.path, metadata.path))
 
-        rebuildRows(items)
+        rebuildRows(items, insertFolderSizeAfterItems: metadata.isTraversableDirectory)
     }
 
     @objc func quickLookClicked() { onQuickLook?() }
     @objc func revealClicked() { onReveal?() }
     @objc func terminalClicked() { onOpenInTerminal?() }
     @objc func copyPathClicked() { onCopyPath?() }
+    @objc func calculateFolderSizeClicked() { onCalculateFolderSize?() }
 }

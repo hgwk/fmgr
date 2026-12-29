@@ -113,7 +113,14 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [x] **Invert Selection (`Edit → Invert Selection`, `⇧⌘I`)** *(inspired by Yazi `Ctrl+R` & nnn `A`)*
   - Pure NFC-safe `SelectionPatternMatcher.invertedPaths` flips selection across visible entries in List (skipping date-group headers), Column (active column only, syncing inline preview), and Grid views, surfaced automatically in Command Palette (`⇧⌘P`).
-- [ ] **On-Demand Folder Size Calculation in Inspector** *(inspired by Yazi `what-size` / Files toggle / nnn disk usage)* — bounded async recursive byte tally for a selected local folder with timeout, entry cap, and cloud-only skip so large trees never block UI.
+- [x] **On-Demand Folder Size Calculation in Inspector** *(inspired by Yazi `what-size` / Files toggle / nnn disk usage)*
+  - Pure bounded `FolderSizeCalculator` (symlink-safe, cloud-only/dataless skip, `maxEntries: 25_000`, `2.5s` timeout, cancellation flag) triggered strictly via Inspector `"Calculate"` button on selected directories with exact-bytes tooltips and stale-selection cancellation.
 - [x] **Select by Pattern (`Edit → Select by Pattern…`, `⌥⌘F`)** *(inspired by nnn `/` filter & Double Commander `Num+`)*
   - Pure NFC-safe `SelectionPatternMatcher.matchingPaths` supports case-insensitive substrings and safe `*`/`?` globs (per-character escaped regex, collapsed `*`, zero ReDoS risk); 0-match leaves current selection intact with a transient status message.
+
+## v0.8.0 — Everyday Developer Ergonomics
+
+- [ ] **Copy Relative Path** *(inspired by ForkLift & lf)* — copy selected paths relative to the active workspace/bookmark root (or opposite pane folder when Split View is on) via context menu and Command Palette.
+- [ ] **Nonisolated Hardening for Pure `NSView` Overrides** *(from macOS 27 Swift 6 crash audit)* — mark remaining pure constant-true `wantsUpdateLayer` getters (17) and `hitTest -> nil` overrides (3) `nonisolated` to remove unnecessary MainActor executor assertions.
+- [ ] **Split Remaining Near-300-Line Files** — restore headroom on `DirectoryColumnView.swift` (299), `SettingsSheetController.swift` (296), and `ListViewController.swift` (296).
 

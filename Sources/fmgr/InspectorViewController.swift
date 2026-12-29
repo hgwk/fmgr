@@ -1,6 +1,7 @@
 import AppKit
 import FmgrCore
 import ImageIO
+import os
 import PDFKit
 @preconcurrency import QuickLookThumbnailing
 
@@ -13,6 +14,8 @@ final class InspectorViewController: NSViewController {
     private var lastDimensions: (width: Int, height: Int)?
     private var loadGeneration = 0
     private var richLoadGeneration = 0
+    private var folderSizeGeneration = 0
+    private var activeFolderSizeCancellation: OSAllocatedUnfairLock<Bool>?
     private var activeThumbnailRequest: QLThumbnailGenerator.Request?
 
     var onQuickLook: (([URL]) -> Void)?
@@ -37,6 +40,9 @@ final class InspectorViewController: NSViewController {
             guard let self, !self.currentURLs.isEmpty else { return }
             self.onCopyPath?(self.currentURLs)
         }
+        inspectorView.onCalculateFolderSize = { [weak self] in
+            self?.calculateFolderSize()
+        }
         view = inspectorView
     }
 
@@ -52,6 +58,7 @@ final class InspectorViewController: NSViewController {
             return
         }
         cancelPendingThumbnail()
+        cancelPendingFolderSize()
         currentURLs = normalized
         currentShowHidden = showHidden
         lastMetadata = nil
@@ -61,6 +68,7 @@ final class InspectorViewController: NSViewController {
         let generation = loadGeneration
         let richGen = richLoadGeneration
         inspectorView.updateRichInfo(nil, pdfPageCount: nil)
+        inspectorView.updateFolderSize(.idle)
 
         guard !normalized.isEmpty else {
             inspectorView.showEmptyState()
@@ -143,6 +151,37 @@ final class InspectorViewController: NSViewController {
                 }
             }
         }
+    }
+
+    private func calculateFolderSize() {
+        guard currentURLs.count == 1,
+              let metadata = lastMetadata,
+              metadata.isTraversableDirectory else { return }
+        cancelPendingFolderSize()
+        folderSizeGeneration += 1
+        let generation = folderSizeGeneration
+        let flag = OSAllocatedUnfairLock(initialState: false)
+        activeFolderSizeCancellation = flag
+        let targetURL = currentURLs[0]
+        inspectorView.updateFolderSize(.calculating)
+
+        Task.detached(priority: .utility) {
+            let result = FolderSizeCalculator.calculate(
+                url: targetURL,
+                isCancelled: { flag.withLock { $0 } }
+            )
+            await MainActor.run { [weak self] in
+                guard let self, self.folderSizeGeneration == generation, !flag.withLock({ $0 }) else { return }
+                self.activeFolderSizeCancellation = nil
+                self.inspectorView.updateFolderSize(result.map(FolderSizeDisplayState.loaded) ?? .unavailable)
+            }
+        }
+    }
+
+    private func cancelPendingFolderSize() {
+        activeFolderSizeCancellation?.withLock { $0 = true }
+        activeFolderSizeCancellation = nil
+        folderSizeGeneration += 1
     }
 
     private func cancelPendingThumbnail() {
