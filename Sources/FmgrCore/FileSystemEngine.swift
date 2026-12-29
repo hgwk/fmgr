@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public enum FileOperationError: Error, LocalizedError, Equatable, Sendable {
@@ -20,6 +21,32 @@ public enum FileOperationError: Error, LocalizedError, Equatable, Sendable {
         case let .cannotMoveIntoSelf(path):
             return "Cannot move or copy a folder into itself: \(path)"
         }
+    }
+}
+
+/// Detects renames such as `foo.txt` -> `Foo.txt`, where a case-insensitive volume reports the source as its own collision.
+enum CaseOnlyRename {
+    /// Both the folded path and the inode must match, so two distinct hard links still count as a collision.
+    static func matches(_ source: URL, _ destination: URL) -> Bool {
+        guard source.path != destination.path, foldedPath(source) == foldedPath(destination) else { return false }
+        var from = stat()
+        var to = stat()
+        guard lstat(source.path, &from) == 0, lstat(destination.path, &to) == 0 else { return false }
+        return from.st_dev == to.st_dev && from.st_ino == to.st_ino
+    }
+
+    static func moveItem(at source: URL, to destination: URL) throws {
+        guard matches(source, destination) else {
+            try FileManager.default.moveItem(at: source, to: destination)
+            return
+        }
+        guard Darwin.rename(source.path, destination.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+    }
+
+    private static func foldedPath(_ url: URL) -> String {
+        url.path.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: nil)
     }
 }
 
@@ -119,10 +146,12 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         }
         let parent = url.deletingLastPathComponent()
         let target = parent.appendingPathComponent(validName)
-        if target.standardizedFileURL.path != url.standardizedFileURL.path && itemExists(at: target) {
+        if target.standardizedFileURL.path != url.standardizedFileURL.path
+            && itemExists(at: target)
+            && !CaseOnlyRename.matches(url, target) {
             throw FileOperationError.alreadyExists(validName)
         }
-        try FileManager.default.moveItem(at: url, to: target)
+        try CaseOnlyRename.moveItem(at: url, to: target)
         return target
     }
 

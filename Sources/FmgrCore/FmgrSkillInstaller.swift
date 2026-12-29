@@ -101,6 +101,7 @@ public enum FmgrSkillInstaller {
 
     - `fmgr -n <path>` — open `<path>` in a new tab (prefer `-n` so you don't replace the user's current tab).
       Passing a file path opens its parent folder with that file pre-selected.
+    - `fmgr -n <path> --from <agent> --note "<memo>"` — also record sender and memo in the user's RX Inbox.
     - `fmgr -s <path>` — open `<path>` in the opposite split pane.
     - `fmgr <path>` — replace the active tab's directory (use only when asked).
 
@@ -108,6 +109,11 @@ public enum FmgrSkillInstaller {
 
     - `fmgr current --json` — active workspace, pane paths, and selected paths.
     - `fmgr sel --json` — selected paths as a JSON array (`fmgr sel --null` / `-0` for `xargs -0`).
+
+    ## Compare folders
+
+    - `fmgr diff [-r] <dirA> <dirB> --json` — compare two folders (`-r` includes subfolders). Always pass `--json`:
+      without `--json` or `-r` it opens Compare Mode in the GUI. With `-r`, check `truncated` before trusting the result.
 
     ## Navigate context
 
@@ -118,7 +124,7 @@ public enum FmgrSkillInstaller {
     - `fmgr tabs [--all] [--json]` — list open tabs (`tab pin|reset|close`, `reopen`).
     - `fmgr recent [-n N] [--json]` — list recent visited folders.
 
-    Avoid destructive management commands (`ws rm`, `tab close`, `bm rm`) unless the user asked for them.
+    Avoid destructive management commands (`ws rm`, `tab close`, `bm rm`) unless the user asked for them, except the `--mark` lifecycle above.
     """
 
     public static func canonicalDir(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {

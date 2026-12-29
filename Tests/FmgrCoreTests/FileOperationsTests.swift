@@ -87,6 +87,42 @@ struct FileOperationsTests {
         #expect(bySizeDesc.map(\.name) == ["alpha", "Zeta", "file10.txt", "file2.txt"])
     }
 
+    @Test func caseOnlyRenameRoundTripsThroughUndoAndRedo() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-case-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let lower = root.appendingPathComponent("foo.txt")
+        try Data("body".utf8).write(to: lower)
+        // Case-sensitive volumes never report this false collision.
+        guard fm.fileExists(atPath: root.appendingPathComponent("FOO.TXT").path) else { return }
+        func names() throws -> [String] { try fm.contentsOfDirectory(atPath: root.path) }
+
+        let upper = try LocalFileSystemEngine().renameItem(at: lower, to: "Foo.txt")
+        #expect(try names() == ["Foo.txt"])
+
+        var stack = FileUndoStack()
+        stack.push(.rename(from: lower, to: upper))
+        try stack.undo(using: LocalFileUndoExecutor())
+        #expect(try names() == ["foo.txt"])
+        try stack.redo(using: LocalFileUndoExecutor())
+        #expect(try names() == ["Foo.txt"])
+        #expect(try Data(contentsOf: upper) == Data("body".utf8))
+    }
+
+    @Test func renameOntoHardLinkOfSameFileStillCollides() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-link-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let a = root.appendingPathComponent("a.txt")
+        try Data("a".utf8).write(to: a)
+        try fm.linkItem(at: a, to: root.appendingPathComponent("b.txt"))
+        #expect(throws: FileOperationError.alreadyExists("b.txt")) {
+            try LocalFileSystemEngine().renameItem(at: a, to: "b.txt")
+        }
+    }
+
     @Test func trashUsesInjectedEngineWithoutTouchingRealTrash() throws {
         let fake = FakeTrashEngine()
         let url = URL(fileURLWithPath: "/virtual/file.txt")

@@ -22,16 +22,28 @@ public enum DirectoryDiffRecursive {
         rightRoot: URL,
         options: RecursiveDiffOptions = RecursiveDiffOptions()
     ) -> RecursiveDiffResult {
+        compare(leftRoot: leftRoot, rightRoot: rightRoot, options: options, isDataless: CloudItemStatus.isDataless(path:))
+    }
+
+    /// `isDataless` is injectable because `SF_DATALESS` cannot be set on test fixtures.
+    static func compare(
+        leftRoot: URL,
+        rightRoot: URL,
+        options: RecursiveDiffOptions = RecursiveDiffOptions(),
+        isDataless: (String) -> Bool
+    ) -> RecursiveDiffResult {
         let deadline = Date().addingTimeInterval(options.timeoutSeconds)
         let leftScan = scanTree(
             root: leftRoot.resolvingSymlinksInPath(),
             options: options,
-            deadline: deadline
+            deadline: deadline,
+            isDataless: isDataless
         )
         let rightScan = scanTree(
             root: rightRoot.resolvingSymlinksInPath(),
             options: options,
-            deadline: deadline
+            deadline: deadline,
+            isDataless: isDataless
         )
         let truncated = leftScan.hitTimeout || rightScan.hitTimeout || leftScan.hitMaxEntries || rightScan.hitMaxEntries
         let truncationReason: String?
@@ -56,8 +68,11 @@ public enum DirectoryDiffRecursive {
         var hashedCount = 0
         let skippedCloudCount = leftScan.cloudOnlyPaths.union(rightScan.cloudOnlyPaths).count
 
+        // Contents below an unread cloud folder are unknown, so the other side must not report them as one-sided.
+        let unreadDirs = leftScan.cloudOnlyDirs.union(rightScan.cloudOnlyDirs)
         let allKeys = Set(leftScan.items.keys).union(rightScan.items.keys).sorted()
         for key in allKeys {
+            if unreadDirs.contains(where: { $0.isEmpty || key.hasPrefix($0 + "/") }) { continue }
             switch (leftScan.items[key], rightScan.items[key]) {
             case let (l?, nil):
                 leftOnly.append(l.relativePath)
@@ -149,6 +164,8 @@ public enum DirectoryDiffRecursive {
                     continue
                 }
                 guard let f = leftFlags[key] else {
+                    // An unread cloud folder was never compared, so leave it unbadged rather than "identical".
+                    if l.isTraversableDirectory && (l.cloudStatus == .cloudOnly || r.cloudStatus == .cloudOnly) { continue }
                     leftBadges[key] = .identical; rightBadges[key] = .identical
                     continue
                 }
@@ -174,6 +191,7 @@ public enum DirectoryDiffRecursive {
         var items: [String: ScannedItem] = [:]
         var topEntries: [FileEntry] = []
         var cloudOnlyPaths: Set<String> = []
+        var cloudOnlyDirs: Set<String> = []
         var hitMaxEntries = false
         var hitTimeout = false
     }
@@ -189,10 +207,16 @@ public enum DirectoryDiffRecursive {
     private static func scanTree(
         root: URL,
         options: RecursiveDiffOptions,
-        deadline: Date
+        deadline: Date,
+        isDataless: (String) -> Bool
     ) -> ScanOutput {
         let fm = FileManager.default
         var out = ScanOutput()
+        if isDataless(root.path) {
+            out.cloudOnlyPaths.insert("")
+            out.cloudOnlyDirs.insert("")
+            return out
+        }
         var scannedCount = 0
         var visitedDirs = Set<FileID>()
         if let rootID = statFileID(path: root.path) { visitedDirs.insert(rootID) }
@@ -226,7 +250,7 @@ public enum DirectoryDiffRecursive {
                 let isSymlink = vals?.isSymbolicLink ?? false
                 let isDir = !isSymlink && (vals?.isDirectory ?? false)
                 let isPkg = !isSymlink && (vals?.isPackage ?? false)
-                let isCloudOnly = !isDir && (vals?.ubiquitousItemDownloadingStatus == .notDownloaded || CloudItemStatus.isDataless(path: child.path))
+                let isCloudOnly = (!isDir && vals?.ubiquitousItemDownloadingStatus == .notDownloaded) || isDataless(child.path)
                 let entry = FileEntry(
                     url: child,
                     name: name,
@@ -244,8 +268,11 @@ public enum DirectoryDiffRecursive {
                 out.items[key] = ScannedItem(relativePath: relPath, entry: entry)
 
                 // Never traverse symlinks or packages to avoid cycles and giant bundle trees.
+                // Listing a dataless folder blocks on the file provider past the deadline, so skip it too.
                 if entry.isTraversableDirectory {
-                    if let dirID = statFileID(path: child.path), visitedDirs.insert(dirID).inserted {
+                    if isCloudOnly {
+                        out.cloudOnlyDirs.insert(key)
+                    } else if let dirID = statFileID(path: child.path), visitedDirs.insert(dirID).inserted {
                         stack.append((child, relPath))
                     }
                 }

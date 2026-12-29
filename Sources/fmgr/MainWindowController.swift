@@ -13,6 +13,8 @@ final class WindowRuntimeState {
     var compareDifferencesOnly = false
     var compareRecursive = false
     var compareGeneration = 0
+    var compareSnapshot: ComparePathSnapshot?
+    var compareLoadedPanes: [PaneSide: PaneLoadStamp] = [:]
     var lastDiffSummary: DiffSummary?
     var lastRecursiveDiffSummary: RecursiveDiffSummary?
     var leftDiffBadges: [String: DiffBadge] = [:]
@@ -212,6 +214,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             NSEvent.removeMonitor(monitor)
             keyMonitor = nil
         }
+        quickLook.detachIfOwned()
         onWindowClosed?(self)
     }
     override func showWindow(_ sender: Any?) { super.showWindow(sender); tabStrip.alignRowWithTrafficLights() }

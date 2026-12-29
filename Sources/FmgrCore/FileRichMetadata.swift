@@ -178,7 +178,15 @@ public struct FileRichMetadata: Equatable, Sendable {
         guard let root = findGitRoot(for: url) else { return nil }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = ["-C", root.path, "status", "--porcelain=v1", "-b", "--untracked-files=normal"]
+        // Runs on mere selection, so commands named by the repo's own config must not execute.
+        process.arguments = [
+            "--no-optional-locks",
+            "-c", "core.fsmonitor=false",
+            "-c", "core.untrackedCache=false",
+            "-c", "core.hooksPath=/dev/null",
+            "-C", root.path,
+            "status", "--porcelain=v1", "-b", "--untracked-files=normal",
+        ]
         var env = ProcessInfo.processInfo.environment
         env["GIT_OPTIONAL_LOCKS"] = "0"
         process.environment = env

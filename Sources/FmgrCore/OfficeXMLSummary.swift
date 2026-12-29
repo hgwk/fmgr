@@ -61,21 +61,49 @@ public enum OfficeXMLSummary {
         return (slideCount, firstTitle)
     }
 
-    private final class PipeBuffer: @unchecked Sendable {
-        var data = Data()
+    /// Lock-guarded buffer that stops accepting bytes at `limit` so a zip bomb cannot exhaust memory.
+    private final class BoundedPipeBuffer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var data = Data()
+        private var hitLimit = false
+        private let limit: Int
+
+        init(limit: Int) { self.limit = limit }
+
+        func append(_ chunk: Data) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            let remaining = max(0, limit - data.count)
+            data.append(chunk.prefix(remaining))
+            if chunk.count > remaining { hitLimit = true }
+            return !hitLimit
+        }
+
+        func snapshot() -> (data: Data, hitLimit: Bool) {
+            lock.lock()
+            defer { lock.unlock() }
+            return (data, hitLimit)
+        }
     }
 
-    private static func unzipEntry(_ entry: String, from archive: URL, timeoutSeconds: TimeInterval) -> Data? {
+    static let maxEntryBytes = 2 * 1024 * 1024
+
+    /// Returns at most `maxBytes`; a larger entry comes back truncated, which the XML parsers tolerate.
+    static func unzipEntry(
+        _ entry: String,
+        from archive: URL,
+        timeoutSeconds: TimeInterval,
+        maxBytes: Int = maxEntryBytes
+    ) -> Data? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
         process.arguments = ["-p", archive.path, entry]
 
         let outPipe = Pipe()
-        let errPipe = Pipe()
         process.standardOutput = outPipe
-        process.standardError = errPipe
+        process.standardError = FileHandle.nullDevice
 
-        let outBuf = PipeBuffer()
+        let outBuf = BoundedPipeBuffer(limit: maxBytes)
         let group = DispatchGroup()
         let exitSem = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in exitSem.signal() }
@@ -84,12 +112,15 @@ public enum OfficeXMLSummary {
 
         group.enter()
         DispatchQueue.global(qos: .utility).async {
-            outBuf.data = outPipe.fileHandleForReading.readDataToEndOfFile()
-            group.leave()
-        }
-        group.enter()
-        DispatchQueue.global(qos: .utility).async {
-            _ = errPipe.fileHandleForReading.readDataToEndOfFile()
+            let handle = outPipe.fileHandleForReading
+            while true {
+                let chunk = handle.readData(ofLength: 65_536)
+                if chunk.isEmpty { break }
+                if !outBuf.append(chunk) {
+                    process.terminate()
+                    break
+                }
+            }
             group.leave()
         }
 
@@ -97,9 +128,10 @@ public enum OfficeXMLSummary {
             process.terminate()
             return nil
         }
-        _ = group.wait(timeout: .now() + 0.3)
-        guard process.terminationStatus == 0, !outBuf.data.isEmpty else { return nil }
-        return outBuf.data
+        guard group.wait(timeout: .now() + 0.3) == .success else { return nil }
+        let (data, hitLimit) = outBuf.snapshot()
+        guard hitLimit || process.terminationStatus == 0, !data.isEmpty else { return nil }
+        return data
     }
 
     private static func localName(_ elementName: String) -> String {

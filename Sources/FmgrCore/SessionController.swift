@@ -17,14 +17,33 @@ public final class SessionController {
         persistsToDisk: Bool = true
     ) {
         self.store = store
-        self.persistsToDisk = persistsToDisk
         self.saveDebounceSeconds = saveDebounceSeconds
+        var canPersist = persistsToDisk
         if let snapshot {
             self.snapshot = snapshot
-        } else if let loaded = store?.load() {
-            self.snapshot = loaded
         } else {
-            self.snapshot = Self.defaultSnapshot(homePath: homePath)
+            switch store?.loadResult() {
+            case let .loaded(loaded)?:
+                self.snapshot = loaded
+            case let .corrupt(error)?:
+                if persistsToDisk, let store { canPersist = Self.preserveCorruptSession(in: store, error: error) }
+                self.snapshot = Self.defaultSnapshot(homePath: homePath)
+            case .missing?, nil:
+                self.snapshot = Self.defaultSnapshot(homePath: homePath)
+            }
+        }
+        self.persistsToDisk = canPersist
+    }
+
+    /// Returns whether saving is safe; if the file cannot be moved aside, saving stays off so it is never overwritten.
+    private static func preserveCorruptSession(in store: SessionStore, error: any Error) -> Bool {
+        do {
+            let backup = try store.moveCorruptFileAside()
+            FileHandle.standardError.write(Data("fmgr: unreadable session moved to \(backup.path): \(error.localizedDescription)\n".utf8))
+            return true
+        } catch let moveError {
+            FileHandle.standardError.write(Data("fmgr: unreadable session kept at \(store.fileURL.path), changes will not be saved: \(moveError.localizedDescription)\n".utf8))
+            return false
         }
     }
 

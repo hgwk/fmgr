@@ -27,11 +27,11 @@ Planned improvements and ideas, roughly ordered by priority.
 
 - [x] **File Operation Undo (`⌘Z` / `⇧⌘Z`)**
   - Pure-Foundation collision-safe `FileUndoStack` (depth 50) for rename, move (clipboard, drag-and-drop, other pane, Stash), and trash operations with exact-move validation and dynamic `Undo`/`Redo` menu titles.
-- [x] **Dual-Pane Diff & `fmgr diff A B`** *(archive-before-overwrite sync remains optional future follow-up)*
+- [x] **Dual-Pane Diff & `fmgr diff A B`** *(archive-before-overwrite sync shipped in v0.3.0)*
   - Pure-Foundation `DirectoryDiff` comparing panes by canonical NFC filename, size, mtime, and chunked SHA-256 (`=`, `↑`, `↓`, `≠`, `+`), skipping cloud-only/dataless files; Compare mode (`⌃⌘D`), Differences Only (`⌃⌥⌘D`), and `fmgr diff <dirA> <dirB> [--json]`.
 - [x] **Multi-Selection Batch Rename (`F2`)**
   - Two-phase safe rename sheet with live Before → After preview supporting literal/regex find & replace, prefix/suffix (before extension), zero-padded sequence numbering, version bump (`_v01` → `_v02`), `YYYYMMDD_` date token, APFS case-insensitive collision detection, and single-step `FileUndoStack` integration.
-- [x] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status** *(core done; `.pptx`/`.xlsx` XML header parsing remains optional)*
+- [x] **Inspector (`⌥⌘I`) Rich Metadata, SHA-256 & Git Status** *(`.pptx`/`.xlsx` summaries shipped in v0.3.0)*
   - Async `FileRichMetadata` (skips dataless/cloud-only files): 8-char SHA-256 prefix (`<= 64 MB`), PDF page count (`PDFKit`), text line count/heading/12-line snippet, Office lock detection (`~$*`), and 1-line Git status summary (1.5s timeout, `GIT_OPTIONAL_LOCKS=0`).
 - [x] **Version Stack Folding (`⌃⌘V`)**
   - Pure-Foundation `VersionStackGrouper` collapses sibling `_v01`/`-v2`/` v10` files numerically under the latest draft with a compact `+N` badge (NFC/NFD safe, date tie-break, skips standalone `v01`, dirs, and `~$*`).
@@ -127,3 +127,17 @@ Planned improvements and ideas, roughly ordered by priority.
 - [x] **Split Remaining Near-300-Line Files**
   - Split `DirectoryColumnView.swift` (299 → 222 + `DirectoryColumnTableHandling.swift` 81), `ListViewController.swift` (296 → 218 + `ListViewTableData.swift` 82), and `SettingsSheetController.swift` (296 → 184 + `SettingsSheetLayout.swift` 116) with zero behavior changes (all 44 `@objc` symbols preserved).
 
+## v0.9.0 — Reliability & File Transfer UX
+
+- [ ] **Background File Transfers, Cancel, Partial-Failure Undo & Quit Guard** *(audit P1-4, P1-8, P1-9)*
+  - P1-9: run other-pane copy/move (`F5` / `F6`) and Move to Trash off the main thread, with per-item status-bar progress and cancel (stops after the current item).
+  - P1-4: return per-item outcomes instead of throwing on the first error, so items that already succeeded stay undoable and the error reports how many finished.
+  - P1-8: delay quit while file operations are running so batch rename and Compare sync never leave hidden temporary names or partial files.
+- [ ] **Preserve Multi-Selection on Reload**
+  - Restore every surviving selected path when the same folder reloads (List, Column, Grid) without scrolling. An explicit selection after paste or rename wins, and items hidden by filters or folding are dropped.
+- [ ] **Replace / Keep Both / Skip Conflict Prompt** *(builds on the background transfer runner)*
+  - One prompt per batch, defaulting to Keep Both. Replace moves the existing item to Trash (never deletes permanently) and undoes in one `⌘Z`; same-folder copies keep the current duplicate behavior.
+- [ ] **Open With Submenu**
+  - List apps that can open every selected file, default app first, plus `Other…`; populated only when the submenu opens.
+- [ ] **Shared Type-Select in List, Column & Grid**
+  - Typing a filename prefix moves the selection (NFC-normalized) while `Space` stays Quick Look. Verify current List/Column behavior in the running app first; Hangul composition in Grid needs separate scoping.

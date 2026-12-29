@@ -4,6 +4,7 @@ import ImageIO
 import os
 import PDFKit
 @preconcurrency import QuickLookThumbnailing
+import UniformTypeIdentifiers
 
 @MainActor
 final class InspectorViewController: NSViewController {
@@ -98,7 +99,8 @@ final class InspectorViewController: NSViewController {
 
         Task.detached(priority: .userInitiated) {
             let metadata = FileMetadata.load(for: targetURL)
-            let dimensions = metadata.isTraversableDirectory ? nil : Self.readImagePixelSize(at: targetURL)
+            let canReadContents = !metadata.isTraversableDirectory && !Self.isCloudPlaceholder(at: targetURL)
+            let dimensions = canReadContents ? Self.readImagePixelSize(at: targetURL) : nil
             await MainActor.run { [weak self] in
                 guard let self, self.loadGeneration == generation else { return }
                 self.lastMetadata = metadata
@@ -108,7 +110,7 @@ final class InspectorViewController: NSViewController {
                     imagePixelSize: dimensions,
                     showHidden: self.currentShowHidden
                 )
-                if !metadata.isTraversableDirectory {
+                if canReadContents {
                     self.requestThumbnail(for: targetURL, generation: generation)
                 }
                 self.loadRichMetadata(for: targetURL, isDirectory: metadata.isTraversableDirectory, generation: richGen)
@@ -191,8 +193,17 @@ final class InspectorViewController: NSViewController {
         }
     }
 
+    /// True when reading the file would make the cloud provider download it.
+    private nonisolated static func isCloudPlaceholder(at url: URL) -> Bool {
+        let resolved = url.resolvingSymlinksInPath()
+        if CloudItemStatus.isDataless(path: resolved.path) { return true }
+        let values = try? resolved.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey])
+        return values?.ubiquitousItemDownloadingStatus == .notDownloaded
+    }
+
     private nonisolated static func readImagePixelSize(at url: URL) -> (width: Int, height: Int)? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        guard let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = props[kCGImagePropertyPixelWidth] as? Int,
               let height = props[kCGImagePropertyPixelHeight] as? Int,

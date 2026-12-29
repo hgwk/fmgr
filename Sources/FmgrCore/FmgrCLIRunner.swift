@@ -113,8 +113,14 @@ public enum FmgrCLIRunner {
         return workspaces.firstIndex(where: { $0.displayTitle.lowercased().contains(lower) })
     }
 
-    static func loadSnapshot(_ store: SessionStore) -> SessionSnapshot {
-        store.load() ?? SessionController.defaultSnapshot()
+    /// Throws on an unusable session file instead of falling back to defaults that a later save would write over it.
+    static func loadSnapshot(_ store: SessionStore) throws -> SessionSnapshot {
+        switch store.loadResult() {
+        case let .loaded(snapshot): return snapshot
+        case .missing: return SessionController.defaultSnapshot()
+        case let .corrupt(error):
+            throw SessionStoreError.corruptSession(path: store.fileURL.path, reason: error.localizedDescription)
+        }
     }
 
     static func activeWorkspaceIndex(in snap: SessionSnapshot) -> Int {
@@ -180,7 +186,7 @@ public enum FmgrCLIRunner {
     }
 
     private static func handleJump(query: String, list: Bool, open: Bool, limit: Int, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        let snap = loadSnapshot(env.store)
+        let snap = try loadSnapshot(env.store)
         let ws = snap.workspaces[activeWorkspaceIndex(in: snap)]
         let hits = snap.visitHistory.search(query: query, pinnedFolders: ws.pinnedFolders, limit: limit)
         guard let best = hits.first else { throw FmgrCLIError.noMatch(query) }
@@ -191,7 +197,7 @@ public enum FmgrCLIRunner {
 
     private static func handleRecent(limit: Int, json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         pingIfRunning("recent", env: env)
-        let entries = loadSnapshot(env.store).visitHistory.topEntries(limit: limit)
+        let entries = try loadSnapshot(env.store).visitHistory.topEntries(limit: limit)
         if json { return FmgrCLIResult(exitCode: 0, stdout: try encodeJSON(entries) + "\n") }
         let out = entries.map { "\($0.count)\t\($0.path)" }.joined(separator: "\n")
         return FmgrCLIResult(exitCode: 0, stdout: out.isEmpty ? "" : out + "\n")
@@ -200,7 +206,7 @@ public enum FmgrCLIRunner {
     private static func handleTabs(all: Bool, json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         pingIfRunning(all ? "tabs --all" : "tabs", env: env)
         struct TabRow: Codable { let index: Int; let workspace: String; let pane: String; let pinned: Bool; let active: Bool; let path: String }
-        let snap = loadSnapshot(env.store)
+        let snap = try loadSnapshot(env.store)
         let workspaces = all ? snap.workspaces : [snap.workspaces[activeWorkspaceIndex(in: snap)]]
         var rows: [TabRow] = []
         for ws in workspaces {
@@ -219,7 +225,7 @@ public enum FmgrCLIRunner {
     private static func handleWorkspaces(json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         pingIfRunning("ws list", env: env)
         struct WSRow: Codable { let index: Int; let name: String; let badge: String?; let active: Bool; let bookmarks: Int; let tabs: Int }
-        let snap = loadSnapshot(env.store)
+        let snap = try loadSnapshot(env.store)
         let rows = snap.workspaces.enumerated().map { idx, ws in
             WSRow(index: idx + 1, name: ws.name, badge: ws.displayBadge, active: ws.id == snap.activeWorkspaceID, bookmarks: ws.pinnedFolders.count, tabs: ws.leftPane.tabs.count + (ws.splitEnabled ? ws.rightPane.tabs.count : 0))
         }

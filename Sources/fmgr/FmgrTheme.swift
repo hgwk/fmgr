@@ -126,7 +126,7 @@ enum FmgrTheme {
     }
 
     private static func adaptive(dark: NSColor, light: NSColor) -> NSColor {
-        NSColor(name: nil) { appearance in
+        NSColor(name: nil) { @Sendable appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]) == .darkAqua
                 || appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]) == .vibrantDark
             return isDark ? dark : light

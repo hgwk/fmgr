@@ -70,7 +70,7 @@ public struct LocalFileUndoExecutor: FileUndoExecutor {
     }
 
     public func moveExact(from source: URL, to destination: URL) throws {
-        try FileManager.default.moveItem(at: source, to: destination)
+        try CaseOnlyRename.moveItem(at: source, to: destination)
     }
 
     public func trashItem(at url: URL) throws -> URL? {
@@ -213,7 +213,8 @@ public struct FileUndoStack: Equatable, Sendable {
             }
             let destNorm = DirectoryHistory.normalize(move.to.path)
             let same = DirectoryHistory.normalize(move.from.path) == destNorm
-            if !same && !vacating.contains(destNorm) && ops.itemExists(at: move.to) {
+            if !same && !vacating.contains(destNorm) && ops.itemExists(at: move.to)
+                && !CaseOnlyRename.matches(move.from, move.to) {
                 throw FileUndoError.destinationExists(move.to.lastPathComponent)
             }
         }

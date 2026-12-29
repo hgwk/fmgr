@@ -1,6 +1,8 @@
 import Foundation
 
 public struct DirectoryHistory: Codable, Equatable, Sendable {
+    public static let maxEntries = 100
+
     public private(set) var entries: [String]
     public private(set) var index: Int
 
@@ -8,6 +10,30 @@ public struct DirectoryHistory: Codable, Equatable, Sendable {
         let normalized = Self.normalize(initialPath)
         self.entries = [normalized]
         self.index = 0
+    }
+
+    /// Repairs corrupt or oversized saved sessions so `currentPath` can never index out of bounds.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let decoded = try container.decode([String].self, forKey: .entries)
+        self.entries = decoded.isEmpty ? [Self.normalize(NSHomeDirectory())] : decoded
+        self.index = min(max(0, try container.decode(Int.self, forKey: .index)), entries.count - 1)
+        trimToMaxEntries()
+    }
+
+    /// Drops the oldest entries first, then the furthest forward ones, always keeping the current entry.
+    private mutating func trimToMaxEntries() {
+        let overflow = entries.count - Self.maxEntries
+        guard overflow > 0 else { return }
+        let dropped = min(overflow, index)
+        entries.removeFirst(dropped)
+        index -= dropped
+        entries.removeLast(overflow - dropped)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case entries
+        case index
     }
 
     public var currentPath: String {
@@ -32,6 +58,7 @@ public struct DirectoryHistory: Codable, Equatable, Sendable {
         }
         entries.append(normalized)
         index = entries.count - 1
+        trimToMaxEntries()
     }
 
     @discardableResult

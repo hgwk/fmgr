@@ -35,7 +35,7 @@ agent workflows.
 
 **Option 1 — Download `.zip` (GitHub Releases)**
 
-Download `fmgr-0.4.0-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
+Download the latest `fmgr-*-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
 unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
 ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
 launch until you clear its quarantine attribute:
@@ -44,6 +44,9 @@ launch until you clear its quarantine attribute:
 xattr -cr /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
+
+> **Note:** This README describes `main`, which includes features added after
+> `v0.4.0` that will ship in the next tagged release. Build from source to use them now.
 
 **Option 2 — Build from source** *(recommended if you have Command Line Tools; no Gatekeeper warning)*
 
@@ -90,7 +93,7 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   counts matched to hidden-file state, on-demand folder size (`Calculate`,
   bounded & cloud-safe), multi-selection summaries, async rich
   metadata (8-char SHA-256, PDF page count, text line count/heading/snippet,
-  Office `~$` lock hint, `.zip` archive contents peek, and 1-line Git status — skipping cloud-only files), and
+  Office `~$` lock hint, `.xlsx` sheet names, `.pptx` slide count and first title, `.zip` archive contents peek, and 1-line Git status — skipping cloud-only files), and
   equal-width `Quick Look`, `Reveal`, `Terminal`, and `Copy Path` actions.
 - **Dual-pane split (`⌘\`) & `STASH` shelf (`⇧⌘B` / `⌘E`):** Adjustable split
   view with automatic window width expansion and restoration clamped to screen
@@ -104,7 +107,11 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
 - **List (`⌥⌘2`), Column (`⌥⌘3`) & Grid (`⌥⌘4`) views:** Omnibox-styled rounded List View
   header, multi-column browser, and a transparent `NSCollectionView` +
   `QLThumbnailGenerator` thumbnail grid view (cloud-safe, `NSCache`-backed, with
-  lock/cloud/change/version/diff corner badges). Multi-select (`⌘A` / `⌥⌘A` /
+  lock/cloud/change/version/diff corner badges). `View → Sort By` orders by name,
+  date modified, size, or kind, and `Group by Date Modified` adds date sections in
+  List View. `Fold Sidecars & Lock Files` (`⌃⌘M`, off by default) hides Office `~$*`
+  lock files and `.transcript.json`, `.reviews.json`, `.release-reuse.json`, and
+  `.meta.json` sidecars. Multi-select (`⌘A` / `⌥⌘A` /
   `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
   move, trash, copy, new folder, and zip creation, with Trash undo persisted across restarts), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
@@ -177,7 +184,7 @@ fmgr tab close 2                       # Close active tab or 1-based index
 fmgr reopen                            # Reopen last closed tab
 fmgr recent -n 10 --json               # List recent visited folders
 
-fmgr current --json                    # Live GUI workspace, pane paths, and selection (never launches GUI)
+fmgr current --json                    # Live GUI workspace, pane paths, and selection (exits 1 if the GUI isn't running)
 fmgr diff [-r] dirA dirB --json        # Compare two directories (-r recursive subtree, or omit -r/--json for GUI diff)
 fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
 ```
@@ -188,6 +195,12 @@ index, badge, or name); an unknown target exits 1 and changes nothing, and `add`
 never duplicates a bookmark that is already there. With the GUI running the
 change still goes through `DistributedNotificationCenter`, so `session.json`
 keeps a single writer.
+
+Name matching falls back to a substring, so `--ws Work` can match `Homework`; add
+`--ws-exact` to require the full name, badge, or index. `--label <text>` on
+`bm add` sets a short sidebar alias and `--label clear` removes it (also
+**Rename Label…** / **Clear Label** in the sidebar context menu); the folder
+itself is never renamed.
 
 Use **`⇧⌥⌘C`** (or the context menu's **Copy Agent Paths (NFC)**) to copy
 selected paths normalized from macOS NFD to NFC and joined by newlines.
@@ -206,8 +219,8 @@ fmgr skill remove                      # Cleanly remove stub and managed symlink
 ```
 
 You can also run setup from the menu bar via **fmgr → Settings… (`⌘,`)**
-(which also manages `~/.local/bin/fmgr`, shows signing status, and toggles
-browsing defaults) or **fmgr → Set Up Agent Skill…**.
+(which also manages `~/.local/bin/fmgr`, shows signing status, picks the
+preferred app for **Open in Terminal**, and toggles browsing defaults) or **fmgr → Set Up Agent Skill…**.
 Because the stub delegates to `fmgr skill show`, upgrading `fmgr` updates the
 guide automatically with no stale skill copy.
 
@@ -247,6 +260,7 @@ guide automatically with no stale skill copy.
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
+| Open in Terminal Split (requires `rex`) | `File` / context menu |
 | Send selection to terminal pane (`rex` / `tmux`, clipboard fallback) | `⌃⇧R` |
 
 ## Signing and permissions

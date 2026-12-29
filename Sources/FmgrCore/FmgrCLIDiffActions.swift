@@ -77,7 +77,9 @@ enum FmgrCLIDiffActions {
             return FmgrCLIResult(exitCode: 0, stdout: try encodeJSON(result.summary) + "\n")
         }
         if env.isGUIRunning() {
-            _ = env.sendRemote(RemoteCommand(action: .diff, path: leftNorm, secondaryPath: rightNorm))
+            guard env.sendRemote(RemoteCommand(action: .diff, path: leftNorm, secondaryPath: rightNorm)) else {
+                return FmgrCLIResult(exitCode: 1, stderr: "fmgr: failed to deliver command to running app\n")
+            }
         } else {
             try FmgrCLIOfflineActions.openSplit(leftPath: leftNorm, rightPath: rightNorm, store: env.store)
             _ = env.launchGUI()

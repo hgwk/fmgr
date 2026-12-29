@@ -56,4 +56,35 @@ struct DirectoryHistoryTests {
         #expect(history.jump(to: -1) == nil)
         #expect(history.currentPath == "/two")
     }
+
+    @Test func capsHistoryByDroppingOldestEntries() {
+        var history = DirectoryHistory(initialPath: "/start")
+        for i in 1...(DirectoryHistory.maxEntries + 20) { history.visit("/p\(i)") }
+        #expect(history.entries.count == DirectoryHistory.maxEntries)
+        #expect(history.entries.first == "/p21")
+        #expect(history.currentPath == "/p120")
+        #expect(history.index == DirectoryHistory.maxEntries - 1)
+        #expect(history.goBack() == "/p119")
+    }
+
+    @Test func decodingRepairsCorruptIndexAndOversizedHistory() throws {
+        func decode(_ json: String) throws -> DirectoryHistory {
+            try JSONDecoder().decode(DirectoryHistory.self, from: Data(json.utf8))
+        }
+        #expect(try decode(#"{"entries":["/a","/b"],"index":9}"#).currentPath == "/b")
+        #expect(try decode(#"{"entries":["/a","/b"],"index":-3}"#).currentPath == "/a")
+        #expect(try decode(#"{"entries":[],"index":0}"#).currentPath == DirectoryHistory.normalize(NSHomeDirectory()))
+
+        let paths = (0..<150).map { "\"/p\($0)\"" }.joined(separator: ",")
+        for index in [0, 30, 149] {
+            let history = try decode("{\"entries\":[\(paths)],\"index\":\(index)}")
+            #expect(history.entries.count == DirectoryHistory.maxEntries)
+            #expect(history.currentPath == "/p\(index)")
+        }
+
+        var original = DirectoryHistory(initialPath: "/a")
+        original.visit("/b")
+        original.goBack()
+        #expect(try JSONDecoder().decode(DirectoryHistory.self, from: JSONEncoder().encode(original)) == original)
+    }
 }

@@ -177,4 +177,68 @@ struct FmgrCLITests {
         #expect(box.commands.allSatisfy { $0.action == .activityPing })
         #expect(box.commands.map(\.descriptionSummary) == ["ws list", "bm list", "tabs", "recent", "j work"])
     }
+
+    @Test func offlineCommandsRefuseToOverwriteCorruptSession() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cli-corrupt-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SessionStore(fileURL: root.appendingPathComponent("session.json"))
+        let original = Data("{broken".utf8)
+        try original.write(to: store.fileURL)
+        let env = FmgrCLIEnvironment(store: store, currentDirectory: root.path)
+
+        let commands = [
+            ["bm", "add", root.path], ["bm", "add", "--mark", "active", root.path], ["bm", "rm", root.path],
+            ["bm", "list"], ["ws", "new", "Lab"], ["open", root.path], ["diff", root.path, root.path],
+        ]
+        for arguments in commands {
+            let result = FmgrCLIRunner.run(arguments: arguments, env: env)
+            #expect(result.exitCode == 1, "\(arguments)")
+            #expect(result.stderr.contains(store.fileURL.path), "\(arguments)")
+        }
+        #expect(try Data(contentsOf: store.fileURL) == original)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["session.json"])
+    }
+
+    @Test func bookmarkRemoveResolvesFilesAndReportsWhenNothingWasRemoved() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cli-rm-\(UUID().uuidString)")
+        let dir = root.appendingPathComponent("project")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = dir.appendingPathComponent("notes.txt")
+        try Data("hi".utf8).write(to: file)
+        let dirPath = DirectoryHistory.normalize(dir.path)
+        let store = SessionStore(fileURL: root.appendingPathComponent("session.json"))
+        let ws = WorkspaceState(name: "Main", leftPane: PaneState(tabs: [TabState(path: "/")]), rightPane: PaneState(tabs: [TabState(path: "/")]), pinnedFolders: [dirPath])
+        try store.save(SessionSnapshot(workspaces: [ws], activeWorkspaceID: ws.id, visitHistory: VisitHistory()))
+        let env = FmgrCLIEnvironment(store: store, currentDirectory: root.path)
+
+        final class Box: @unchecked Sendable { var last: RemoteCommand? }
+        let box = Box()
+        let liveEnv = FmgrCLIEnvironment(store: store, currentDirectory: root.path, isGUIRunning: { true }, sendRemote: { box.last = $0; return true })
+        #expect(FmgrCLIRunner.run(arguments: ["bm", "rm", file.path], env: liveEnv).exitCode == 0)
+        #expect(box.last == RemoteCommand(action: .removeBookmark, path: dirPath))
+
+        #expect(FmgrCLIRunner.run(arguments: ["bm", "rm", file.path], env: env) == FmgrCLIResult(exitCode: 0, stdout: "Removed bookmark \(dirPath)\n"))
+        #expect(store.load()?.workspaces[0].pinnedFolders == [])
+        #expect(FmgrCLIRunner.run(arguments: ["bm", "rm", file.path], env: env) == FmgrCLIResult(exitCode: 0, stdout: "Not bookmarked: \(dirPath)\n"))
+
+        // A bookmark whose folder is gone can still be removed by its path.
+        #expect(FmgrCLIRunner.run(arguments: ["bm", "add", dir.path], env: env).exitCode == 0)
+        try FileManager.default.removeItem(at: dir)
+        #expect(FmgrCLIRunner.run(arguments: ["bm", "rm", dir.path], env: env).stdout == "Removed bookmark \(dirPath)\n")
+        #expect(store.load()?.workspaces[0].pinnedFolders == [])
+    }
+
+    @Test func diffFailsWhenRunningAppDoesNotReceiveCommand() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cli-diff-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let env = FmgrCLIEnvironment(store: SessionStore(fileURL: root.appendingPathComponent("session.json")), currentDirectory: root.path, isGUIRunning: { true }, sendRemote: { _ in false })
+
+        let result = FmgrCLIRunner.run(arguments: ["diff", root.path, root.path], env: env)
+        #expect(result == FmgrCLIResult(exitCode: 1, stderr: "fmgr: failed to deliver command to running app\n"))
+        // The activity ping stays best-effort: --json still returns its result.
+        #expect(FmgrCLIRunner.run(arguments: ["diff", root.path, root.path, "--json"], env: env).exitCode == 0)
+    }
 }

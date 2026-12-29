@@ -102,4 +102,23 @@ struct FolderSizeCalculatorTests {
         #expect(FolderSizeCalculator.calculate(url: file) == nil)
         #expect(FolderSizeCalculator.calculate(url: missing) == nil)
     }
+
+    @Test("dataless folders are counted as cloud and never descended into")
+    func datalessFolderIsSkipped() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cloud = root.appendingPathComponent("cloud", isDirectory: true)
+        try FileManager.default.createDirectory(at: cloud, withIntermediateDirectories: true)
+        try Data(repeating: 0x01, count: 900).write(to: cloud.appendingPathComponent("remote.bin"))
+        try Data(repeating: 0x01, count: 100).write(to: root.appendingPathComponent("local.bin"))
+
+        let result = try #require(FolderSizeCalculator.calculate(url: root, isDataless: { $0.hasSuffix("/cloud") }))
+        #expect(result.bytes == 100)
+        #expect(result.fileCount == 1)
+        #expect(result.skippedCloudCount == 1)
+
+        let cloudRoot = try #require(FolderSizeCalculator.calculate(url: cloud, isDataless: { $0.hasSuffix("/cloud") }))
+        #expect(cloudRoot.bytes == 0)
+        #expect(cloudRoot.skippedCloudCount == 1)
+    }
 }

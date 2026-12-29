@@ -3,7 +3,7 @@ import Foundation
 /// Pure Foundation offline session mutations used only when the `fmgr` GUI is not running.
 enum FmgrCLIOfflineActions {
     static func open(path: String, selectPath: String?, newTab: Bool, split: Bool, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         let side: PaneSide = split ? snap.workspaces[wsIdx].activePane.other : snap.workspaces[wsIdx].activePane
         if split { snap.workspaces[wsIdx].splitEnabled = true }
@@ -24,7 +24,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func openSplit(leftPath: String, rightPath: String, store: SessionStore) throws {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         snap.workspaces[wsIdx].splitEnabled = true
         var leftPane = snap.workspaces[wsIdx].leftPane
@@ -39,7 +39,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func addBookmark(path: String, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         if snap.workspaces[wsIdx].addBookmark(path) {
             try store.save(snap)
@@ -48,16 +48,15 @@ enum FmgrCLIOfflineActions {
     }
 
     static func removeBookmark(path: String, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
-        if snap.workspaces[wsIdx].removeBookmark(path) {
-            try store.save(snap)
-        }
+        guard snap.workspaces[wsIdx].removeBookmark(path) else { return "Not bookmarked: \(path)" }
+        try store.save(snap)
         return "Removed bookmark \(path)"
     }
 
     static func reopenTab(store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         guard let record = snap.workspaces[wsIdx].closedTabs.popLast() else {
             throw FmgrCLIError.noMatch("closed tab")
@@ -72,7 +71,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func closeTab(index: Int?, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         let side = snap.workspaces[wsIdx].activePane
         var pane = snap.workspaces[wsIdx].pane(for: side)
@@ -90,7 +89,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func togglePinTab(store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         let side = snap.workspaces[wsIdx].activePane
         var pane = snap.workspaces[wsIdx].pane(for: side)
@@ -105,7 +104,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func resetPinnedTab(store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         let side = snap.workspaces[wsIdx].activePane
         var pane = snap.workspaces[wsIdx].pane(for: side)
@@ -120,7 +119,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func switchWorkspace(query: String, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: query, in: snap.workspaces) else {
             throw FmgrCLIError.noMatch(query)
         }
@@ -130,7 +129,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func newWorkspace(name: String, badge: String?, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         let currentWS = snap.workspaces[FmgrCLIRunner.activeWorkspaceIndex(in: snap)]
         let start = currentWS.pane(for: currentWS.activePane).activeTab?.currentPath ?? DirectoryHistory.normalize(NSHomeDirectory())
         let ws = WorkspaceState(
@@ -148,7 +147,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func renameWorkspace(target: String, newName: String, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
             throw FmgrCLIError.noMatch(target)
         }
@@ -160,7 +159,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func setWorkspaceBadge(target: String, badge: String?, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
             throw FmgrCLIError.noMatch(target)
         }
@@ -170,7 +169,7 @@ enum FmgrCLIOfflineActions {
     }
 
     static func deleteWorkspace(target: String, store: SessionStore) throws -> String {
-        var snap = FmgrCLIRunner.loadSnapshot(store)
+        var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard snap.workspaces.count > 1 else { throw FmgrCLIError.cannotDeleteLastWorkspace }
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
             throw FmgrCLIError.noMatch(target)

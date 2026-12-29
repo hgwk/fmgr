@@ -94,6 +94,23 @@ public enum FolderSizeCalculator {
         timeoutSeconds: TimeInterval = 2.5,
         isCancelled: @Sendable () -> Bool = { false }
     ) -> FolderSizeResult? {
+        calculate(
+            url: url,
+            maxEntries: maxEntries,
+            timeoutSeconds: timeoutSeconds,
+            isDataless: CloudItemStatus.isDataless(path:),
+            isCancelled: isCancelled
+        )
+    }
+
+    /// `isDataless` is injectable because `SF_DATALESS` cannot be set on test fixtures.
+    static func calculate(
+        url: URL,
+        maxEntries: Int = 25_000,
+        timeoutSeconds: TimeInterval = 2.5,
+        isDataless: (String) -> Bool,
+        isCancelled: @Sendable () -> Bool = { false }
+    ) -> FolderSizeResult? {
         guard !isCancelled() else { return nil }
         let rootURL = url.resolvingSymlinksInPath()
         var isDir: ObjCBool = false
@@ -101,6 +118,11 @@ public enum FolderSizeCalculator {
               isDir.boolValue,
               FileManager.default.isReadableFile(atPath: rootURL.path) else {
             return nil
+        }
+
+        // Listing a dataless folder blocks on the file provider, so never enumerate one.
+        if isDataless(rootURL.path) {
+            return FolderSizeResult(bytes: 0, fileCount: 0, folderCount: 0, skippedCloudCount: 1, truncated: false, truncationReason: nil)
         }
 
         let keys = Array(resourceKeys)
@@ -146,6 +168,11 @@ public enum FolderSizeCalculator {
             }
 
             if values?.isDirectory == true {
+                if isDataless(next.path) {
+                    enumerator.skipDescendants()
+                    skippedCloudCount += 1
+                    continue
+                }
                 folderCount += 1
                 continue
             }
@@ -154,9 +181,9 @@ public enum FolderSizeCalculator {
 
             let dlStatus = values?.ubiquitousItemDownloadingStatus
             let isUbiquitous = values?.isUbiquitousItem == true
-            let isDataless = (isUbiquitous && dlStatus != .current && dlStatus != .downloaded)
-                || CloudItemStatus.isDataless(path: next.path)
-            if CloudItemStatus.detect(downloadingStatus: dlStatus, isDownloading: false, isDataless: isDataless) == .cloudOnly {
+            let isCloudOnly = (isUbiquitous && dlStatus != .current && dlStatus != .downloaded)
+                || isDataless(next.path)
+            if CloudItemStatus.detect(downloadingStatus: dlStatus, isDownloading: false, isDataless: isCloudOnly) == .cloudOnly {
                 skippedCloudCount += 1
                 continue
             }

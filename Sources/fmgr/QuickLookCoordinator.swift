@@ -50,6 +50,16 @@ final class QuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QLPreviewP
         panel.delegate = nil
     }
 
+    /// Clears the shared panel's unretained references before this coordinator's window is released.
+    func detachIfOwned() {
+        guard QLPreviewPanel.sharedPreviewPanelExists(), let panel = QLPreviewPanel.shared() else { return }
+        let ownsDataSource = (panel.dataSource as AnyObject?) === self
+        let ownsDelegate = (panel.delegate as AnyObject?) === self
+        guard ownsDataSource || ownsDelegate else { return }
+        detach(panel: panel)
+        panel.orderOut(nil)
+    }
+
     nonisolated func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
         MainActor.assumeIsolated { previewURLs.count }
     }

@@ -79,7 +79,7 @@ final class StashChipView: NSView, NSDraggingSource {
         refreshAppearance()
     }
 
-    private static let missingTextColor = NSColor(name: nil) { appearance in
+    private static let missingTextColor = NSColor(name: nil) { @Sendable appearance in
         let match = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
         return (match == .darkAqua || match == .vibrantDark)
             ? NSColor.systemOrange

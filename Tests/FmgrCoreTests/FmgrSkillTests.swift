@@ -131,5 +131,17 @@ struct FmgrSkillTests {
         #expect(result.stdout.contains("fmgr current --json"))
         #expect(result.stdout.contains("fmgr -n"))
         #expect(!result.stdout.contains("/Users/"))
+        for required in ["fmgr diff [-r]", "truncated", "--from <agent>", "--note", "--ws-exact", "--mark <tag>", "except the `--mark` lifecycle"] {
+            #expect(result.stdout.contains(required), "skill guide is missing \(required)")
+        }
+    }
+
+    @Test("CLI version matches CFBundleShortVersionString in Info.plist")
+    func versionMatchesInfoPlist() throws {
+        let plistURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Info.plist")
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: plistURL), format: nil) as? [String: Any]
+        #expect(plist?["CFBundleShortVersionString"] as? String == FmgrCLICommand.versionString)
     }
 }

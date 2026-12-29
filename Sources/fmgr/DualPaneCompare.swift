@@ -1,8 +1,37 @@
 import AppKit
 import FmgrCore
 
+/// Directories the current compare badges were computed from.
+struct ComparePathSnapshot: Equatable {
+    let leftPath: String
+    let rightPath: String
+}
+
+/// Identifies the pane load that last finished successfully.
+struct PaneLoadStamp: Equatable {
+    let path: String?
+    let viewMode: ViewMode?
+    let generation: Int
+
+    @MainActor
+    init(pane: PaneViewController) {
+        path = pane.lastLoadedPath
+        viewMode = pane.lastLoadedViewMode
+        generation = pane.loadGeneration
+    }
+}
+
 extension MainWindowController {
     func wireCompare() {
+        for pane in [dualPaneVC.leftPaneVC, dualPaneVC.rightPaneVC] {
+            let forward = pane.onEntriesLoaded
+            pane.onEntriesLoaded = { [weak self, weak pane] in
+                if let self, let pane {
+                    self.runtimeState.compareLoadedPanes[pane.side] = PaneLoadStamp(pane: pane)
+                }
+                forward?()
+            }
+        }
         dualPaneVC.onPaneEntriesLoaded = { [weak self] in
             self?.refreshCompareIfActive()
         }
@@ -14,6 +43,7 @@ extension MainWindowController {
             runtimeState.compareDifferencesOnly = false
             runtimeState.compareRecursive = false
             runtimeState.compareGeneration += 1
+            runtimeState.compareSnapshot = nil
             runtimeState.leftDiffBadges = [:]
             runtimeState.rightDiffBadges = [:]
             runtimeState.lastDiffSummary = nil
@@ -59,6 +89,8 @@ extension MainWindowController {
         guard runtimeState.isCompareEnabled else { return }
         runtimeState.compareGeneration += 1
         let gen = runtimeState.compareGeneration
+        runtimeState.compareSnapshot = nil
+        let snapshot = settledPanePaths()
 
         if runtimeState.compareRecursive {
             guard let leftPath = session.activeTab(in: .left)?.currentPath,
@@ -75,6 +107,7 @@ extension MainWindowController {
                 self.runtimeState.rightDiffBadges = outcome.rightTopLevelBadges
                 self.runtimeState.lastDiffSummary = nil
                 self.runtimeState.lastRecursiveDiffSummary = outcome.summary
+                self.runtimeState.compareSnapshot = snapshot
                 self.applyCompareStateToPanes()
                 self.dualPaneVC.activePaneVC.showTransientStatus("Diff (recursive): \(outcome.summary.compactText)", duration: 3.5)
             }
@@ -93,9 +126,30 @@ extension MainWindowController {
             self.runtimeState.rightDiffBadges = outcome.rightBadges
             self.runtimeState.lastDiffSummary = outcome.summary
             self.runtimeState.lastRecursiveDiffSummary = nil
+            self.runtimeState.compareSnapshot = snapshot
             self.applyCompareStateToPanes()
             self.dualPaneVC.activePaneVC.showTransientStatus("Diff: \(outcome.summary.compactText)", duration: 3.5)
         }
+    }
+
+    /// Current left/right paths, or nil while either pane is loading or failed to load.
+    private func settledPanePaths() -> ComparePathSnapshot? {
+        guard let left = settledPath(of: dualPaneVC.leftPaneVC),
+              let right = settledPath(of: dualPaneVC.rightPaneVC) else { return nil }
+        return ComparePathSnapshot(leftPath: left, rightPath: right)
+    }
+
+    private func settledPath(of pane: PaneViewController) -> String? {
+        guard let tab = session.activeTab(in: pane.side), pane.loadError == nil,
+              pane.lastLoadedPath == tab.currentPath, pane.lastLoadedViewMode == tab.viewMode,
+              runtimeState.compareLoadedPanes[pane.side] == PaneLoadStamp(pane: pane) else { return nil }
+        if tab.viewMode == .column,
+           pane.columnVC.columns.last?.directoryPath != DirectoryHistory.normalize(tab.currentPath) { return nil }
+        return tab.currentPath
+    }
+
+    private func refuseStaleSync() {
+        dualPaneVC.activePaneVC.showTransientStatus("Sync cancelled: folders changed or still loading. Try again after Compare updates.", duration: 3.5)
     }
 
     private func currentEntries(for pane: PaneViewController) -> [FileEntry] {
@@ -113,11 +167,15 @@ extension MainWindowController {
     }
 
     @objc func syncCompareToOtherPaneAction(_ sender: Any?) {
-        guard runtimeState.isCompareEnabled, let hostWindow = window else { return }
+        guard runtimeState.isCompareEnabled, !runtimeState.compareRecursive, let hostWindow = window else { return }
+        guard let snapshot = runtimeState.compareSnapshot, snapshot == settledPanePaths() else {
+            refuseStaleSync()
+            return
+        }
         let sourceSide = session.activePaneSide
         let destSide = sourceSide.other
-        guard let sourcePath = session.activeTab(in: sourceSide)?.currentPath,
-              let destPath = session.activeTab(in: destSide)?.currentPath else { return }
+        let sourcePath = sourceSide == .left ? snapshot.leftPath : snapshot.rightPath
+        let destPath = destSide == .left ? snapshot.leftPath : snapshot.rightPath
         let sourcePane = dualPaneVC.paneVC(for: sourceSide)
         let destPane = dualPaneVC.paneVC(for: destSide)
         let badges = sourceSide == .left ? runtimeState.leftDiffBadges : runtimeState.rightDiffBadges
@@ -146,11 +204,16 @@ extension MainWindowController {
 
         alert.alertStyle = .informational
         alert.messageText = "Sync Newer to Other Pane?"
-        alert.informativeText = "Copy \(plan.copyNewCount) new file(s) and update \(plan.updateCount) file(s) (existing copies archived to \(DirectorySync.archiveFolderName)/)?" + noteText
+        alert.informativeText = "Copy \(plan.copyNewCount) new file(s) and update \(plan.updateCount) file(s) (existing copies archived to \(DirectorySync.archiveFolderName)/)?\n\nDestination: \(destPath)" + noteText
         alert.addButton(withTitle: "Sync")
         alert.addButton(withTitle: "Cancel")
         alert.beginSheetModal(for: hostWindow) { [weak self] response in
-            guard response == .alertFirstButtonReturn else { return }
+            guard response == .alertFirstButtonReturn, let self else { return }
+            // Remote commands can navigate the panes while this sheet is open.
+            guard self.runtimeState.compareSnapshot == snapshot, self.settledPanePaths() == snapshot else {
+                self.refuseStaleSync()
+                return
+            }
             Task { @MainActor [weak self] in
                 let result = await Task.detached(priority: .userInitiated) {
                     Result { try DirectorySync.execute(plan) }

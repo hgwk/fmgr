@@ -32,12 +32,12 @@ struct SettingsEnvironment {
         )
     }
 
-    static let warningColor = NSColor(name: nil) { app in
+    static let warningColor = NSColor(name: nil) { @Sendable app in
         let m = app.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
         return (m == .darkAqua || m == .vibrantDark) ? .systemOrange : NSColor(hex: 0xB84E00)
     }
 
-    static let positiveColor = NSColor(name: nil) { app in
+    static let positiveColor = NSColor(name: nil) { @Sendable app in
         let m = app.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
         return (m == .darkAqua || m == .vibrantDark) ? .systemGreen : NSColor(hex: 0x1E7A38)
     }

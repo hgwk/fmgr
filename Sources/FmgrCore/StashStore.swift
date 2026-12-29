@@ -10,7 +10,9 @@ public enum StashError: Error, LocalizedError, Equatable, Sendable {
             return "No existing stashed items to archive."
         case let .zipFailed(code, message):
             let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? "zip failed with exit code \(code)." : "zip failed: \(trimmed)"
+            guard !trimmed.isEmpty else { return "zip failed with exit code \(code)." }
+            // zip warns once per unreadable file, so the full text can be thousands of lines.
+            return "zip failed: " + String(trimmed.prefix(400)) + (trimmed.count > 400 ? "…" : "")
         }
     }
 }
@@ -95,6 +97,7 @@ public struct StashState: Equatable, Sendable {
 
     /// Zips existing stashed items via a symlink staging directory so duplicate basenames never collide
     /// and no extra file copy is created before running `/usr/bin/zip`.
+    /// Names are passed as `./name` so one starting with `-` is never read as a zip option (`-m` deletes sources).
     public static func createZip(from sourcePaths: [String], to destinationURL: URL) throws {
         let fm = FileManager.default
         let existing = sourcePaths.map(DirectoryHistory.normalize).filter { fm.fileExists(atPath: $0) }
@@ -119,20 +122,38 @@ public struct StashState: Equatable, Sendable {
             stagedNames.append(stagedURL.lastPathComponent)
         }
 
+        let destinationExisted = fm.fileExists(atPath: destinationURL.path)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
         process.currentDirectoryURL = stagingDir
-        process.arguments = ["-r", "-q", destinationURL.path] + stagedNames
+        process.arguments = ["-r", "-q", destinationURL.path] + stagedNames.map { "./" + $0 }
         let errPipe = Pipe()
         process.standardError = errPipe
-        process.standardOutput = Pipe()
+        process.standardOutput = FileHandle.nullDevice
         try process.run()
+
+        // Drain stderr while zip runs: a full pipe buffer would block zip forever.
+        let errBuffer = StderrBuffer()
+        let drained = DispatchGroup()
+        drained.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            errBuffer.set(errPipe.fileHandleForReading.readDataToEndOfFile())
+            drained.leave()
+        }
         process.waitUntilExit()
+        drained.wait()
 
         guard process.terminationStatus == 0 else {
-            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-            let errText = String(decoding: errData, as: UTF8.self)
+            if !destinationExisted { try? fm.removeItem(at: destinationURL) }
+            let errText = String(decoding: errBuffer.snapshot(), as: UTF8.self)
             throw StashError.zipFailed(exitCode: process.terminationStatus, message: errText)
         }
+    }
+
+    private final class StderrBuffer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var data = Data()
+        func set(_ value: Data) { lock.lock(); data = value; lock.unlock() }
+        func snapshot() -> Data { lock.lock(); defer { lock.unlock() }; return data }
     }
 }

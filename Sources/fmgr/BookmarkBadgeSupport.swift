@@ -64,7 +64,7 @@ enum BookmarkBadgeSupport {
     }
 
     private static func adaptive(dark: NSColor, light: NSColor) -> NSColor {
-        NSColor(name: nil) { app in
+        NSColor(name: nil) { @Sendable app in
             let m = app.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight])
             return (m == .darkAqua || m == .vibrantDark) ? dark : light
         }

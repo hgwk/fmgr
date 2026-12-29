@@ -84,4 +84,42 @@ struct FileRichMetadataTests {
         #expect(FileRichMetadata.findGitRoot(for: nested)?.standardizedFileURL.path == repo.standardizedFileURL.path)
         #expect(FileRichMetadata.findGitRoot(for: outside) == nil)
     }
+
+    @Test("git summary never runs a core.fsmonitor command from the repo's own config")
+    func gitSummaryIgnoresRepoFsmonitorHook() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-fsmonitor-\(UUID().uuidString)", isDirectory: true)
+        let repo = root.appendingPathComponent("repo", isDirectory: true)
+        try fm.createDirectory(at: repo, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let marker = root.appendingPathComponent("marker")
+        let hook = root.appendingPathComponent("hook.sh")
+        try Data("#!/bin/sh\ntouch \"\(marker.path)\"\n".utf8).write(to: hook)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try #require(try runGit(["init", "-q", repo.path]) == 0)
+        try #require(try runGit(["-C", repo.path, "config", "core.fsmonitor", hook.path]) == 0)
+        let file = repo.appendingPathComponent("a.txt")
+        try Data("a".utf8).write(to: file)
+
+        // Control: an unprotected git status does run the hook.
+        #expect(try runGit(["-C", repo.path, "status", "--porcelain=v1"]) == 0)
+        try #require(fm.fileExists(atPath: marker.path))
+        try fm.removeItem(at: marker)
+
+        let summary = FileRichMetadata.loadGitSummary(for: file, timeoutSeconds: 10)
+        #expect(summary?.hasSuffix("· 1 changed") == true)
+        #expect(!fm.fileExists(atPath: marker.path))
+    }
+
+    private func runGit(_ arguments: [String]) throws -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus
+    }
 }

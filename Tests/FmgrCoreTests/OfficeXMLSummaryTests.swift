@@ -85,6 +85,24 @@ struct OfficeXMLSummaryTests {
         #expect(summary.firstTitle == "Launch Deck")
     }
 
+    @Test("oversized archive entries are truncated at the byte cap")
+    func capsOversizedEntry() throws {
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("fmgr-office-cap-\(UUID().uuidString)", isDirectory: true)
+        let source = tempDir.appendingPathComponent("src", isDirectory: true)
+        try fm.createDirectory(at: source, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tempDir) }
+        try Data(repeating: 0x41, count: 3 * 1024 * 1024).write(to: source.appendingPathComponent("big.xml"))
+        try Data("small".utf8).write(to: source.appendingPathComponent("small.xml"))
+        let archive = tempDir.appendingPathComponent("bomb.pptx")
+        try zip(directory: source, to: archive)
+
+        let big = OfficeXMLSummary.unzipEntry("big.xml", from: archive, timeoutSeconds: 5)
+        #expect(big?.count == OfficeXMLSummary.maxEntryBytes)
+        let small = OfficeXMLSummary.unzipEntry("small.xml", from: archive, timeoutSeconds: 5)
+        #expect(small == Data("small".utf8))
+    }
+
     private func zip(directory: URL, to destination: URL) throws {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")

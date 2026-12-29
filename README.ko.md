@@ -35,7 +35,7 @@
 **방법 1 — `.zip` 다운로드 (GitHub Releases)**
 
 [Releases](https://github.com/hgwk/fmgr/releases)에서
-`fmgr-0.4.0-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
+최신 `fmgr-*-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
 옮깁니다. Apple 공증 없이 ad-hoc 서명된 빌드이므로 첫 실행 시 macOS Gatekeeper가
 차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
 
@@ -43,6 +43,9 @@
 xattr -cr /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
+
+> **참고:** 이 문서는 `main` 기준이며, `v0.4.0` 이후 추가되어 다음 태그 릴리스에
+> 포함될 기능도 설명합니다. 지금 바로 쓰려면 소스에서 빌드하세요.
 
 **방법 2 — 소스에서 빌드** *(Command Line Tools가 있다면 Gatekeeper 경고 없이 권장)*
 
@@ -86,7 +89,7 @@ open /Applications/fmgr.app
   대상, 숨김 파일 표시 여부에 맞춘 항목 수, 요청 시 폴더 크기 계산(`Calculate`,
   클라우드 전용 생략·범위 제한), 다중 선택 요약, 비동기 확장 정보
   (8자리 SHA-256, PDF 페이지 수, 텍스트 줄 수·헤딩·미리보기, Office `~$` 잠금
-  표시, `.zip` 압축 파일 내용 미리보기, 한 줄 Git 상태 — 클라우드 전용 파일은 자동 생략), 동일 너비 액션 버튼을
+  표시, `.xlsx` 시트 이름, `.pptx` 슬라이드 수·첫 제목, `.zip` 압축 파일 내용 미리보기, 한 줄 Git 상태 — 클라우드 전용 파일은 자동 생략), 동일 너비 액션 버튼을
   제공합니다.
 - **듀얼 패인 분할(`⌘\`) & `STASH` 선반(`⇧⌘B` / `⌘E`):** 화면 범위 내 자동 창
   너비 확장·복원, 활성 패인 LED 표시, 비교 모드(`⌃⌘D` / `⌃⌥⌘D`, 하위 트리 비교
@@ -99,7 +102,10 @@ open /Applications/fmgr.app
 - **리스트(`⌥⌘2`) · 컬럼(`⌥⌘3`) · 그리드(`⌥⌘4`) 뷰:** Omnibox 스타일 둥근 리스트 헤더,
   다중 컬럼 탐색기, 투명 `NSCollectionView` + `QLThumbnailGenerator` 썸네일 그리드
   뷰(클라우드 전용 파일 자동 건너뜀, `NSCache` 캐시, 잠금·클라우드·변경·버전·비교 배지
-  지원). 다중
+  지원). `View → Sort By`로 이름·수정일·크기·종류순 정렬을 하고, 리스트 뷰에서는
+  `Group by Date Modified`로 날짜별 섹션을 나눌 수 있습니다. `Fold Sidecars & Lock
+  Files`(`⌃⌘M`, 기본 꺼짐)는 Office `~$*` 잠금 파일과 `.transcript.json`,
+  `.reviews.json`, `.release-reuse.json`, `.meta.json` 사이드카를 숨깁니다. 다중
   선택(`⌘A` / `⌥⌘A` / `Esc`), Finder 호환 클립보드(`⌘C` / `⌘V` / `⌥⌘V`), 충돌
   방지 파일 Undo/Redo(`⌘Z` / `⇧⌘Z`, 이름 변경·이동·휴지통·복사·새 폴더·ZIP 생성, 휴지통 복원은 재시작 후에도 유지), 원클릭 **Save Web
   Copy (2048px JPEG)**(`ImageIO`, 업스케일 없음),
@@ -179,6 +185,11 @@ fmgr selection --null                  # 선택 경로 NUL 구분 출력 (별칭
 실행 중이면 이 변경도 `DistributedNotificationCenter`로 전달되어 `session.json`
 단일 라이터 원칙을 지킵니다.
 
+이름은 부분 일치까지 허용하므로 `--ws Work`가 `Homework`에 맞을 수 있습니다. 전체
+이름·배지·번호만 허용하려면 `--ws-exact`를 붙이세요. `bm add`의 `--label <text>`는
+사이드바에 표시할 짧은 별칭을 지정하고 `--label clear`는 이를 지웁니다(사이드바 우클릭
+**Rename Label…** / **Clear Label**도 동일). 실제 폴더 이름은 바뀌지 않습니다.
+
 **`⇧⌥⌘C`**(또는 우클릭 **Copy Agent Paths (NFC)**)를 누르면 macOS NFD 경로를
 NFC로 정규화해 줄바꿈으로 구분하여 클립보드에 복사합니다.
 
@@ -194,7 +205,7 @@ fmgr skill show                        # 현재 바이너리 기준 에이전트
 fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링크 제거
 ```
 
-메뉴 막대의 **fmgr → Settings… (`⌘,`)**(CLI 링크·스킬·서명 상태 및 기본 표시 설정 포함)
+메뉴 막대의 **fmgr → Settings… (`⌘,`)**(CLI 링크·스킬·서명 상태, **Open in Terminal** 기본 터미널 앱, 기본 표시 설정 포함)
 또는 **fmgr → Set Up Agent Skill…**에서도 바로 실행할 수 있습니다.
 스텁이 `fmgr skill show`를 호출하도록 되어 있어 앱을 업그레이드해도 별도 스킬
 복사본을 갱신할 필요가 없습니다.
@@ -235,6 +246,7 @@ fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링�
 | 경로 복사 / 에이전트용 NFC 경로 복사 | `⌥⌘C` / `⇧⌥⌘C` |
 | 상대 경로 복사 (북마크·반대 패인·현재 폴더 기준) | `File` / 우클릭 메뉴 |
 | 터미널 열기 / Finder에서 보기 | `⌥⌘↩` / `⌥⌘R` |
+| 터미널 분할로 열기 (`rex` 필요) | `File` / 우클릭 메뉴 |
 | 선택 항목 터미널 패인으로 보내기 (`rex` / `tmux`, 미실행 시 클립보드 복사) | `⌃⇧R` |
 
 ## 서명 및 권한

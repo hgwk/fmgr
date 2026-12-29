@@ -94,7 +94,7 @@ enum FmgrCLIBookmarkActions {
     }
 
     static func list(json: Bool, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        let snap = FmgrCLIRunner.loadSnapshot(env.store)
+        let snap = try FmgrCLIRunner.loadSnapshot(env.store)
         let wsIdx = try workspace.map { try workspaceIndex($0, exact: workspaceExact, in: snap) } ?? FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         var summary = "bm list"
         if let workspace { summary += " --ws \(workspace)" }
@@ -120,14 +120,14 @@ enum FmgrCLIBookmarkActions {
                 if mark == nil && section == nil && label == nil && !clearLabel {
                     return try FmgrCLIOfflineActions.addBookmark(path: target.directory, store: env.store)
                 }
-                var snap = FmgrCLIRunner.loadSnapshot(env.store)
+                var snap = try FmgrCLIRunner.loadSnapshot(env.store)
                 let idx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
                 let (changed, msg) = applyAdd(&snap.workspaces[idx], path: target.directory, targetLabel: nil, section: section, mark: mark, color: color, resetColor: resetColor, label: label, clearLabel: clearLabel)
                 if changed { try env.store.save(snap) }
                 return msg
             }, env: env)
         }
-        var snap = FmgrCLIRunner.loadSnapshot(env.store)
+        var snap = try FmgrCLIRunner.loadSnapshot(env.store)
         let idx = try workspaceIndex(workspace, exact: workspaceExact, in: snap)
         let directory = try FmgrCLIRunner.resolveTarget(path).directory
         let title = snap.workspaces[idx].displayTitle
@@ -164,12 +164,13 @@ enum FmgrCLIBookmarkActions {
     }
 
     static func remove(path: String, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
-        let normalized = DirectoryHistory.normalize(path)
+        // Same file-to-parent rule as `add`; a folder that no longer exists must still be removable by its path.
+        let normalized = (try? FmgrCLIRunner.resolveTarget(path).directory) ?? DirectoryHistory.normalize(path)
         guard let workspace else {
             let cmd = RemoteCommand(action: .removeBookmark, path: normalized, section: section, mark: mark)
             return try FmgrCLIRunner.dispatchMutation(cmd, fallback: {
                 if mark == nil && section == nil { return try FmgrCLIOfflineActions.removeBookmark(path: normalized, store: env.store) }
-                var snap = FmgrCLIRunner.loadSnapshot(env.store)
+                var snap = try FmgrCLIRunner.loadSnapshot(env.store)
                 let idx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)
                 if let mark {
                     guard snap.workspaces[idx].removeBookmark(normalized, withMark: mark) else { return "Not marked •\(mark): \(normalized)" }
@@ -181,7 +182,7 @@ enum FmgrCLIBookmarkActions {
                 return "Removed bookmark \(normalized) from section '\(section!)'"
             }, env: env)
         }
-        var snap = FmgrCLIRunner.loadSnapshot(env.store)
+        var snap = try FmgrCLIRunner.loadSnapshot(env.store)
         let idx = try workspaceIndex(workspace, exact: workspaceExact, in: snap)
         let title = snap.workspaces[idx].displayTitle
         let command = RemoteCommand(action: .removeWorkspaceBookmark, path: normalized, workspaceQuery: snap.workspaces[idx].id.uuidString, name: title, section: section, mark: mark)

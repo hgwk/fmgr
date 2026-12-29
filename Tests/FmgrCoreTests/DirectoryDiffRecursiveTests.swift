@@ -149,4 +149,25 @@ struct DirectoryDiffRecursiveTests {
         #expect(decoded.leftOnly == ["sub/only.txt"])
         #expect(!decoded.truncated)
     }
+
+    @Test("dataless folder is skipped without reporting the other side's contents as one-sided")
+    func datalessFolderIsNotDescended() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-rdiff-cloud-\(UUID().uuidString)", isDirectory: true)
+        let dirA = root.appendingPathComponent("A", isDirectory: true)
+        let dirB = root.appendingPathComponent("B", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        for dir in [dirA, dirB] {
+            try fm.createDirectory(at: dir.appendingPathComponent("cloud"), withIntermediateDirectories: true)
+        }
+        try Data("x".utf8).write(to: dirA.appendingPathComponent("cloud/hidden.txt"))
+        try Data("y".utf8).write(to: dirB.appendingPathComponent("cloud/local.txt"))
+
+        let result = DirectoryDiffRecursive.compare(leftRoot: dirA, rightRoot: dirB, isDataless: { $0.hasSuffix("/A/cloud") })
+        #expect(result.summary.skippedCloudCount == 1)
+        #expect(result.summary.leftOnly.isEmpty)
+        #expect(result.summary.rightOnly.isEmpty)
+        #expect(result.leftTopLevelBadges["cloud"] == nil)
+        #expect(result.rightTopLevelBadges["cloud"] == nil)
+    }
 }
