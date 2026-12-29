@@ -197,7 +197,7 @@ struct FmgrCLITests {
             #expect(result.stderr.contains(store.fileURL.path), "\(arguments)")
         }
         #expect(try Data(contentsOf: store.fileURL) == original)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["session.json"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == ["session.json", "session.json.lock"])
     }
 
     @Test func bookmarkRemoveResolvesFilesAndReportsWhenNothingWasRemoved() throws {
@@ -240,5 +240,34 @@ struct FmgrCLITests {
         #expect(result == FmgrCLIResult(exitCode: 1, stderr: "fmgr: failed to deliver command to running app\n"))
         // The activity ping stays best-effort: --json still returns its result.
         #expect(FmgrCLIRunner.run(arguments: ["diff", root.path, root.path, "--json"], env: env).exitCode == 0)
+    }
+
+    @Test func concurrentOfflineBookmarkAddsKeepEveryEdit() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cli-lock-\(UUID().uuidString)")
+        let dirs = (0..<12).map { root.appendingPathComponent("dir\($0)").path }
+        for dir in dirs { try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true) }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SessionStore(fileURL: root.appendingPathComponent("session.json"))
+        let env = FmgrCLIEnvironment(store: store, currentDirectory: root.path)
+
+        DispatchQueue.concurrentPerform(iterations: dirs.count) { idx in
+            _ = FmgrCLIRunner.run(arguments: ["bm", "add", dirs[idx]], env: env)
+        }
+
+        let saved = Set(try #require(store.load()).workspaces[0].pinnedFolders)
+        #expect(saved.isSuperset(of: dirs.map(DirectoryHistory.normalize)))
+    }
+
+    @Test func offlineMutationReportsBusySessionInsteadOfWaitingForever() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-cli-busy-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SessionStore(fileURL: root.appendingPathComponent("session.json"))
+
+        _ = try FmgrCLIOfflineActions.withSessionLock(store) {
+            #expect(throws: FmgrCLIError.self) {
+                try FmgrCLIOfflineActions.withSessionLock(store, timeoutSeconds: 0.05) {}
+            }
+        }
+        #expect(try FmgrCLIOfflineActions.withSessionLock(store, timeoutSeconds: 0.05) { 1 } == 1)
     }
 }

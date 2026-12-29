@@ -159,16 +159,6 @@ extension PaneViewController {
         } catch { FileActionPrompts.showError(message: error.localizedDescription) }
     }
 
-    func trashSelected() {
-        let selected = selectedEntries()
-        guard !selected.isEmpty else { return }
-        do {
-            let recs = try FileOperations.trashItemsWithRecords(selected.map(\.url))
-            if !recs.isEmpty { onRecordUndo?(.trash(items: recs)) }; session.setSelectedPath(nil, in: side)
-            reloadCurrentDirectory(force: true)
-        } catch { FileActionPrompts.showError(message: error.localizedDescription) }
-    }
-
     func copyCurrentOrSelectedPaths(_ explicit: [FileEntry]? = nil) {
         let targets = explicit ?? selectedEntries()
         let paths = !targets.isEmpty ? targets.map(\.path) : (session.activeTab(in: side).map { [$0.currentPath] } ?? [])

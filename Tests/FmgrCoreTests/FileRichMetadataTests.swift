@@ -67,9 +67,9 @@ struct FileRichMetadataTests {
 
     @Test("parses git status porcelain and finds git root without external calls")
     func gitHelpers() throws {
-        #expect(FileRichMetadata.parseGitStatusPorcelain("## main...origin/main\n") == "main · clean")
-        #expect(FileRichMetadata.parseGitStatusPorcelain("## feature/ui\n M a.swift\n?? b.swift\n D c.swift\n") == "feature/ui · 3 changed")
-        #expect(FileRichMetadata.parseGitStatusPorcelain("## HEAD (no branch)\n") == "detached · clean")
+        #expect(GitRepoInspector.parseStatusPorcelain("## main...origin/main\n") == "main · clean")
+        #expect(GitRepoInspector.parseStatusPorcelain("## feature/ui\n M a.swift\n?? b.swift\n D c.swift\n") == "feature/ui · 3 changed")
+        #expect(GitRepoInspector.parseStatusPorcelain("## HEAD (no branch)\n") == "detached · clean")
 
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("fmgr-git-\(UUID().uuidString)", isDirectory: true)
@@ -81,41 +81,93 @@ struct FileRichMetadataTests {
         try fm.createDirectory(at: outside, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        #expect(FileRichMetadata.findGitRoot(for: nested)?.standardizedFileURL.path == repo.standardizedFileURL.path)
-        #expect(FileRichMetadata.findGitRoot(for: outside) == nil)
+        #expect(GitRepoInspector.findGitRoot(for: nested)?.standardizedFileURL.path == repo.standardizedFileURL.path)
+        #expect(GitRepoInspector.findGitRoot(for: outside) == nil)
     }
 
-    @Test("git summary never runs a core.fsmonitor command from the repo's own config")
-    func gitSummaryIgnoresRepoFsmonitorHook() throws {
+    @Test("automatic load reads only the branch and never runs commands from the repo's config")
+    func automaticLoadRunsNoRepoCommands() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-fsmonitor-\(UUID().uuidString)", isDirectory: true)
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-git-hooks-\(UUID().uuidString)", isDirectory: true)
         let repo = root.appendingPathComponent("repo", isDirectory: true)
         try fm.createDirectory(at: repo, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        let marker = root.appendingPathComponent("marker")
-        let hook = root.appendingPathComponent("hook.sh")
-        try Data("#!/bin/sh\ntouch \"\(marker.path)\"\n".utf8).write(to: hook)
-        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
-        try #require(try runGit(["init", "-q", repo.path]) == 0)
-        try #require(try runGit(["-C", repo.path, "config", "core.fsmonitor", hook.path]) == 0)
         let file = repo.appendingPathComponent("a.txt")
-        try Data("a".utf8).write(to: file)
+        try Data("one".utf8).write(to: file)
+        try #require(try runGit(["init", "-q", "-b", "topic/ui", repo.path]) == 0)
+        try #require(try runGit(["-C", repo.path, "add", "a.txt"]) == 0)
+        try #require(try runGit(["-C", repo.path, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x"]) == 0)
 
-        // Control: an unprotected git status does run the hook.
+        let monitorMarker = root.appendingPathComponent("monitor-ran")
+        let filterMarker = root.appendingPathComponent("filter-ran")
+        let monitor = try writeScript("touch '\(monitorMarker.path)'", to: root.appendingPathComponent("monitor.sh"))
+        let filter = try writeScript("touch '\(filterMarker.path)'\ncat", to: root.appendingPathComponent("filter.sh"))
+        try #require(try runGit(["-C", repo.path, "config", "core.fsmonitor", monitor]) == 0)
+        try #require(try runGit(["-C", repo.path, "config", "filter.probe.clean", filter]) == 0)
+        let info = repo.appendingPathComponent(".git/info", isDirectory: true)
+        try fm.createDirectory(at: info, withIntermediateDirectories: true)
+        try Data("* filter=probe\n".utf8).write(to: info.appendingPathComponent("attributes"))
+        // Same size but a new timestamp makes git status re-read the file through the filter.
+        try Data("two".utf8).write(to: file)
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_900_000_000)], ofItemAtPath: file.path)
+
+        #expect(FileRichMetadata.load(for: file).gitSummary == "topic/ui")
+        #expect(FileRichMetadata.load(for: repo, isDirectory: true).gitSummary == "topic/ui")
+        #expect(!fm.fileExists(atPath: monitorMarker.path))
+        #expect(!fm.fileExists(atPath: filterMarker.path))
+
+        // On request: the count is real and fsmonitor stays off.
+        #expect(GitRepoInspector.loadStatus(for: file, timeoutSeconds: 10) == "topic/ui · 1 changed")
+        #expect(!fm.fileExists(atPath: monitorMarker.path))
+
+        // Control: a plain git status in this repo does run both commands.
+        try? fm.removeItem(at: filterMarker)
         #expect(try runGit(["-C", repo.path, "status", "--porcelain=v1"]) == 0)
-        try #require(fm.fileExists(atPath: marker.path))
-        try fm.removeItem(at: marker)
+        #expect(fm.fileExists(atPath: monitorMarker.path))
+        #expect(fm.fileExists(atPath: filterMarker.path))
+    }
 
-        let summary = FileRichMetadata.loadGitSummary(for: file, timeoutSeconds: 10)
-        #expect(summary?.hasSuffix("· 1 changed") == true)
-        #expect(!fm.fileExists(atPath: marker.path))
+    @Test("reads branches through worktree .git files and reports detached HEADs")
+    func branchFromWorktreeAndDetachedHead() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-worktree-\(UUID().uuidString)", isDirectory: true)
+        let gitDir = root.appendingPathComponent("main/.git/worktrees/wt", isDirectory: true)
+        let nested = root.appendingPathComponent("wt/src", isDirectory: true)
+        for dir in [gitDir, nested] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+        defer { try? fm.removeItem(at: root) }
+        let dotGit = root.appendingPathComponent("wt/.git")
+        let head = gitDir.appendingPathComponent("HEAD")
+
+        try Data("ref: refs/heads/feature/x\n".utf8).write(to: head)
+        try Data("gitdir: ../main/.git/worktrees/wt\n".utf8).write(to: dotGit)
+        #expect(GitRepoInspector.readBranchOnly(for: nested) == "feature/x")
+        try Data("gitdir: \(gitDir.path)\n".utf8).write(to: dotGit)
+        #expect(GitRepoInspector.readBranchOnly(for: nested) == "feature/x")
+
+        try Data("0123456789abcdef0123456789abcdef01234567\n".utf8).write(to: head)
+        #expect(GitRepoInspector.readBranchOnly(for: nested) == "detached @ 0123456")
+        for invalid in ["", "garbage\n", "ref: refs/heads/.invalid\n"] {
+            try Data(invalid.utf8).write(to: head)
+            #expect(GitRepoInspector.readBranchOnly(for: nested) == nil)
+        }
+        try fm.removeItem(at: head)
+        #expect(GitRepoInspector.readBranchOnly(for: nested) == nil)
+        try #require(mkfifo(head.path, 0o600) == 0)
+        #expect(GitRepoInspector.readBranchOnly(for: nested) == nil)
+    }
+
+    private func writeScript(_ body: String, to url: URL) throws -> String {
+        try Data("#!/bin/sh\n\(body)\n".utf8).write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url.path
     }
 
     private func runGit(_ arguments: [String]) throws -> Int32 {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         process.arguments = arguments
+        process.environment = ProcessInfo.processInfo.environment.merging(["GIT_CONFIG_GLOBAL": "/dev/null"]) { _, new in new }
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()

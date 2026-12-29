@@ -129,15 +129,13 @@ Planned improvements and ideas, roughly ordered by priority.
 
 ## v0.9.0 — Reliability & File Transfer UX
 
-- [ ] **Background File Transfers, Cancel, Partial-Failure Undo & Quit Guard** *(audit P1-4, P1-8, P1-9)*
-  - P1-9: run other-pane copy/move (`F5` / `F6`) and Move to Trash off the main thread, with per-item status-bar progress and cancel (stops after the current item).
-  - P1-4: return per-item outcomes instead of throwing on the first error, so items that already succeeded stay undoable and the error reports how many finished.
-  - P1-8: delay quit while file operations are running so batch rename and Compare sync never leave hidden temporary names or partial files.
-- [ ] **Preserve Multi-Selection on Reload**
-  - Restore every surviving selected path when the same folder reloads (List, Column, Grid) without scrolling. An explicit selection after paste or rename wins, and items hidden by filters or folding are dropped.
+- [x] **Background File Transfers, Cancel, Partial-Failure Undo & Quit Guard** *(audit P1-4, P1-8, P1-9)*
+  - Added `FileTransferRunner` + `PaneTransferActions` (`FileTransferCenter`): `F5`/`F6`, Move to Trash, Paste, and Drop run off the main thread with fixed start-time destinations, item-level progress, `File → Stop File Transfer` (`⌘.`), partial-failure Undo retention, and `AppDelegate` quit guard (`Wait for Completion` / `Quit Anyway` / `Cancel`, plus graceful `SIGTERM`/`SIGINT` drain). Note: Stash batch ops, Batch Rename, Compare Sync, and Undo/Redo execution are not yet tracked in the quit-guard counter.
+- [x] **Preserve Multi-Selection on Reload**
+  - Added pure NFC-safe `SelectionRestorer` wired into List, Grid, and Column (`active column`) views: same-folder reloads preserve surviving selections without jumping scroll, exclude hidden/filtered items, and defer to explicit single-path targets (paste, rename, CLI, navigation).
 - [ ] **Replace / Keep Both / Skip Conflict Prompt** *(builds on the background transfer runner)*
   - One prompt per batch, defaulting to Keep Both. Replace moves the existing item to Trash (never deletes permanently) and undoes in one `⌘Z`; same-folder copies keep the current duplicate behavior.
-- [ ] **Open With Submenu**
-  - List apps that can open every selected file, default app first, plus `Other…`; populated only when the submenu opens.
+- [x] **Open With Submenu**
+  - Added lazy `OpenWithMenuBuilder` (`arrow.up.forward.app`, `menuNeedsUpdate`) showing the intersection of apps able to open all selected files, default app first, plus `Other…`.
 - [ ] **Shared Type-Select in List, Column & Grid**
   - Typing a filename prefix moves the selection (NFC-normalized) while `Space` stays Quick Look. Verify current List/Column behavior in the running app first; Hangul composition in Grid needs separate scoping.

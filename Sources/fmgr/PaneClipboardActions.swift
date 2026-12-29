@@ -80,39 +80,21 @@ extension PaneViewController: NSMenuItemValidation {
         let sources = ClipboardFileTransfer.readFileURLs()
         guard !sources.isEmpty, let destPath = session.activeTab(in: side)?.currentPath else { return }
         let destURL = URL(fileURLWithPath: destPath)
-        let verb = move ? "Moving" : "Copying"
-        showTransientStatus("\(verb) \(sources.count) \(sources.count == 1 ? "item" : "items")…", autoClear: false)
-
-        Task.detached(priority: .userInitiated) {
-            do {
-                let result: [URL]
-                let moveRecords: [FileMoveRecord]
-                if move {
-                    let moved = try FileOperations.moveItemsWithRecords(sources, toDirectory: destURL)
-                    result = moved.urls; moveRecords = moved.records
-                } else {
-                    result = try FileOperations.copyItems(sources, toDirectory: destURL)
-                    moveRecords = []
+        FileTransferCenter.shared.start(
+            move ? .move(to: destURL) : .copy(to: destURL),
+            sources: sources,
+            onRecordUndo: { [weak self] action in self?.onRecordUndo?(action) },
+            onProgress: { [weak self] message in self?.showTransientStatus(message, autoClear: false) },
+            onFinish: { [weak self] result in
+                guard let self else { result.presentFailure(); return }
+                if let first = result.outcome.urls.first,
+                   self.session.activeTab(in: self.side)?.currentPath == destPath {
+                    self.session.setSelectedPath(first.path, in: self.side)
                 }
-                await MainActor.run { [weak self] in
-                    guard let self else { return }
-                    if !moveRecords.isEmpty { self.onRecordUndo?(.move(items: moveRecords)) }
-                    else if !move && !result.isEmpty { self.onRecordUndo?(.create(kind: .copy, items: result)) }
-                    if let first = result.first {
-                        self.session.setSelectedPath(first.path, in: self.side)
-                    }
-                    self.reloadCurrentDirectory(force: true)
-                    let doneVerb = move ? "Moved" : "Pasted"
-                    let noun = result.count == 1 ? "item" : "items"
-                    self.showTransientStatus("\(doneVerb) \(result.count) \(noun)")
-                }
-            } catch {
-                await MainActor.run { [weak self] in
-                    self?.reloadCurrentDirectory(force: true)
-                    FileActionPrompts.showError(title: move ? "Move Failed" : "Paste Failed", message: error.localizedDescription)
-                }
+                self.reloadCurrentDirectory(force: true)
+                self.showTransferResult(result)
             }
-        }
+        )
     }
 
     func showTransientStatus(_ message: String, autoClear: Bool = true, duration: TimeInterval = 2.5) {

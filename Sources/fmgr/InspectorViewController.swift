@@ -17,6 +17,8 @@ final class InspectorViewController: NSViewController {
     private var richLoadGeneration = 0
     private var folderSizeGeneration = 0
     private var activeFolderSizeCancellation: OSAllocatedUnfairLock<Bool>?
+    private var gitStatusGeneration = 0
+    private var activeGitStatusTask: Task<Void, Never>?
     private var activeThumbnailRequest: QLThumbnailGenerator.Request?
 
     var onQuickLook: (([URL]) -> Void)?
@@ -44,6 +46,9 @@ final class InspectorViewController: NSViewController {
         inspectorView.onCalculateFolderSize = { [weak self] in
             self?.calculateFolderSize()
         }
+        inspectorView.onCheckGitStatus = { [weak self] in
+            self?.checkGitStatus()
+        }
         view = inspectorView
     }
 
@@ -60,6 +65,7 @@ final class InspectorViewController: NSViewController {
         }
         cancelPendingThumbnail()
         cancelPendingFolderSize()
+        cancelPendingGitStatus()
         currentURLs = normalized
         currentShowHidden = showHidden
         lastMetadata = nil
@@ -184,6 +190,37 @@ final class InspectorViewController: NSViewController {
         activeFolderSizeCancellation?.withLock { $0 = true }
         activeFolderSizeCancellation = nil
         folderSizeGeneration += 1
+    }
+
+    /// Runs `git status` only on an explicit click; selection alone just reads the branch name.
+    private func checkGitStatus() {
+        guard currentURLs.count == 1 else { return }
+        let branch: String
+        switch inspectorView.gitStatusState {
+        case let .branch(name), let .unavailable(name): branch = name
+        case .hidden, .checking, .loaded: return
+        }
+        cancelPendingGitStatus()
+        let generation = gitStatusGeneration
+        let targetURL = currentURLs[0]
+        inspectorView.updateGitStatus(.checking(branch))
+
+        activeGitStatusTask = Task.detached(priority: .utility) {
+            guard !Task.isCancelled else { return }
+            let summary = GitRepoInspector.loadStatus(for: targetURL)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { [weak self] in
+                guard let self, self.gitStatusGeneration == generation else { return }
+                self.activeGitStatusTask = nil
+                self.inspectorView.updateGitStatus(summary.map(GitStatusDisplayState.loaded) ?? .unavailable(branch))
+            }
+        }
+    }
+
+    private func cancelPendingGitStatus() {
+        activeGitStatusTask?.cancel()
+        activeGitStatusTask = nil
+        gitStatusGeneration += 1
     }
 
     private func cancelPendingThumbnail() {

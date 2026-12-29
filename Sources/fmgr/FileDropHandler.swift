@@ -10,6 +10,11 @@ enum FileDropHandler {
         let destination: URL
     }
 
+    /// Carries the completed count and first error to callers that show `localizedDescription`.
+    private struct DropTransferError: LocalizedError {
+        let errorDescription: String?
+    }
+
     static func readFileURLs(from info: any NSDraggingInfo) -> [URL] {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         return (info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]) ?? []
@@ -42,30 +47,24 @@ enum FileDropHandler {
         onStart: (@MainActor (String) -> Void)? = nil,
         onComplete: @escaping @MainActor (Result<[URL], Error>) -> Void
     ) {
-        let verb = action == .move ? "Moving" : "Copying"
-        let noun = sources.count == 1 ? "item" : "items"
-        onStart?("\(verb) \(sources.count) \(noun)…")
-
-        Task.detached(priority: .userInitiated) {
-            do {
-                let result: [URL]
-                let moveRecords: [FileMoveRecord]
-                if action == .move {
-                    let moved = try FileOperations.moveItemsWithRecords(sources, toDirectory: destinationURL)
-                    result = moved.urls; moveRecords = moved.records
-                } else {
-                    result = try FileOperations.copyItems(sources, toDirectory: destinationURL)
-                    moveRecords = []
+        FileTransferCenter.shared.start(
+            action == .move ? .move(to: destinationURL) : .copy(to: destinationURL),
+            sources: sources,
+            onRecordUndo: { undoAction in onRecordUndo?(undoAction) },
+            onProgress: { message in onStart?(message) },
+            onFinish: { result in
+                if let failureText = result.failureText {
+                    onComplete(.failure(DropTransferError(errorDescription: failureText)))
+                    return
                 }
-                await MainActor.run {
-                    if !moveRecords.isEmpty { onRecordUndo?(.move(items: moveRecords)) }
-                    else if action == .copy && !result.isEmpty { onRecordUndo?(.create(kind: .copy, items: result)) }
-                    onComplete(.success(result))
+                onComplete(.success(result.outcome.urls))
+                guard result.outcome.wasCancelled else { return }
+                // Callers report a plain count and then reload, so replace that text once the reload settles.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    MainActor.assumeIsolated { onStart?(result.statusText) }
                 }
-            } catch {
-                await MainActor.run { onComplete(.failure(error)) }
             }
-        }
+        )
     }
 
     static func completionMessage(action: DropAction, count: Int) -> String {

@@ -7,6 +7,7 @@ public struct FileRichMetadata: Equatable, Sendable {
     public let markdownHeading: String?
     public let textSnippet: String?
     public let isOfficeLocked: Bool
+    /// Branch only; change counts come from `GitRepoInspector.loadStatus` on request.
     public let gitSummary: String?
     public let pptxSlideCount: Int?
     public let pptxFirstTitle: String?
@@ -66,7 +67,7 @@ public struct FileRichMetadata: Equatable, Sendable {
 
     public static func load(for url: URL, isDirectory: Bool = false) -> FileRichMetadata {
         let resolved = url.resolvingSymlinksInPath()
-        let gitSummary = loadGitSummary(for: resolved)
+        let gitSummary = GitRepoInspector.readBranchOnly(for: resolved)
         if isDirectory {
             return FileRichMetadata(gitSummary: gitSummary)
         }
@@ -140,91 +141,6 @@ public struct FileRichMetadata: Equatable, Sendable {
             }
         }
         return false
-    }
-
-    public static func findGitRoot(for url: URL, fileManager: FileManager = .default) -> URL? {
-        var isDir: ObjCBool = false
-        let exists = fileManager.fileExists(atPath: url.path, isDirectory: &isDir)
-        var cursor = (exists && isDir.boolValue ? url : url.deletingLastPathComponent()).standardizedFileURL
-        while true {
-            if fileManager.fileExists(atPath: cursor.appendingPathComponent(".git").path) {
-                return cursor
-            }
-            if cursor.path == "/" || cursor.path.isEmpty { return nil }
-            let parent = cursor.deletingLastPathComponent().standardizedFileURL
-            if parent.path == cursor.path { return nil }
-            cursor = parent
-        }
-    }
-
-    public static func parseGitStatusPorcelain(_ output: String) -> String? {
-        let lines = output.split(whereSeparator: \.isNewline)
-        guard let first = lines.first, first.hasPrefix("## ") else { return nil }
-        let header = String(first.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-        let branch: String
-        if header.hasPrefix("HEAD (no branch)") {
-            branch = "detached"
-        } else if header.hasPrefix("No commits yet on ") {
-            branch = String(header.dropFirst("No commits yet on ".count)).components(separatedBy: "...").first ?? "main"
-        } else {
-            let beforeDots = header.components(separatedBy: "...").first ?? header
-            branch = beforeDots.components(separatedBy: " ").first ?? beforeDots
-        }
-        let changed = lines.dropFirst().filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
-        return changed == 0 ? "\(branch) · clean" : "\(branch) · \(changed) changed"
-    }
-
-    public static func loadGitSummary(for url: URL, timeoutSeconds: TimeInterval = 1.5) -> String? {
-        guard let root = findGitRoot(for: url) else { return nil }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        // Runs on mere selection, so commands named by the repo's own config must not execute.
-        process.arguments = [
-            "--no-optional-locks",
-            "-c", "core.fsmonitor=false",
-            "-c", "core.untrackedCache=false",
-            "-c", "core.hooksPath=/dev/null",
-            "-C", root.path,
-            "status", "--porcelain=v1", "-b", "--untracked-files=normal",
-        ]
-        var env = ProcessInfo.processInfo.environment
-        env["GIT_OPTIONAL_LOCKS"] = "0"
-        process.environment = env
-
-        let outPipe = Pipe()
-        process.standardOutput = outPipe
-        process.standardError = Pipe()
-
-        final class OutputBuffer: @unchecked Sendable {
-            private let lock = NSLock()
-            private var data = Data()
-            func append(_ chunk: Data) { lock.lock(); data.append(chunk); lock.unlock() }
-            func snapshot() -> Data { lock.lock(); defer { lock.unlock() }; return data }
-        }
-        let buffer = OutputBuffer()
-        let done = DispatchSemaphore(value: 0)
-        outPipe.fileHandleForReading.readabilityHandler = { handle in
-            let chunk = handle.availableData
-            if !chunk.isEmpty { buffer.append(chunk) }
-        }
-        process.terminationHandler = { _ in done.signal() }
-
-        do { try process.run() } catch {
-            outPipe.fileHandleForReading.readabilityHandler = nil
-            return nil
-        }
-
-        let waitResult = done.wait(timeout: .now() + timeoutSeconds)
-        outPipe.fileHandleForReading.readabilityHandler = nil
-        if waitResult == .timedOut {
-            process.terminate()
-            return nil
-        }
-        let tail = outPipe.fileHandleForReading.readDataToEndOfFile()
-        if !tail.isEmpty { buffer.append(tail) }
-        guard process.terminationStatus == 0 else { return nil }
-        let output = String(decoding: buffer.snapshot(), as: UTF8.self)
-        return parseGitStatusPorcelain(output)
     }
 
     private static func computeSHA256Prefix(for url: URL) -> String? {

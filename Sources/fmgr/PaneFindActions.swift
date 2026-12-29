@@ -29,7 +29,7 @@ extension PaneViewController {
         findBarHeightConstraint.constant = 0
         findBar.isHidden = true
         if wasFiltering {
-            applyCurrentFilter(preferredSelection: preFindSelectedPath)
+            applyCurrentFilter(preferredSelection: preFindSelectedPath, reveal: true)
         }
         preFindSelectedPath = nil
         if focusList {
@@ -49,7 +49,7 @@ extension PaneViewController {
 
     func handleFindQueryChange(_ query: String) {
         findQuery = query
-        applyCurrentFilter(preferredSelection: nil)
+        applyCurrentFilter(preferredSelection: nil, reveal: true)
     }
 
     func toggleVersionStack(for entry: FileEntry) {
@@ -63,7 +63,9 @@ extension PaneViewController {
         applyCurrentFilter(preferredSelection: selectedEntries().first?.path)
     }
 
-    func applyCurrentFilter(preferredSelection: String? = nil) {
+    /// Keeps the live selection unless `preferredSelection` names a different visible item.
+    /// `loadedFolder` is set only when `entries` were just read from disk; `reveal` scrolls to a kept selection.
+    func applyCurrentFilter(preferredSelection: String? = nil, loadedFolder: String? = nil, reveal: Bool = false) {
         guard let tab = session.activeTab(in: side) else { return }
         switch tab.viewMode {
         case .list, .grid:
@@ -79,21 +81,27 @@ extension PaneViewController {
             foldedVersionCount = versioned.totalFoldedCount
             let filtered = FolderEntryFilter.filter(base, query: findQuery)
             displayedEntries = filtered
-            let currentSelected = tab.viewMode == .grid ? gridVC.selectedEntries().first?.path : listVC.selectedEntries().first?.path
-            let selected = preferredSelection ?? currentSelected
-            let nextSelected: String?
-            if let selected, filtered.contains(where: { $0.path == selected }) {
-                nextSelected = selected
-            } else if isFiltering {
-                nextSelected = filtered.first?.path
-            } else {
-                nextSelected = nil
-            }
+            let isGrid = tab.viewMode == .grid
+            let previousContext = isGrid ? gridVC.selectionContext : listVC.selectionContext
+            // While another folder is loading, `entries` still belong to the previous one.
+            let context = SelectionContext(tab: tab, folder: loadedFolder ?? previousContext?.folder)
+            let live = (isGrid ? gridVC.selectedEntries() : listVC.selectedEntries()).map(\.path)
+            var selection = SelectionRestorer.mode(
+                targetPath: preferredSelection,
+                liveSelected: live,
+                visibleEntries: filtered,
+                isSameFolder: context.isSameFolder(as: previousContext)
+            )
+            moveSelectionAnchor(live: live, surviving: selection.paths)
+            if isFiltering, selection.paths.isEmpty { selection = .explicit(path: filtered.first?.path) }
+            let revealsKept = !selection.isExplicit && (reveal || context != previousContext)
             let emptyMessage = isFiltering ? "No matching items" : (tab.viewMode == .grid ? "Folder is empty" : "Empty folder")
             if tab.viewMode == .grid {
                 gridVC.setOfficeLockedKeys(lockedKeys)
                 gridVC.setFoldedVersionCounts(versioned.foldedCountByPath, expandedPaths: versioned.expandedPaths)
-                gridVC.update(entries: filtered, selectedPath: nextSelected, emptyMessage: emptyMessage)
+                gridVC.update(entries: filtered, selection: selection, emptyMessage: emptyMessage)
+                gridVC.selectionContext = context
+                if revealsKept { gridVC.revealSelection() }
                 findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
                 updateStatusBar(entries: filtered, selected: gridVC.selectedEntries())
             } else {
@@ -104,9 +112,11 @@ extension PaneViewController {
                     entries: filtered,
                     sortKey: tab.sortKey,
                     ascending: tab.sortAscending,
-                    selectedPath: nextSelected,
+                    selection: selection,
                     emptyMessage: emptyMessage
                 )
+                listVC.selectionContext = context
+                if revealsKept { listVC.revealSelection() }
                 findBar.updateCount(matched: filtered.count, total: base.count, hasQuery: isFiltering)
                 updateStatusBar(entries: filtered, selected: listVC.selectedEntries())
             }
@@ -114,7 +124,7 @@ extension PaneViewController {
             let fold = session.isFoldingSidecars
             foldedSidecarCount = fold ? SidecarAndLockFilter.hiddenSidecarCount(in: columnVC.activeColumnAllEntries) : 0
             columnVC.expandedVersionKeys = expandedVersionKeys
-            let counts = columnVC.applyFilter(query: findQuery, preferredSelection: preferredSelection)
+            let counts = applyColumnFilter(preferredSelection: preferredSelection)
             foldedVersionCount = columnVC.activeFoldedVersionCount
             findBar.updateCount(matched: counts.matched, total: counts.total, hasQuery: isFiltering)
             if isFiltering {
@@ -128,13 +138,38 @@ extension PaneViewController {
         }
     }
 
+    /// `ColumnViewController.applyFilter` selects a single item, so put a surviving selection back afterwards.
+    private func applyColumnFilter(preferredSelection: String? = nil) -> (matched: Int, total: Int) {
+        let live = columnVC.activeColumnSelectedEntries().map(\.path)
+        let counts = columnVC.applyFilter(query: findQuery, preferredSelection: preferredSelection)
+        let selection = SelectionRestorer.mode(
+            targetPath: preferredSelection,
+            liveSelected: live,
+            visibleEntries: columnVC.activeColumnDisplayedEntries(),
+            isSameFolder: true
+        )
+        if !selection.isExplicit, !selection.paths.isEmpty,
+           selection.paths != columnVC.activeColumnSelectedEntries().map(\.path) {
+            columnVC.restoreActiveSelection(selection.paths)
+        }
+        moveSelectionAnchor(live: live, surviving: selection.paths)
+        return counts
+    }
+
+    private func moveSelectionAnchor(live: [String], surviving: [String]) {
+        let current = session.activeTab(in: side)?.selectedPath
+        if let anchor = SelectionRestorer.replacementAnchor(current: current, liveSelected: live, surviving: surviving) {
+            session.setSelectedPath(anchor, in: side)
+        }
+    }
+
     func refreshFindCount() {
         guard let tab = session.activeTab(in: side) else { return }
         switch tab.viewMode {
         case .list, .grid:
             findBar.updateCount(matched: displayedEntries.count, total: entries.count, hasQuery: isFiltering)
         case .column:
-            let counts = columnVC.applyFilter(query: findQuery)
+            let counts = applyColumnFilter()
             findBar.updateCount(matched: counts.matched, total: counts.total, hasQuery: isFiltering)
         }
     }

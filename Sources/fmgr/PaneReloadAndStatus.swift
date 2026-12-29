@@ -5,6 +5,10 @@ extension PaneViewController {
     func reloadCurrentDirectory(force: Bool = false, fromWatcher: Bool = false) {
         guard let tab = session.activeTab(in: side) else { return }
         if !force && lastLoadedPath == tab.currentPath && lastLoadedShowHidden == tab.showHidden { return }
+        if lastLoadedViewMode != tab.viewMode {
+            // Each view keeps its own old selection; forget it so switching views cannot bring it back.
+            listVC.selectionContext = nil; gridVC.selectionContext = nil; columnVC.selectionContext = nil
+        }
         lastLoadedPath = tab.currentPath
         lastLoadedShowHidden = tab.showHidden
         lastLoadedViewMode = tab.viewMode
@@ -14,7 +18,10 @@ extension PaneViewController {
         loadError = nil
 
         if tab.viewMode == .column {
-            columnVC.reload(path: tab.currentPath, sortKey: tab.sortKey, ascending: tab.sortAscending, showHidden: tab.showHidden, selectedPath: tab.selectedPath)
+            columnVC.reload(context: SelectionContext(tab: tab), showHidden: tab.showHidden) { [weak self] in
+                guard let self else { return nil }
+                return self.session.activeTab(in: self.side)?.selectedPath
+            }
             statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
             statusLabel.textColor = FmgrTheme.secondaryInk
             return
@@ -23,7 +30,7 @@ extension PaneViewController {
         loadGeneration += 1
         let generation = loadGeneration
         let targetURL = URL(fileURLWithPath: tab.currentPath)
-        let includeHidden = tab.showHidden, sortKey = tab.sortKey, ascending = tab.sortAscending, selectedPath = tab.selectedPath
+        let includeHidden = tab.showHidden, sortKey = tab.sortKey, ascending = tab.sortAscending
         let dirPath = tab.currentPath
 
         Task.detached(priority: .userInitiated) {
@@ -34,7 +41,8 @@ extension PaneViewController {
                     guard let self, self.loadGeneration == generation else { return }
                     self.entries = sorted
                     self.loadError = nil
-                    self.applyCurrentFilter(preferredSelection: selectedPath)
+                    // Read now, not when loading began, so a selection made meanwhile is kept.
+                    self.applyCurrentFilter(preferredSelection: self.session.activeTab(in: self.side)?.selectedPath, loadedFolder: dirPath)
                     self.applyRecentChanges(directory: dirPath, entries: sorted, fromWatcher: fromWatcher)
                     self.onEntriesLoaded?()
                     let selected = self.selectedEntries()
@@ -48,9 +56,9 @@ extension PaneViewController {
                     self.loadError = error.localizedDescription
                     self.findBar.updateCount(matched: 0, total: 0, hasQuery: self.isFiltering)
                     if tab.viewMode == .grid {
-                        self.gridVC.update(entries: [], selectedPath: nil, emptyMessage: error.localizedDescription)
+                        self.gridVC.update(entries: [], selection: .explicit(path: nil), emptyMessage: error.localizedDescription)
                     } else {
-                        self.listVC.update(entries: [], sortKey: sortKey, ascending: ascending, selectedPath: nil, emptyMessage: error.localizedDescription)
+                        self.listVC.update(entries: [], sortKey: sortKey, ascending: ascending, selection: .explicit(path: nil), emptyMessage: error.localizedDescription)
                     }
                     self.statusLabel.stringValue = error.localizedDescription
                     self.statusLabel.textColor = .systemOrange

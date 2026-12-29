@@ -122,42 +122,103 @@ struct StashStoreTests {
         #expect(!FileManager.default.fileExists(atPath: zipURL.path))
     }
 
-    @Test("stderr larger than the pipe buffer does not hang, and a failed zip leaves no partial archive")
-    func createZipDrainsLargeStderrAndRemovesPartialArchive() throws {
+    @Test("stderr larger than the pipe buffer does not hang")
+    func createZipDrainsLargeStderr() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("fmgr-zip-stderr-\(UUID().uuidString)", isDirectory: true)
-        let folder = root.appendingPathComponent("folder", isDirectory: true)
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let (root, folder) = try makeFolder("stderr")
         defer { try? fm.removeItem(at: root) }
-
-        try Data("ok".utf8).write(to: folder.appendingPathComponent("ok.txt"))
+        // bsdtar warns about each of these empty unreadable files (about 60 bytes) but still succeeds.
         for idx in 0..<3000 {
             let path = folder.appendingPathComponent("locked-\(idx).txt").path
-            #expect(fm.createFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0]))
+            try #require(fm.createFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0]))
         }
+        let zipURL = root.appendingPathComponent("Stash.zip")
+        try StashState.createZip(from: [folder.path], to: zipURL)
+        #expect(try zipEntryNames(zipURL).count == 3001)
+    }
+
+    @Test("an unreadable file fails the zip and leaves no partial archive")
+    func createZipRemovesPartialArchive() throws {
+        let fm = FileManager.default
+        let (root, folder) = try makeFolder("partial")
+        defer { try? fm.removeItem(at: root) }
+        try Data("ok".utf8).write(to: folder.appendingPathComponent("ok.txt"))
+        let locked = folder.appendingPathComponent("locked.txt")
+        try Data("secret".utf8).write(to: locked)
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
 
         let zipURL = root.appendingPathComponent("Stash.zip")
         do {
             try StashState.createZip(from: [folder.path], to: zipURL)
             Issue.record("Expected zipFailed")
         } catch let StashError.zipFailed(exitCode, message) {
-            #expect(exitCode == 18)
-            #expect(message.utf8.count > 65_536)
-            let description = StashError.zipFailed(exitCode: exitCode, message: message).errorDescription
-            #expect((description?.count ?? 0) < 500)
+            #expect(exitCode != 0)
+            #expect(message.contains("locked.txt"))
         }
         #expect(!fm.fileExists(atPath: zipURL.path))
+        let long = StashError.zipFailed(exitCode: 1, message: String(repeating: "x", count: 5_000))
+        #expect((long.errorDescription?.count ?? 0) < 500)
+    }
+
+    @Test("links inside a folder are stored as links while stashed links are followed")
+    func createZipDoesNotFollowNestedSymlinks() throws {
+        let fm = FileManager.default
+        let (root, folder) = try makeFolder("links")
+        defer { try? fm.removeItem(at: root) }
+        let outside = root.appendingPathComponent("outside", isDirectory: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+        try Data("private".utf8).write(to: outside.appendingPathComponent("secret.txt"))
+        try Data("a".utf8).write(to: folder.appendingPathComponent("보고서.txt"))
+        try fm.createSymbolicLink(atPath: folder.appendingPathComponent("loop").path, withDestinationPath: "..")
+        try fm.createSymbolicLink(atPath: folder.appendingPathComponent("out").path, withDestinationPath: outside.path)
+        try fm.createSymbolicLink(atPath: folder.appendingPathComponent("rel").path, withDestinationPath: "./보고서.txt")
+        let stashedLink = root.appendingPathComponent("link")
+        try fm.createSymbolicLink(at: stashedLink, withDestinationURL: outside)
+
+        let zipURL = root.appendingPathComponent("Stash.zip")
+        try StashState.createZip(from: [folder.path, stashedLink.path], to: zipURL)
+
+        let extracted = root.appendingPathComponent("extracted", isDirectory: true)
+        try fm.createDirectory(at: extracted, withIntermediateDirectories: true)
+        #expect(try run("/usr/bin/ditto", ["-xk", zipURL.path, extracted.path]).status == 0)
+        let names = try fm.contentsOfDirectory(atPath: extracted.appendingPathComponent("folder").path)
+        #expect(Set(names.map(\.precomposedStringWithCanonicalMapping)) == ["보고서.txt", "loop", "out", "rel"])
+        #expect(try fm.destinationOfSymbolicLink(atPath: extracted.appendingPathComponent("folder/loop").path) == "..")
+        #expect(try fm.destinationOfSymbolicLink(atPath: extracted.appendingPathComponent("folder/rel").path).hasPrefix("./"))
+        #expect(fm.fileExists(atPath: extracted.appendingPathComponent("link/secret.txt").path))
+    }
+
+    @Test("createZip never overwrites an existing file")
+    func createZipKeepsExistingDestination() throws {
+        let fm = FileManager.default
+        let (root, folder) = try makeFolder("existing")
+        defer { try? fm.removeItem(at: root) }
+        let zipURL = root.appendingPathComponent("Stash.zip")
+        try Data("mine".utf8).write(to: zipURL)
+        #expect(throws: CocoaError.self) { try StashState.createZip(from: [folder.path], to: zipURL) }
+        #expect(try Data(contentsOf: zipURL) == Data("mine".utf8))
+    }
+
+    private func makeFolder(_ label: String) throws -> (root: URL, folder: URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fmgr-zip-\(label)-\(UUID().uuidString)", isDirectory: true)
+        let folder = root.appendingPathComponent("folder", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return (root, folder)
     }
 
     private func zipEntryNames(_ url: URL) throws -> [String] {
+        try run("/usr/bin/unzip", ["-Z1", url.path]).output.split(separator: "\n").map(String.init).sorted()
+    }
+
+    private func run(_ executable: String, _ arguments: [String]) throws -> (status: Int32, output: String) {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        process.arguments = ["-Z1", url.path]
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
         try process.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init).sorted()
+        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
     }
 }

@@ -11,7 +11,7 @@ public enum StashError: Error, LocalizedError, Equatable, Sendable {
         case let .zipFailed(code, message):
             let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return "zip failed with exit code \(code)." }
-            // zip warns once per unreadable file, so the full text can be thousands of lines.
+            // Warnings come once per file, so the full text can be thousands of lines.
             return "zip failed: " + String(trimmed.prefix(400)) + (trimmed.count > 400 ? "…" : "")
         }
     }
@@ -96,13 +96,19 @@ public struct StashState: Equatable, Sendable {
     }
 
     /// Zips existing stashed items via a symlink staging directory so duplicate basenames never collide
-    /// and no extra file copy is created before running `/usr/bin/zip`.
-    /// Names are passed as `./name` so one starting with `-` is never read as a zip option (`-m` deletes sources).
+    /// and no extra file copy is created before running `/usr/bin/bsdtar`.
+    /// `-H` follows only those staging links; links inside a folder are stored as links, so loops and
+    /// targets outside the folder are never archived. Names are passed as `./name` so one starting with
+    /// `-` or `@` is never read as an option, and `-s` removes that prefix from the archive.
     public static func createZip(from sourcePaths: [String], to destinationURL: URL) throws {
         let fm = FileManager.default
         let existing = sourcePaths.map(DirectoryHistory.normalize).filter { fm.fileExists(atPath: $0) }
         guard !existing.isEmpty else {
             throw StashError.noExistingItems
+        }
+        // bsdtar truncates its output file, so never point it at an existing one.
+        guard !fm.fileExists(atPath: destinationURL.path) else {
+            throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: destinationURL.path])
         }
 
         let stagingDir = fm.temporaryDirectory
@@ -122,17 +128,20 @@ public struct StashState: Equatable, Sendable {
             stagedNames.append(stagedURL.lastPathComponent)
         }
 
-        let destinationExisted = fm.fileExists(atPath: destinationURL.path)
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
         process.currentDirectoryURL = stagingDir
-        process.arguments = ["-r", "-q", destinationURL.path] + stagedNames.map { "./" + $0 }
+        process.arguments = ["-H", "-c", "--format", "zip", "-s", #",^\./,,S"#, "-f", destinationURL.path]
+            + stagedNames.map { "./" + $0 }
+        // Apps launched from Finder have no locale, and bsdtar then stores non-ASCII names garbled.
+        process.environment = ProcessInfo.processInfo.environment
+            .merging(["LC_ALL": "en_US.UTF-8"]) { _, utf8 in utf8 }
         let errPipe = Pipe()
         process.standardError = errPipe
         process.standardOutput = FileHandle.nullDevice
         try process.run()
 
-        // Drain stderr while zip runs: a full pipe buffer would block zip forever.
+        // Drain stderr while bsdtar runs: a full pipe buffer would block it forever.
         let errBuffer = StderrBuffer()
         let drained = DispatchGroup()
         drained.enter()
@@ -144,7 +153,7 @@ public struct StashState: Equatable, Sendable {
         drained.wait()
 
         guard process.terminationStatus == 0 else {
-            if !destinationExisted { try? fm.removeItem(at: destinationURL) }
+            try? fm.removeItem(at: destinationURL)
             let errText = String(decoding: errBuffer.snapshot(), as: UTF8.self)
             throw StashError.zipFailed(exitCode: process.terminationStatus, message: errText)
         }

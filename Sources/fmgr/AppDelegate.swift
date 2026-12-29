@@ -3,12 +3,14 @@ import Darwin
 import FmgrCore
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var session: SessionController!
     private var windowController: MainWindowController!
     private var additionalWindows: [MainWindowController] = []
     private var remoteListener: RemoteCommandListener?
     private var signalSources: [DispatchSourceSignal] = []
+    private var isAwaitingTerminateReply = false
+    private var shouldTerminateWhenIdle = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         switch ProcessInfo.processInfo.environment["FMGR_APPEARANCE"]?.lowercased() {
@@ -29,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         remoteListener = RemoteCommandListener(session: session, windowController: windowController)
         NSApp.mainMenu = MainMenu.build()
+        installStopTransferMenuItem()
+        FileTransferCenter.shared.onIdle = { [weak self] in self?.fileTransfersDidBecomeIdle() }
         MainMenu.updateWorkspaces(session: session)
         windowController.showWindow(nil)
         windowController.window?.makeKeyAndOrderFront(nil)
@@ -79,6 +83,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let transfers = FileTransferCenter.shared
+        guard transfers.activeCount > 0 else { return .terminateNow }
+        // The first request is still waiting for its reply.
+        guard !isAwaitingTerminateReply else { return .terminateCancel }
+
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "File operation in progress"
+        alert.informativeText = "fmgr can quit when the operation completes. Quit Anyway finishes the current item, skips the rest, and then quits."
+        alert.addButton(withTitle: "Wait for Completion")
+        alert.addButton(withTitle: "Quit Anyway")
+        alert.addButton(withTitle: "Cancel")
+        let response = alert.runModal()
+        guard response == .alertFirstButtonReturn || response == .alertSecondButtonReturn else { return .terminateCancel }
+        if response == .alertSecondButtonReturn { transfers.cancelActiveTransfer() }
+        // Transfers can finish while the alert is open.
+        guard transfers.activeCount > 0 else { return .terminateNow }
+        isAwaitingTerminateReply = true
+        return .terminateLater
+    }
+
+    private func fileTransfersDidBecomeIdle() {
+        if isAwaitingTerminateReply {
+            isAwaitingTerminateReply = false
+            NSApp.reply(toApplicationShouldTerminate: true)
+        } else if shouldTerminateWhenIdle {
+            NSApp.terminate(nil)
+        }
+    }
+
+    private func installStopTransferMenuItem() {
+        guard let fileMenu = NSApp.mainMenu?.items.compactMap(\.submenu).first(where: { $0.title == "File" }) else { return }
+        let item = NSMenuItem(title: "Stop File Transfer", action: #selector(stopFileTransferAction(_:)), keyEquivalent: ".")
+        item.target = self
+        let moveIndex = fileMenu.indexOfItem(withTarget: nil, andAction: #selector(MainWindowController.moveToOtherPaneAction(_:)))
+        fileMenu.insertItem(item, at: moveIndex >= 0 ? moveIndex + 1 : fileMenu.numberOfItems)
+    }
+
+    @objc private func stopFileTransferAction(_ sender: Any?) {
+        FileTransferCenter.shared.cancelActiveTransfer()
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(stopFileTransferAction(_:)) else { return true }
+        return FileTransferCenter.shared.activeCount > 0
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         remoteListener?.stop()
         LiveStateStore.removeIfOwned(by: ProcessInfo.processInfo.processIdentifier)
@@ -94,7 +146,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     self?.windowController?.persistWindowFrame()
                     self?.session?.saveNow()
-                    NSApp.terminate(nil)
+                    // A signal has no user to ask, so finish active transfers first and then quit.
+                    if FileTransferCenter.shared.activeCount > 0 {
+                        self?.shouldTerminateWhenIdle = true
+                    } else {
+                        NSApp.terminate(nil)
+                    }
                 }
             }
             source.resume()

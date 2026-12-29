@@ -115,6 +115,7 @@ enum ContextMenuBuilder {
 
         let single = actions.entries.count == 1 ? actions.entries[0] : nil
         menu.addItem(MenuActionItem(title: "Open", symbol: "arrow.up.right.square", handler: actions.open))
+        menu.addItem(OpenWithMenuBuilder.menuItem(for: actions.entries.map(\.url)))
         menu.addItem(MenuActionItem(title: "Quick Look", symbol: "eye", handler: actions.quickLook))
         if actions.entries.contains(where: { $0.cloudStatus == .cloudOnly }) {
             menu.addItem(MenuActionItem(title: "Download Now", symbol: "icloud.and.arrow.down", handler: actions.downloadCloudItems))

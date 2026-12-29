@@ -19,6 +19,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     private(set) var diffBadges: [String: DiffBadge] = [:]
     private(set) var foldedVersionCounts: [String: Int] = [:]; private(set) var expandedVersionPaths: Set<String> = []
     var isUpdatingSelection = false
+    var selectionContext: SelectionContext?
 
     let dateFormatter: DateFormatter = {
         let fmt = DateFormatter()
@@ -114,7 +115,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.deselectAll(nil)
     }
 
-    func update(entries: [FileEntry], sortKey: FileSortKey, ascending: Bool, selectedPath: String?, emptyMessage: String = "Empty folder") {
+    func update(entries: [FileEntry], sortKey: FileSortKey, ascending: Bool, selection: SelectionRestoreMode, emptyMessage: String = "Empty folder") {
         self.entries = entries
         self.rows = isGroupedByDate
             ? DateGrouping.buildRows(entries: entries, ascendingDates: sortKey == .modifiedDate && ascending)
@@ -123,16 +124,17 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
         tableView.sortDescriptors = [NSSortDescriptor(key: sortKey.rawValue, ascending: ascending)]
         tableView.headerView?.needsDisplay = true
         tableView.reloadData()
-        if let selectedPath, let idx = rowIndex(forEntryWhere: { $0.path == selectedPath }) {
-            tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
-            tableView.scrollRowToVisible(idx)
-        } else {
-            tableView.deselectAll(nil)
-            if !rows.isEmpty { tableView.scrollRowToVisible(0) }
-        }
+        let wanted = Set(selection.paths)
+        let indexes = wanted.isEmpty ? IndexSet() : IndexSet(rows.indices.filter { rows[$0].entry.map { wanted.contains($0.path) } ?? false })
+        tableView.selectRowIndexes(indexes, byExtendingSelection: false)
+        if selection.isExplicit, !rows.isEmpty { tableView.scrollRowToVisible(indexes.first ?? 0) }
         emptyStateLabel.stringValue = emptyMessage
         emptyStateLabel.isHidden = !entries.isEmpty
         isUpdatingSelection = false
+    }
+
+    func revealSelection() {
+        if let first = tableView.selectedRowIndexes.first { tableView.scrollRowToVisible(first) }
     }
 
     private func reloadNameColumn() {

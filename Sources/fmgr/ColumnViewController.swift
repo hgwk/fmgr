@@ -24,6 +24,9 @@ final class ColumnViewController: NSViewController {
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
     private var showHidden = false
+    var selectionContext: SelectionContext?
+    private var pendingContext: SelectionContext?
+    private var selectedPathProvider: (@MainActor () -> String?)?
 
     var showInlinePreview = true {
         didSet {
@@ -106,30 +109,44 @@ final class ColumnViewController: NSViewController {
     }
     func selectAndReveal(path: String) -> Bool { columns.last?.selectAndReveal(path: path) ?? false }
 
+    /// Replaces the active column's selection without scrolling.
+    func restoreActiveSelection(_ paths: [String]) {
+        guard let activeColumn = columns.last else { return }
+        activeColumn.selectPaths(paths, reveal: false)
+        syncPreviewWithActiveSelection()
+    }
+
+    private func syncPreviewWithActiveSelection() {
+        let selected = activeColumnSelectedEntries()
+        selectedFile = selected.count == 1 && !selected[0].isTraversableDirectory ? selected[0] : nil
+        if let selectedFile, showInlinePreview { attachPreview(for: selectedFile) } else { removePreview() }
+    }
+
+    /// `selectedPath` is read after loading so a selection made meanwhile is not overwritten.
     func reload(
-        path: String,
-        sortKey: FileSortKey,
-        ascending: Bool,
+        context: SelectionContext,
         showHidden: Bool,
-        selectedPath: String?
+        selectedPath: @escaping @MainActor () -> String?
     ) {
-        self.currentPath = DirectoryHistory.normalize(path)
-        self.sortKey = sortKey
-        self.sortAscending = ascending
+        self.currentPath = context.folder
+        self.sortKey = context.sortKey
+        self.sortAscending = context.sortAscending
+        self.pendingContext = context
+        self.selectedPathProvider = selectedPath
         self.showHidden = showHidden
         loadGeneration += 1
         let generation = loadGeneration
 
         let chain = ancestorChain(for: currentPath)
-        Task.detached(priority: .userInitiated) { [sortKey, ascending, showHidden] in
+        Task.detached(priority: .userInitiated) { [sortKey, sortAscending, showHidden] in
             let engine = LocalFileSystemEngine()
             var loaded: [(path: String, entries: [FileEntry], highlight: String?, error: String?)] = []
             for (idx, dirPath) in chain.enumerated() {
                 let raw: [FileEntry]; let err: String?
                 do { raw = try engine.contents(of: URL(fileURLWithPath: dirPath), includeHidden: showHidden); err = nil }
                 catch { raw = []; err = error.localizedDescription }
-                let sorted = FileEntry.sort(raw, key: sortKey, ascending: ascending)
-                loaded.append((dirPath, sorted, idx + 1 < chain.count ? chain[idx + 1] : selectedPath, err))
+                let sorted = FileEntry.sort(raw, key: sortKey, ascending: sortAscending)
+                loaded.append((dirPath, sorted, idx + 1 < chain.count ? chain[idx + 1] : nil, err))
             }
             await MainActor.run { [weak self] in
                 guard let self, self.loadGeneration == generation else { return }
@@ -154,6 +171,14 @@ final class ColumnViewController: NSViewController {
     }
 
     private func render(loadedColumns: [(path: String, entries: [FileEntry], highlight: String?, error: String?)]) {
+        let previousContext = selectionContext
+        selectionContext = pendingContext
+        let isSameFolder = pendingContext?.isSameFolder(as: previousContext) == true && columns.last?.directoryPath == currentPath
+        let liveSelected = isSameFolder ? activeColumnSelectedEntries().map(\.path) : []
+        let offsets = isSameFolder ? columns.map(\.scrollOffset) : []
+        let previousX = scrollView.contentView.bounds.origin.x
+        let targetPath = selectedPathProvider?()
+        var restoreMode = SelectionRestoreMode.explicit(path: nil)
         columnsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         columns = []
         previewView = nil; previewDivider = nil
@@ -178,8 +203,12 @@ final class ColumnViewController: NSViewController {
                 activeFoldedVersionCount = versioned.totalFoldedCount
                 activeCounts = (displayed.count, base.count, item.error)
                 activeColumnCount = displayed.count
+                restoreMode = SelectionRestorer.mode(
+                    targetPath: targetPath, liveSelected: liveSelected, visibleEntries: displayed, isSameFolder: isSameFolder
+                )
             }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
+            if isCurrent, !restoreMode.paths.isEmpty { col.selectPaths(restoreMode.paths, reveal: false) }
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
             col.bookmarkStates = bookmarkStates
             col.foldedVersionCounts = versioned.foldedCountByPath
@@ -215,23 +244,22 @@ final class ColumnViewController: NSViewController {
                 divider.heightAnchor.constraint(equalTo: columnsStack.heightAnchor).isActive = true
             }
 
-            if isCurrent, let highlight = item.highlight,
-               let match = item.entries.first(where: { $0.path == highlight }),
-               !match.isTraversableDirectory {
-                selectedFile = match
-                if showInlinePreview {
-                    attachPreview(for: match)
-                }
-            }
+            if isCurrent { syncPreviewWithActiveSelection() }
         }
 
+        if SelectionRestorer.replacementAnchor(current: targetPath, liveSelected: liveSelected, surviving: restoreMode.paths) != nil {
+            onSelectionChange?(activeColumnSelectedEntries())
+        }
         if let activeCounts {
             onActiveColumnLoaded?(activeCounts.0, activeCounts.1, activeCounts.2)
         }
         updateTrailingColumnWidth()
         view.layoutSubtreeIfNeeded()
         let maxX = max(0, (scrollView.documentView?.frame.width ?? 0) - scrollView.contentView.bounds.width)
-        scrollView.contentView.scroll(to: NSPoint(x: maxX, y: 0))
+        let keepsScroll = isSameFolder && !restoreMode.isExplicit
+        for (column, offset) in zip(columns, offsets) { column.scrollOffset = offset }
+        if !keepsScroll || previousContext != selectionContext { columns.last?.revealSelection() }
+        scrollView.contentView.scroll(to: NSPoint(x: keepsScroll ? min(previousX, maxX) : maxX, y: 0))
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 }

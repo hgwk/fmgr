@@ -16,6 +16,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     private var expandedVersionPaths: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
     private var isUpdatingSelection = false
+    var selectionContext: SelectionContext?
 
     var onActivatePane: (() -> Void)?
     var onSelectionChange: (([FileEntry]) -> Void)?
@@ -82,19 +83,22 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         view.window?.makeFirstResponder(collectionView)
     }
 
-    func update(entries: [FileEntry], selectedPath: String?, emptyMessage: String? = nil) {
+    func update(entries: [FileEntry], selection: SelectionRestoreMode, emptyMessage: String? = nil) {
         self.entries = entries
         isUpdatingSelection = true
         collectionView.reloadData()
-        if let selectedPath, let idx = entries.firstIndex(where: { $0.path == selectedPath }) {
-            collectionView.selectionIndexPaths = [IndexPath(item: idx, section: 0)]
-            collectionView.scrollToItems(at: [IndexPath(item: idx, section: 0)], scrollPosition: .nearestHorizontalEdge)
-        } else {
-            collectionView.selectionIndexPaths = []
-        }
+        let wanted = Set(selection.paths)
+        let indexes = wanted.isEmpty ? [] : entries.indices.filter { wanted.contains(entries[$0].path) }
+        collectionView.selectionIndexPaths = Set(indexes.map { IndexPath(item: $0, section: 0) })
+        if selection.isExplicit { revealSelection() }
         isUpdatingSelection = false
         emptyStateLabel.stringValue = emptyMessage ?? "Folder is empty"
         emptyStateLabel.isHidden = !entries.isEmpty
+    }
+
+    func revealSelection() {
+        guard let first = collectionView.selectionIndexPaths.min() else { return }
+        collectionView.scrollToItems(at: [first], scrollPosition: .nearestHorizontalEdge)
     }
 
     func selectedEntries() -> [FileEntry] {

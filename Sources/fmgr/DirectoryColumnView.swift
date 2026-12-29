@@ -63,23 +63,39 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         suppressSelection = false
     }
 
-    func selectPaths(_ paths: [String]) {
+    var scrollOffset: CGFloat {
+        get { scrollView.contentView.bounds.origin.y }
+        set {
+            let clip = scrollView.contentView
+            let proposed = NSRect(origin: NSPoint(x: clip.bounds.origin.x, y: newValue), size: clip.bounds.size)
+            clip.scroll(to: clip.constrainBoundsRect(proposed).origin)
+            scrollView.reflectScrolledClipView(clip)
+        }
+    }
+
+    func revealSelection() {
+        if let first = tableView.selectedRowIndexes.first { tableView.scrollRowToVisible(first) }
+    }
+
+    func selectPaths(_ paths: [String], reveal: Bool = true) {
         let wanted = Set(paths.map(SelectionPatternMatcher.canonicalPathKey))
         let indexes = IndexSet(entries.indices.filter { wanted.contains(SelectionPatternMatcher.canonicalPathKey(entries[$0].path)) })
         suppressSelection = true
         tableView.selectRowIndexes(indexes, byExtendingSelection: false)
-        if let first = indexes.first { tableView.scrollRowToVisible(first) }
+        if reveal { revealSelection() }
         suppressSelection = false
     }
 
     func updateEntries(_ newEntries: [FileEntry], selectedPath: String?) {
+        let wasSelected = selectedEntries.contains { $0.path == selectedPath }
         entries = newEntries
         suppressSelection = true
         tableView.reloadData()
         tableView.sizeLastColumnToFit()
         if let selectedPath, let idx = entries.firstIndex(where: { $0.path == selectedPath }) {
             tableView.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
-            tableView.scrollRowToVisible(idx)
+            // An item that was already selected must not pull the scroll position back to it.
+            if !wasSelected { tableView.scrollRowToVisible(idx) }
         } else {
             tableView.deselectAll(nil)
         }

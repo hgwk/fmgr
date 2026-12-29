@@ -64,6 +64,25 @@ extension InspectorView {
         return row
     }
 
+    private func setupGitRow() {
+        let keyLabel = NSTextField(labelWithString: "Git")
+        keyLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        keyLabel.textColor = FmgrTheme.secondaryInk
+        keyLabel.alignment = .right
+        keyLabel.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        gitValueLabel.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        gitValueLabel.isSelectable = true
+        gitValueLabel.lineBreakMode = .byTruncatingTail
+        gitValueLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        gitStatusButton.target = self; gitStatusButton.action = #selector(checkGitStatusClicked)
+        gitStatusButton.toolTip = "Run git status (content filters configured by this repository may run)"
+        let valueStack = NSStackView(views: [gitValueLabel, gitStatusButton])
+        valueStack.orientation = .vertical; valueStack.alignment = .leading; valueStack.spacing = 3
+        gitRow.orientation = .horizontal; gitRow.alignment = .firstBaseline; gitRow.spacing = 8
+        gitRow.setViews([keyLabel, valueStack], in: .leading)
+        gitRow.isHidden = true
+    }
+
     func makeRow(key: String, value: String, tooltip: String?) -> NSView {
         let row = NSStackView()
         row.orientation = .horizontal
@@ -136,6 +155,7 @@ extension InspectorView {
         kindLabel.alignment = .center
         kindLabel.lineBreakMode = .byTruncatingTail
 
+        setupGitRow()
         let headerSep = FmgrTheme.hairlineView(horizontal: true)
 
         rowsStack.orientation = .vertical
@@ -143,7 +163,7 @@ extension InspectorView {
         rowsStack.spacing = 6
         rowsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, richInfoView])
+        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, gitRow, richInfoView])
         contentStack.orientation = .vertical; contentStack.alignment = .centerX; contentStack.spacing = 9
         contentStack.edgeInsets = NSEdgeInsets(top: 16, left: 14, bottom: 16, right: 14)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
@@ -215,6 +235,7 @@ extension InspectorView {
             kindLabel.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             headerSep.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             rowsStack.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
+            gitRow.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             richInfoView.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
 
             actionsSeparator.leadingAnchor.constraint(equalTo: effect.leadingAnchor),

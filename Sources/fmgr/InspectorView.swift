@@ -8,6 +8,14 @@ enum FolderSizeDisplayState: Equatable {
     case unavailable
 }
 
+enum GitStatusDisplayState: Equatable {
+    case hidden
+    case branch(String)
+    case checking(String)
+    case loaded(String)
+    case unavailable(String)
+}
+
 @MainActor
 final class InspectorView: NSView {
     let scrollView = NSScrollView()
@@ -25,6 +33,10 @@ final class InspectorView: NSView {
     let folderSizeValueLabel = NSTextField(labelWithString: "")
     let folderSizeNoteLabel = NSTextField(labelWithString: "")
     var folderSizeState: FolderSizeDisplayState = .idle
+    let gitRow = NSStackView()
+    let gitValueLabel = NSTextField(labelWithString: "")
+    let gitStatusButton = InspectorCalcButton(title: "Check Status")
+    private(set) var gitStatusState: GitStatusDisplayState = .hidden
     let actionsSeparator = FmgrTheme.hairlineView(horizontal: true)
     let actionBar = NSStackView()
 
@@ -38,6 +50,7 @@ final class InspectorView: NSView {
     var onOpenInTerminal: (() -> Void)?
     var onCopyPath: (() -> Void)?
     var onCalculateFolderSize: (() -> Void)?
+    var onCheckGitStatus: (() -> Void)?
 
     private let dateFormatter: DateFormatter = { let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd HH:mm"; return fmt }()
     private let sizeFormatter: ByteCountFormatter = { let fmt = ByteCountFormatter(); fmt.countStyle = .file; return fmt }()
@@ -53,7 +66,45 @@ final class InspectorView: NSView {
         fatalError("init(coder:) is unavailable")
     }
 
-    func updateRichInfo(_ metadata: FileRichMetadata?, pdfPageCount: Int?) { richInfoView.render(metadata, pdfPageCount: pdfPageCount) }
+    /// Git has its own row with an on-demand status button, so it is left out of the rich info rows.
+    func updateRichInfo(_ metadata: FileRichMetadata?, pdfPageCount: Int?) {
+        updateGitStatus(metadata?.gitSummary.map(GitStatusDisplayState.branch) ?? .hidden)
+        let withoutGit = metadata.map {
+            FileRichMetadata(
+                sha256Prefix: $0.sha256Prefix, textLineCount: $0.textLineCount,
+                markdownHeading: $0.markdownHeading, textSnippet: $0.textSnippet,
+                isOfficeLocked: $0.isOfficeLocked, pptxSlideCount: $0.pptxSlideCount,
+                pptxFirstTitle: $0.pptxFirstTitle, xlsxSheetNames: $0.xlsxSheetNames, zipSummary: $0.zipSummary
+            )
+        }
+        richInfoView.render(withoutGit, pdfPageCount: pdfPageCount)
+    }
+
+    func updateGitStatus(_ state: GitStatusDisplayState) {
+        gitStatusState = state
+        gitRow.isHidden = state == .hidden
+        gitStatusButton.isEnabled = true
+        gitStatusButton.title = "Check Status"
+        switch state {
+        case .hidden:
+            gitValueLabel.stringValue = ""
+        case let .branch(branch):
+            gitValueLabel.stringValue = branch
+            gitStatusButton.isHidden = false
+        case let .checking(branch):
+            gitValueLabel.stringValue = branch
+            gitStatusButton.isHidden = false
+            gitStatusButton.isEnabled = false
+            gitStatusButton.title = "Checking…"
+        case let .loaded(summary):
+            gitValueLabel.stringValue = summary
+            gitStatusButton.isHidden = true
+        case let .unavailable(branch):
+            gitValueLabel.stringValue = "\(branch) · Unavailable"
+            gitStatusButton.isHidden = false
+        }
+        gitValueLabel.toolTip = gitValueLabel.stringValue
+    }
 
     func updateFolderSize(_ state: FolderSizeDisplayState) {
         folderSizeState = state
@@ -204,4 +255,5 @@ final class InspectorView: NSView {
     @objc func terminalClicked() { onOpenInTerminal?() }
     @objc func copyPathClicked() { onCopyPath?() }
     @objc func calculateFolderSizeClicked() { onCalculateFolderSize?() }
+    @objc func checkGitStatusClicked() { onCheckGitStatus?() }
 }

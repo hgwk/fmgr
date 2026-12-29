@@ -1,7 +1,36 @@
+import Darwin
 import Foundation
 
 /// Pure Foundation offline session mutations used only when the `fmgr` GUI is not running.
 enum FmgrCLIOfflineActions {
+    /// Holds `<session>.lock` across one load-modify-save so concurrent offline commands cannot drop each
+    /// other's edits. The lock file is kept: deleting it would let two processes lock different files.
+    static func withSessionLock<T>(
+        _ store: SessionStore,
+        timeoutSeconds: TimeInterval = 5,
+        _ body: () throws -> T
+    ) throws -> T {
+        let lockPath = store.fileURL.path + ".lock"
+        try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let fd = Darwin.open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        guard fd >= 0 else {
+            throw FmgrCLIError.invalidArguments("Cannot open session lock \(lockPath): \(String(cString: strerror(errno)))")
+        }
+        defer { close(fd) }
+        let deadline = Date().addingTimeInterval(timeoutSeconds)
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            let code = errno
+            guard code == EWOULDBLOCK || code == EINTR else {
+                throw FmgrCLIError.invalidArguments("Cannot lock session \(lockPath): \(String(cString: strerror(code)))")
+            }
+            guard Date() < deadline else {
+                throw FmgrCLIError.invalidArguments("Session is busy: another fmgr command holds \(lockPath)")
+            }
+            usleep(10_000)
+        }
+        return try body()
+    }
+
     static func open(path: String, selectPath: String?, newTab: Bool, split: Bool, store: SessionStore) throws -> String {
         var snap = try FmgrCLIRunner.loadSnapshot(store)
         let wsIdx = FmgrCLIRunner.activeWorkspaceIndex(in: snap)

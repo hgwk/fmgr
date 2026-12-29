@@ -3,7 +3,7 @@ import FmgrCore
 
 @MainActor
 final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
-    private let session: SessionController
+    let session: SessionController
     private let splitView = SplitGutterView()
     let leftPaneVC: PaneViewController
     let rightPaneVC: PaneViewController
@@ -178,53 +178,6 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
         session.setSplitEnabled(true)
         session.navigate(to: targetPath, in: targetSide)
         session.setActivePane(targetSide)
-    }
-
-    func copyToOtherPane(urls: [URL], from source: PaneSide? = nil) {
-        guard !urls.isEmpty else { return }
-        let fromSide = source ?? session.activePaneSide
-        let targetSide = fromSide.other
-        if !session.activeWorkspace.splitEnabled {
-            session.setSplitEnabled(true)
-        }
-        guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
-        do {
-            let copied = try FileOperations.copyItems(urls, toDirectory: URL(fileURLWithPath: destPath))
-            if !copied.isEmpty { onRecordUndo?(.create(kind: .copy, items: copied)) }
-            if let first = copied.first {
-                session.setSelectedPath(first.path, in: targetSide)
-            }
-            paneVC(for: targetSide).reloadCurrentDirectory(force: true)
-        } catch {
-            FileActionPrompts.showError(title: "Copy Failed", message: error.localizedDescription)
-        }
-    }
-
-    func moveToOtherPane(urls: [URL], from source: PaneSide? = nil) {
-        guard !urls.isEmpty else { return }
-        let fromSide = source ?? session.activePaneSide
-        let targetSide = fromSide.other
-        if !session.activeWorkspace.splitEnabled {
-            session.setSplitEnabled(true)
-        }
-        guard let destPath = session.activeTab(in: targetSide)?.currentPath else { return }
-        let normalizedDest = DirectoryHistory.normalize(destPath)
-        let eligible = urls.filter { DirectoryHistory.normalize($0.deletingLastPathComponent().path) != normalizedDest }
-        guard !eligible.isEmpty else {
-            paneVC(for: fromSide).showTransientStatus("Already in target folder")
-            return
-        }
-        do {
-            let moved = try FileOperations.moveItemsWithRecords(eligible, toDirectory: URL(fileURLWithPath: destPath))
-            if !moved.records.isEmpty { onRecordUndo?(.move(items: moved.records)) }
-            if let first = moved.urls.first {
-                session.setSelectedPath(first.path, in: targetSide)
-            }
-            paneVC(for: fromSide).reloadCurrentDirectory(force: true)
-            paneVC(for: targetSide).reloadCurrentDirectory(force: true)
-        } catch {
-            FileActionPrompts.showError(title: "Move Failed", message: error.localizedDescription)
-        }
     }
 
     func splitViewDidResizeSubviews(_ notification: Notification) {

@@ -51,6 +51,24 @@ public enum FmgrCLIRunner {
     }
 
     public static func execute(_ command: FmgrCLICommand, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+        guard writesSessionOffline(command), !env.isGUIRunning() else { return try perform(command, env: env) }
+        return try FmgrCLIOfflineActions.withSessionLock(env.store) { try perform(command, env: env) }
+    }
+
+    /// Commands that load, change, and save the session file themselves when the app is not running.
+    private static func writesSessionOffline(_ command: FmgrCLICommand) -> Bool {
+        switch command {
+        case .open, .tabClose, .tabPin, .tabReset, .reopen, .workspaceSwitch, .workspaceNew, .workspaceRename,
+             .workspaceBadge, .workspaceRemove, .bookmarkAdd, .bookmarkRemove:
+            return true
+        case let .jump(_, _, open, _): return open
+        case let .diff(_, _, recursive, json): return !recursive && !json
+        case .help, .version, .recent, .current, .selection, .tabs, .workspacesList, .bookmarksList, .skill:
+            return false
+        }
+    }
+
+    private static func perform(_ command: FmgrCLICommand, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         switch command {
         case .help:
             return FmgrCLIResult(exitCode: 0, stdout: FmgrCLICommand.usageText + "\n")
