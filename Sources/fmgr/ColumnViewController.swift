@@ -236,4 +236,4 @@ final class ColumnViewController: NSViewController {
     }
 }
 
-private final class ColumnDocView: NSView { override var isFlipped: Bool { true } }
+private final class ColumnDocView: NSView { nonisolated override var isFlipped: Bool { true } }

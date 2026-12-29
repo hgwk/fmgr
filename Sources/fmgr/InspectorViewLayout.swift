@@ -178,5 +178,5 @@ extension InspectorView {
 
 @MainActor
 final class InspectorDocView: NSView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }
