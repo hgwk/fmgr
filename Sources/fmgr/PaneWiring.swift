@@ -41,6 +41,8 @@ extension PaneViewController {
                 let urls = targets.isEmpty ? [URL(fileURLWithPath: currentPath)] : targets.map(\.url)
                 self.onAddToStash?(urls)
             },
+            duplicate: { [weak self] in self?.duplicateItems(targets) },
+            newFolderWithSelection: { [weak self] in self?.createFolderWithItems(targets) },
             rename: { [weak self] in self?.renameSelected() },
             trash: { [weak self] in self?.trashSelected() },
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },

@@ -58,6 +58,8 @@ enum MainMenu {
         menu.addItem(item("Reopen Closed Tab", action: #selector(MainWindowController.reopenClosedTabAction(_:)), key: "t", mods: [.command, .shift]))
         menu.addItem(.separator())
         menu.addItem(item("New Folder", action: #selector(MainWindowController.newFolderAction(_:)), key: "n", mods: [.command, .shift]))
+        menu.addItem(item("New Folder with Selection…", action: #selector(MainWindowController.newFolderWithSelectionAction(_:)), mods: []))
+        menu.addItem(item("Duplicate", action: #selector(MainWindowController.duplicateAction(_:)), mods: []))
         menu.addItem(item("Rename…", action: #selector(MainWindowController.renameAction(_:)), key: f2Key, mods: []))
         menu.addItem(item("Move to Trash", action: #selector(MainWindowController.trashAction(_:)), key: backspaceKey, mods: [.command]))
         menu.addItem(.separator())

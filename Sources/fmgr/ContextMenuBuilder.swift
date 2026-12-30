@@ -50,6 +50,8 @@ enum ContextMenuBuilder {
         let copyToOtherPane: @MainActor () -> Void
         let moveToOtherPane: @MainActor () -> Void
         let addToStash: @MainActor () -> Void
+        let duplicate: @MainActor () -> Void
+        let newFolderWithSelection: @MainActor () -> Void
         let rename: @MainActor () -> Void
         let trash: @MainActor () -> Void
         let togglePinFolder: @MainActor (String) -> Void
@@ -146,6 +148,8 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: "Move to Other Pane", symbol: "arrow.right.circle", handler: actions.moveToOtherPane))
         menu.addItem(MenuActionItem(title: "Add to Stash", symbol: "tray.and.arrow.down", handler: actions.addToStash))
         menu.addItem(.separator())
+        menu.addItem(MenuActionItem(title: "Duplicate", symbol: "plus.rectangle.on.rectangle", handler: actions.duplicate))
+        menu.addItem(MenuActionItem(title: "New Folder with Selection…", symbol: "folder.badge.plus", handler: actions.newFolderWithSelection))
         let renameTitle = single != nil ? "Rename…" : "Rename \(actions.entries.count) Items…"
         menu.addItem(MenuActionItem(title: renameTitle, symbol: "pencil", handler: actions.rename))
         menu.addItem(MenuActionItem(title: "Move to Trash", symbol: "trash", handler: actions.trash))

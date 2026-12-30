@@ -146,6 +146,91 @@ extension PaneViewController {
         } catch { FileActionPrompts.showError(message: error.localizedDescription) }
     }
 
+    /// Copies each item beside itself. The folder comes from the items, because Column View can select outside the current folder.
+    func duplicateItems(_ explicit: [FileEntry]? = nil) {
+        let sources = (explicit ?? selectedEntries()).map(\.url)
+        guard let folder = sharedParent(of: sources) else { return }
+        FileTransferCenter.shared.start(
+            .copy(to: folder),
+            sources: sources,
+            onRecordUndo: { [weak self] action in self?.onRecordUndo?(action) },
+            onProgress: { [weak self] message in self?.showTransientStatus(message, autoClear: false) },
+            onFinish: { [weak self] result in
+                guard let self else { result.presentFailure(); return }
+                let isColumn = self.session.activeTab(in: self.side)?.viewMode == .column
+                self.showNewItems(result.outcome.urls, in: folder, leaving: isColumn ? sources : [])
+                self.showTransferResult(result)
+            }
+        )
+    }
+
+    func createFolderWithItems(_ explicit: [FileEntry]? = nil) {
+        let sources = (explicit ?? selectedEntries()).map(\.url)
+        guard let parent = sharedParent(of: sources) else { return }
+        let count = sources.count
+        guard let name = FileActionPrompts.promptForText(
+            window: view.window,
+            title: "New Folder with Selection",
+            message: "Enter a name for the new folder. \(count) \(count == 1 ? "item" : "items") will be moved into it.",
+            initialValue: "New Folder",
+            confirmTitle: "Create"
+        ) else { return }
+        FileTransferCenter.shared.runUncancellable {
+            Result { try FolderFromSelection.create(named: name, in: parent, moving: sources) }
+        } onFinish: { [weak self] result in
+            switch result {
+            case let .success(made):
+                let transfer = FileTransferResult(kind: .move(to: made.folder), total: count, outcome: made.outcome)
+                guard let self else { transfer.presentFailure(); return }
+                made.undoActions.forEach { self.onRecordUndo?($0) }
+                self.showNewItems(made.outcome.urls.isEmpty ? [] : [made.folder], in: parent, leaving: made.outcome.moveRecords.map(\.from))
+                self.showTransferResult(transfer)
+            case let .failure(error):
+                FileActionPrompts.showError(message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func sharedParent(of urls: [URL]) -> URL? {
+        let parents = Set(urls.map { DirectoryHistory.normalize($0.deletingLastPathComponent().path) })
+        guard let parent = parents.first else { return nil }
+        guard parents.count == 1 else {
+            showTransientStatus("Select items in the same folder")
+            return nil
+        }
+        return URL(fileURLWithPath: parent)
+    }
+
+    /// Reloads and selects `items`. Column View opens a selected folder, so the current folder can be one of the
+    /// `leaving` items; go back to `folder` then, because the item may also have just moved away.
+    private func showNewItems(_ items: [URL], in folder: URL, leaving: [URL]) {
+        if let current = session.activeTab(in: side)?.currentPath,
+           leaving.contains(where: { FileOperations.isDescendant(URL(fileURLWithPath: current), of: $0) }) {
+            session.navigate(to: folder.path, in: side)
+        }
+        if let first = items.first, session.activeTab(in: side)?.currentPath == folder.path {
+            session.setSelectedPath(first.path, in: side)
+            if items.count > 1 { selectAfterNextLoad(items.map(\.path), in: folder.path) }
+        }
+        reloadCurrentDirectory(force: true)
+    }
+
+    /// A tab stores only one selected path, so select the whole set once the new listing is on screen.
+    private func selectAfterNextLoad(_ paths: [String], in folder: String) {
+        let forward = onEntriesLoaded
+        onEntriesLoaded = { [weak self] in
+            guard let self else { return }
+            self.onEntriesLoaded = forward
+            forward?()
+            guard let tab = self.session.activeTab(in: self.side), tab.currentPath == folder else { return }
+            switch tab.viewMode {
+            case .list: self.listVC.selectPaths(paths)
+            case .column: self.columnVC.selectPaths(paths)
+            case .grid: self.gridVC.selectPaths(paths)
+            }
+        }
+    }
+
     func renameSelected() {
         let selected = selectedEntries()
         if selected.count > 1 { presentBatchRename(for: selected); return }

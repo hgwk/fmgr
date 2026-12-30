@@ -133,6 +133,9 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   the whole batch: **Keep Both** (default), **Skip**, or **Replace**. Replace moves the
   existing files to the Trash and undoes with a single `⌘Z`; it is unavailable when a
   conflict involves a folder.
+- **Duplicate & New Folder with Selection:** `File` menu, context menu, or `⇧⌘P`. Copies
+  the selected items beside the originals, or moves them into a newly named folder.
+  Undo a new folder with two `⌘Z`: the first moves the items back, the second removes it.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
   Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;
   `↩` active tab, `⌘↩` new tab, `⌥↩` other pane), instant per-pane in-memory
@@ -271,6 +274,7 @@ guide automatically with no stale skill copy.
 | Select All / Deselect All / Invert Selection | `⌘A` / `⌥⌘A` / `⇧⌘I` |
 | Select by Pattern (substring or `*`/`?` glob) | `⌥⌘F` |
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
+| Duplicate / New Folder with Selection… | `File` / context menu |
 | Quick Look | `Space` |
 | Select by typing a filename prefix (List / Column / Grid) | Type letters |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |

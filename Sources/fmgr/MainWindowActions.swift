@@ -132,6 +132,14 @@ extension MainWindowController {
     @objc func focusLeftPaneAction(_ sender: Any?) { session.setActivePane(.left); dualPaneVC.leftPaneVC.focusContent() }
     @objc func focusRightPaneAction(_ sender: Any?) { session.setActivePane(.right); dualPaneVC.rightPaneVC.focusContent() }
     @objc func newFolderAction(_ sender: Any?) { dualPaneVC.activePaneVC.createNewFolder() }
+    @objc func newFolderWithSelectionAction(_ sender: Any?) {
+        guard canActOnSelection() else { return }
+        dualPaneVC.activePaneVC.createFolderWithItems()
+    }
+    @objc func duplicateAction(_ sender: Any?) {
+        guard canActOnSelection() else { return }
+        dualPaneVC.activePaneVC.duplicateItems()
+    }
     @objc func renameAction(_ sender: Any?) { dualPaneVC.activePaneVC.renameSelected() }
     @objc func trashAction(_ sender: Any?) { dualPaneVC.activePaneVC.trashSelected() }
     @objc func copyPathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyCurrentOrSelectedPaths() }
@@ -198,11 +206,13 @@ extension MainWindowController {
         dualPaneVC.moveToOtherPane(urls: dualPaneVC.activePaneVC.selectedEntries().map(\.url))
     }
     func canTransferToOtherPane() -> Bool {
+        session.activeWorkspace.splitEnabled && canActOnSelection()
+    }
+    /// False while typing in a text field, so a menu action never applies to files the user is not looking at.
+    func canActOnSelection() -> Bool {
         let responder = window?.firstResponder
         let inTextInput = responder is NSTextView || responder is NSTextField
-        return session.activeWorkspace.splitEnabled
-            && !inTextInput
-            && !dualPaneVC.activePaneVC.selectedEntries().isEmpty
+        return !inTextInput && !dualPaneVC.activePaneVC.selectedEntries().isEmpty
     }
     @objc func previousTabAction(_ sender: Any?) { cycleActivePaneTab(delta: -1) }
     @objc func nextTabAction(_ sender: Any?) { cycleActivePaneTab(delta: 1) }

@@ -93,6 +93,10 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = tab.isGroupedByDate ? .on : .off
             return true
         }
+        if menuItem.action == #selector(MainWindowController.duplicateAction(_:))
+            || menuItem.action == #selector(MainWindowController.newFolderWithSelectionAction(_:)) {
+            return canActOnSelection()
+        }
         if menuItem.action == #selector(MainWindowController.copyToOtherPaneAction(_:))
             || menuItem.action == #selector(MainWindowController.moveToOtherPaneAction(_:)) {
             return canTransferToOtherPane()

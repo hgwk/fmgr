@@ -141,3 +141,10 @@ Planned improvements and ideas, roughly ordered by priority.
   - Added pure `TypeSelectMatcher` (NFC-normalized, case-insensitive prefix, repeated-letter cycling) and `GridTypeSelect`; List and Column use native table type-select on filenames. `Space` stays Quick Look. Grid v1 handles direct printable characters only; Hangul IME composition is not supported.
 - [x] **Sync & Subprocess Hardening** *(audit P2-4, P2-6)*
   - `DirectorySync` stages the incoming copy beside the target before archiving the existing file, so a failed copy leaves the original in place. Terminal, Office, and ZIP helper processes escalate `SIGTERM` to `SIGKILL` on timeout and read pipes through locked buffers.
+
+## v1.0.0 — Everyday Completeness
+
+- [x] **Duplicate (`File → Duplicate`, context menu)**
+  - Copies the selection beside the originals (`name copy`) through `FileTransferCenter`, using the items' own parent folder so Column View works too; selects the copies and undoes with `⌘Z`. No shortcut, because `⌘D` bookmarks folders.
+- [x] **New Folder with Selection… (`File` menu, context menu)**
+  - `FolderFromSelection` creates the folder and moves the selection in as one background job covered by the quit guard. A taken or invalid name moves nothing, a partial failure keeps Undo for the moved items, and a total failure leaves no empty folder.
