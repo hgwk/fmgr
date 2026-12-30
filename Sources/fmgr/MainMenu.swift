@@ -14,6 +14,7 @@ enum MainMenu {
         main.addItem(goMenu())
         main.addItem(workspaceMenu())
         main.addItem(windowMenu())
+        main.addItem(helpMenu())
         return main
     }
 
@@ -198,6 +199,25 @@ enum MainMenu {
         return root
     }
 
+    /// Registering `NSApp.helpMenu` makes AppKit add its menu search field.
+    private static func helpMenu() -> NSMenuItem {
+        let menu = NSMenu(title: "Help")
+        let links = [
+            ("fmgr Help", "https://github.com/hgwk/fmgr#readme"),
+            ("Keyboard Shortcuts", "https://github.com/hgwk/fmgr#keyboard-shortcuts"),
+            ("Report an Issue", "https://github.com/hgwk/fmgr/issues"),
+        ]
+        for (title, address) in links {
+            let entry = item(title, action: #selector(HelpLinkOpener.openLink(_:)), mods: [], target: HelpLinkOpener.shared)
+            entry.representedObject = URL(string: address)
+            menu.addItem(entry)
+        }
+        NSApp.helpMenu = menu
+        let root = NSMenuItem()
+        root.submenu = menu
+        return root
+    }
+
     private static let backspaceKey = String(UnicodeScalar(NSBackspaceCharacter)!)
     private static let f2Key = String(UnicodeScalar(NSF2FunctionKey)!)
     private static let f5Key = String(UnicodeScalar(NSF5FunctionKey)!)
@@ -205,4 +225,15 @@ enum MainMenu {
     private static let upArrowKey = String(UnicodeScalar(NSUpArrowFunctionKey)!)
     private static let leftArrowKey = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
     private static let rightArrowKey = String(UnicodeScalar(NSRightArrowFunctionKey)!)
+}
+
+/// `NSMenuItem.target` is weak, so the shared instance keeps the Help links alive.
+@MainActor
+private final class HelpLinkOpener: NSObject {
+    static let shared = HelpLinkOpener()
+
+    @objc func openLink(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        NSWorkspace.shared.open(url)
+    }
 }

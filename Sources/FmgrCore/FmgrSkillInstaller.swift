@@ -127,6 +127,10 @@ public enum FmgrSkillInstaller {
     Avoid destructive management commands (`ws rm`, `tab close`, `bm rm`) unless the user asked for them, except the `--mark` lifecycle above.
     """
 
+    /// Shown when `isCLIAvailableOnPATH` finds nothing, which is normal for apps opened from Finder or the Dock.
+    public static let cliPathNote =
+        "Note: fmgr can’t read your shell PATH from here. Agents need the `fmgr` command, so check it with `fmgr --version` in Terminal. If it isn’t found, use Link CLI in Settings and add ~/.local/bin to your PATH."
+
     public static func canonicalDir(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
         home.appendingPathComponent(".agents/skills/fmgr", isDirectory: true)
     }

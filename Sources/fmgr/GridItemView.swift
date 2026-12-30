@@ -30,7 +30,8 @@ final class GridItemView: NSCollectionViewItem {
     private let versionButton = NSButton()
     private let diffLabel = NSTextField(labelWithString: "")
 
-    private var currentPath: String?
+    /// The file shown now; `nil` while the item waits in the reuse queue.
+    private(set) var currentEntry: FileEntry?
     private var loadGeneration = 0
     private var pendingRequest: QLThumbnailGenerator.Request?
     private var isShowingRealThumbnail = false
@@ -146,47 +147,25 @@ final class GridItemView: NSCollectionViewItem {
     override func prepareForReuse() {
         super.prepareForReuse()
         cancelPendingThumbnail()
-        currentPath = nil; thumbView.image = nil; isShowingRealThumbnail = false; applyThumbnailBorder()
+        currentEntry = nil; thumbView.image = nil; isShowingRealThumbnail = false; applyThumbnailBorder()
         changeDot.isHidden = true; lockBadge.isHidden = true; _ = bookmarkBadge.configure(state: nil); cloudBadge.isHidden = true
         versionButton.isHidden = true; onToggleVersionStack = nil; diffLabel.isHidden = true
     }
 
     @objc private func versionClicked() { onToggleVersionStack?() }
 
-    func configure(
-        entry: FileEntry,
-        isRecentlyChanged: Bool,
-        isOfficeLocked: Bool,
-        bookmarkState: BookmarkBadgeState? = nil,
-        foldedVersionCount: Int,
-        isVersionStackExpanded: Bool = false,
-        diffBadge: DiffBadge?
-    ) {
-        cancelPendingThumbnail()
-        currentPath = entry.path
-        nameLabel.stringValue = entry.name
-        let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
-        let alpha: CGFloat = isLockFile ? 0.52 : 1.0
-        nameLabel.alphaValue = alpha
-        thumbView.alphaValue = alpha
-        view.toolTip = entry.name
-
-        changeDot.isHidden = !isRecentlyChanged
+    /// Changes only the badges, so a thumbnail request in flight for the same file keeps running.
+    func updateBadges(_ badges: GridItemBadges) {
+        changeDot.isHidden = !badges.isRecentlyChanged
         changeDot.layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobalt, for: view.effectiveAppearance)
-        lockBadge.isHidden = !isOfficeLocked
-        _ = bookmarkBadge.configure(state: isOfficeLocked ? nil : bookmarkState)
+        lockBadge.isHidden = !badges.isOfficeLocked
+        _ = bookmarkBadge.configure(state: badges.isOfficeLocked ? nil : badges.bookmarkState)
 
-        switch entry.cloudStatus {
-        case .cloudOnly: cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only"); cloudBadge.isHidden = false
-        case .downloading: cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading"); cloudBadge.isHidden = false
-        case .downloaded, .local: cloudBadge.isHidden = true
-        }
-
-        if foldedVersionCount > 0 {
-            versionButton.title = "+\(foldedVersionCount)"
-            versionButton.toolTip = "\(foldedVersionCount) older \(foldedVersionCount == 1 ? "version" : "versions") hidden — click to expand"
+        if badges.foldedVersionCount > 0 {
+            versionButton.title = "+\(badges.foldedVersionCount)"
+            versionButton.toolTip = "\(badges.foldedVersionCount) older \(badges.foldedVersionCount == 1 ? "version" : "versions") hidden — click to expand"
             versionButton.isHidden = false
-        } else if isVersionStackExpanded {
+        } else if badges.isVersionStackExpanded {
             versionButton.title = "▾"
             versionButton.toolTip = "Collapse older versions"
             versionButton.isHidden = false
@@ -194,13 +173,31 @@ final class GridItemView: NSCollectionViewItem {
             versionButton.title = ""; versionButton.toolTip = nil; versionButton.isHidden = true
         }
 
-        if let diffBadge {
+        if let diffBadge = badges.diffBadge {
             diffLabel.stringValue = diffBadge.symbol
             diffLabel.textColor = diffColor(for: diffBadge)
             diffLabel.toolTip = diffBadge.tooltip
             diffLabel.isHidden = false
         } else {
             diffLabel.isHidden = true
+        }
+    }
+
+    func configure(entry: FileEntry, badges: GridItemBadges) {
+        cancelPendingThumbnail()
+        currentEntry = entry
+        nameLabel.stringValue = entry.name
+        let isLockFile = SidecarAndLockFilter.isOfficeLockFile(name: entry.name)
+        let alpha: CGFloat = isLockFile ? 0.52 : 1.0
+        nameLabel.alphaValue = alpha
+        thumbView.alphaValue = alpha
+        view.toolTip = entry.name
+        updateBadges(badges)
+
+        switch entry.cloudStatus {
+        case .cloudOnly: cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only"); cloudBadge.isHidden = false
+        case .downloading: cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading"); cloudBadge.isHidden = false
+        case .downloaded, .local: cloudBadge.isHidden = true
         }
 
         let cacheKey = GridThumbnailKey.make(path: entry.path, modifiedAt: entry.modifiedAt, size: entry.size)
@@ -215,13 +212,13 @@ final class GridItemView: NSCollectionViewItem {
         guard !entry.isDirectory, entry.cloudStatus != .cloudOnly else { return }
         loadGeneration += 1
         let gen = loadGeneration, targetPath = entry.path
-        let request = QLThumbnailGenerator.Request(fileAt: entry.url, size: CGSize(width: 160, height: 160), scale: 2, representationTypes: [.thumbnail])
+        let request = QLThumbnailGenerator.Request(fileAt: entry.url, size: Self.maxThumbBox, scale: 2, representationTypes: [.thumbnail])
         pendingRequest = request
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] rep, _ in
             guard let cgImage = rep?.cgImage else { return }
             let size = NSSize(width: cgImage.width / 2, height: cgImage.height / 2)
             Task { @MainActor [weak self] in
-                guard let self, self.loadGeneration == gen, self.currentPath == targetPath else { return }
+                guard let self, self.loadGeneration == gen, self.currentEntry?.path == targetPath else { return }
                 let img = NSImage(cgImage: cgImage, size: size)
                 GridThumbnailCache.cache.setObject(img, forKey: cacheKey as NSString, cost: IconCache.estimatedBitmapCost(img))
                 self.showRealThumbnail(img)

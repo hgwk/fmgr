@@ -73,7 +73,7 @@ extension MainWindowController {
                 lines.append("Warnings:\n" + result.warnings.map { "  \($0)" }.joined(separator: "\n"))
             }
             if !FmgrSkillInstaller.isCLIAvailableOnPATH() {
-                lines.append("Note: `fmgr` is not on your PATH yet. Link /Applications/fmgr.app/Contents/MacOS/fmgr (or run `make install-cli`) so agents can invoke `fmgr skill show`.")
+                lines.append(FmgrSkillInstaller.cliPathNote)
             }
             alert.messageText = result.canonicalInstalled ? "Agent Skill Installed" : "Agent Skill Setup Skipped"
             alert.informativeText = lines.joined(separator: "\n\n")

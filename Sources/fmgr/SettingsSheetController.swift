@@ -83,8 +83,8 @@ final class SettingsSheetController: NSWindowController {
         let onPATH = env.isLocalBinOnPATH()
         cliHintLabel.isHidden = onPATH
         if !onPATH {
-            cliHintLabel.stringValue = "Warning: ~/.local/bin is not on your PATH."
-            cliHintLabel.textColor = SettingsEnvironment.warningColor
+            cliHintLabel.stringValue = SettingsStatus.shellPathHint
+            cliHintLabel.textColor = FmgrTheme.secondaryInk
         }
     }
 

@@ -28,6 +28,11 @@ public enum SettingsStatusError: Error, LocalizedError, Equatable, Sendable {
 public enum SettingsStatus {
     public static let defaultInstallCommand = "CODESIGN_ID=\"fmgr Local\" make install"
 
+    /// Shown when `isDirectoryOnPATH` finds nothing: apps opened from Finder or the Dock do not
+    /// inherit the shell `PATH`, so a miss there does not mean the CLI is unavailable in Terminal.
+    public static let shellPathHint =
+        "fmgr can’t read your shell PATH from here. To check the CLI, run `fmgr --version` in Terminal. If it isn’t found, add ~/.local/bin to your PATH."
+
     public static func defaultCLILinkURL(
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> URL {
@@ -137,24 +142,24 @@ public enum SettingsStatus {
             return nil
         }
 
+        // Read on a dedicated thread: callers may block every pool thread, and a queued reader would then never start.
         group.enter()
-        DispatchQueue.global(qos: .utility).async {
+        Thread.detachNewThread {
             outBuf.data = outPipe.fileHandleForReading.readDataToEndOfFile()
             group.leave()
         }
         group.enter()
-        DispatchQueue.global(qos: .utility).async {
+        Thread.detachNewThread {
             errBuf.data = errPipe.fileHandleForReading.readDataToEndOfFile()
             group.leave()
         }
 
-        if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
-            process.terminate()
-            try? outPipe.fileHandleForReading.close()
-            try? errPipe.fileHandleForReading.close()
+        let deadline = DispatchTime.now() + timeoutSeconds
+        if exitSem.wait(timeout: deadline) == .timedOut {
+            process.stopAfterTimeout(exited: exitSem)
             return nil
         }
-        _ = group.wait(timeout: .now() + 0.3)
+        guard group.wait(timeout: max(deadline, .now() + 0.3)) == .success else { return nil }
         let stdout = String(data: outBuf.data, encoding: .utf8) ?? ""
         let stderr = String(data: errBuf.data, encoding: .utf8) ?? ""
         let combined = [stdout, stderr]

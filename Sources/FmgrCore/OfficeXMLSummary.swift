@@ -110,8 +110,9 @@ public enum OfficeXMLSummary {
 
         do { try process.run() } catch { return nil }
 
+        // Read on a dedicated thread: callers may block every pool thread, and a queued reader would then never start.
         group.enter()
-        DispatchQueue.global(qos: .utility).async {
+        Thread.detachNewThread {
             let handle = outPipe.fileHandleForReading
             while true {
                 let chunk = handle.readData(ofLength: 65_536)
@@ -124,11 +125,12 @@ public enum OfficeXMLSummary {
             group.leave()
         }
 
-        if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
+        let deadline = DispatchTime.now() + timeoutSeconds
+        if exitSem.wait(timeout: deadline) == .timedOut {
             process.stopAfterTimeout(exited: exitSem)
             return nil
         }
-        guard group.wait(timeout: .now() + 0.3) == .success else { return nil }
+        guard group.wait(timeout: max(deadline, .now() + 0.3)) == .success else { return nil }
         let (data, hitLimit) = outBuf.snapshot()
         guard hitLimit || process.terminationStatus == 0, !data.isEmpty else { return nil }
         return data

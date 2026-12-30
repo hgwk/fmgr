@@ -68,10 +68,13 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         .isDirectoryKey,
         .isPackageKey,
         .isHiddenKey,
+        .isRegularFileKey,
         .isSymbolicLinkKey,
         .fileSizeKey,
         .contentModificationDateKey,
-        .localizedTypeDescriptionKey,
+    ]
+    /// Each of these costs far more per file than all of `resourceKeys`, so they are read only inside cloud folders.
+    private static let cloudKeys: Set<URLResourceKey> = [
         .ubiquitousItemDownloadingStatusKey,
         .ubiquitousItemIsDownloadingKey,
     ]
@@ -86,12 +89,17 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         let logicalDir = URL(fileURLWithPath: DirectoryHistory.normalize(directory.path))
         let resolvedDir = resolvedDirectoryURL(for: directory)
         let options: FileManager.DirectoryEnumerationOptions = includeHidden ? [] : [.skipsHiddenFiles]
-        let urls = try fm.contentsOfDirectory(
-            at: resolvedDir,
-            includingPropertiesForKeys: Array(Self.resourceKeys),
-            options: options
-        )
-        return urls.map { makeEntry(for: $0, logicalURL: logicalDir.appendingPathComponent($0.lastPathComponent)) }
+        let keys = Self.isCloudDirectory(resolvedDir) ? Self.resourceKeys.union(Self.cloudKeys) : Self.resourceKeys
+        let urls = try fm.contentsOfDirectory(at: resolvedDir, includingPropertiesForKeys: Array(keys), options: options)
+        var kindsByExtension: [String: String] = [:]
+        return urls.map { url in
+            makeEntry(
+                for: url,
+                logicalURL: logicalDir.appendingPathComponent(url.lastPathComponent),
+                keys: keys,
+                kindsByExtension: &kindsByExtension
+            )
+        }
     }
 
     public func directoryExists(at url: URL) -> Bool {
@@ -211,8 +219,28 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         directory.resolvingSymlinksInPath()
     }
 
-    private func makeEntry(for resourceURL: URL, logicalURL: URL) -> FileEntry {
-        let values = try? resourceURL.resourceValues(forKeys: Self.resourceKeys)
+    /// Asked once per folder, because `.isUbiquitousItemKey` is also slow when read for every file.
+    private static func isCloudDirectory(_ directory: URL) -> Bool {
+        let path = directory.path + "/"
+        if path.contains("/Library/CloudStorage/") || path.contains("/Library/Mobile Documents/") { return true }
+        return (try? directory.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem ?? false
+    }
+
+    private func kindDescription(for url: URL, isPlainFolder: Bool) -> String {
+        let values = try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey])
+        if let localized = values?.localizedTypeDescription, !localized.isEmpty { return localized }
+        if isPlainFolder { return "Folder" }
+        let ext = url.pathExtension.uppercased()
+        return ext.isEmpty ? "Document" : "\(ext) File"
+    }
+
+    private func makeEntry(
+        for resourceURL: URL,
+        logicalURL: URL,
+        keys: Set<URLResourceKey>,
+        kindsByExtension: inout [String: String]
+    ) -> FileEntry {
+        let values = try? resourceURL.resourceValues(forKeys: keys)
         let name = values?.name ?? resourceURL.lastPathComponent
         let isSymlink = values?.isSymbolicLink ?? false
         var isDirectory = values?.isDirectory ?? false
@@ -226,13 +254,16 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         let isHidden = (values?.isHidden ?? false) || name.hasPrefix(".")
         let size: Int64? = (isDirectory && !isPackage) ? nil : values?.fileSize.map(Int64.init)
         let kind: String
-        if let localized = values?.localizedTypeDescription, !localized.isEmpty {
-            kind = localized
-        } else if isDirectory && !isPackage {
-            kind = "Folder"
+        let ext = resourceURL.pathExtension.lowercased()
+        if (values?.isRegularFile ?? false) && !isPackage && !isSymlink && !ext.isEmpty {
+            if let cached = kindsByExtension[ext] {
+                kind = cached
+            } else {
+                kind = kindDescription(for: resourceURL, isPlainFolder: false)
+                kindsByExtension[ext] = kind
+            }
         } else {
-            let ext = resourceURL.pathExtension.uppercased()
-            kind = ext.isEmpty ? "Document" : "\(ext) File"
+            kind = kindDescription(for: resourceURL, isPlainFolder: isDirectory && !isPackage)
         }
         let cloudStatus: CloudItemStatus
         if isDirectory && !isPackage {

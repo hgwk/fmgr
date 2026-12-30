@@ -1,6 +1,15 @@
 import AppKit
 import FmgrCore
 
+struct GridItemBadges {
+    let isRecentlyChanged: Bool
+    let isOfficeLocked: Bool
+    let bookmarkState: BookmarkBadgeState?
+    let foldedVersionCount: Int
+    let isVersionStackExpanded: Bool
+    let diffBadge: DiffBadge?
+}
+
 @MainActor
 final class GridViewController: NSViewController, NSCollectionViewDataSource, NSCollectionViewDelegate {
     private let scrollView = NSScrollView()
@@ -15,6 +24,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     private var foldedVersionCounts: [String: Int] = [:]
     private var expandedVersionPaths: Set<String> = []
     private var diffBadges: [String: DiffBadge] = [:]
+    private let createdItems = NSHashTable<GridItemView>.weakObjects()
     var isUpdatingSelection = false
     var selectionContext: SelectionContext?
     var typeSelectBuffer = TypeSelectBuffer()
@@ -100,7 +110,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     func setRecentChangeKeys(_ keys: Set<String>) {
         guard recentChangeKeys != keys else { return }
         recentChangeKeys = keys
-        collectionView.reloadData()
+        refreshBadgesInPlace()
     }
 
     func setOfficeLockedKeys(_ keys: Set<String>) {
@@ -111,7 +121,28 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     func setBookmarkStates(_ states: [String: BookmarkBadgeState]) {
         guard bookmarkStates != states else { return }
         bookmarkStates = states
-        collectionView.reloadData()
+        refreshBadgesInPlace()
+    }
+
+    /// Goes through every configured item, because the collection view also keeps items prepared just outside the visible area.
+    private func refreshBadgesInPlace() {
+        for item in createdItems.allObjects {
+            guard let entry = item.currentEntry else { continue }
+            item.updateBadges(badges(for: entry))
+        }
+    }
+
+    private func badges(for entry: FileEntry) -> GridItemBadges {
+        let changeKey = RecentChangeTracker.canonicalKey(entry.path)
+        let versionKey = VersionStackGrouper.canonicalPathKey(entry.path)
+        return GridItemBadges(
+            isRecentlyChanged: recentChangeKeys.contains(changeKey),
+            isOfficeLocked: officeLockedKeys.contains(SidecarAndLockFilter.canonicalKey(entry.name)),
+            bookmarkState: entry.isTraversableDirectory ? bookmarkStates[changeKey] : nil,
+            foldedVersionCount: foldedVersionCounts[versionKey] ?? 0,
+            isVersionStackExpanded: expandedVersionPaths.contains(versionKey),
+            diffBadge: diffBadges[DirectoryDiff.canonicalKey(entry.name)]
+        )
     }
 
     func setFoldedVersionCounts(_ counts: [String: Int], expandedPaths: Set<String> = []) {
@@ -133,21 +164,8 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         let item = collectionView.makeItem(withIdentifier: GridItemView.identifier, for: indexPath) as! GridItemView
         guard entries.indices.contains(indexPath.item) else { return item }
         let entry = entries[indexPath.item]
-        let changeKey = RecentChangeTracker.canonicalKey(entry.path)
-        let lockKey = SidecarAndLockFilter.canonicalKey(entry.name)
-        let versionKey = VersionStackGrouper.canonicalPathKey(entry.path)
-        let folded = foldedVersionCounts[versionKey] ?? 0
-        let isExpanded = expandedVersionPaths.contains(versionKey)
-        let diff = diffBadges[DirectoryDiff.canonicalKey(entry.name)]
-        item.configure(
-            entry: entry,
-            isRecentlyChanged: recentChangeKeys.contains(changeKey),
-            isOfficeLocked: officeLockedKeys.contains(lockKey),
-            bookmarkState: entry.isTraversableDirectory ? bookmarkStates[changeKey] : nil,
-            foldedVersionCount: folded,
-            isVersionStackExpanded: isExpanded,
-            diffBadge: diff
-        )
+        item.configure(entry: entry, badges: badges(for: entry))
+        createdItems.add(item)
         item.onDoubleClick = { [weak self] in
             self?.onOpenEntries?([entry])
         }

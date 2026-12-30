@@ -195,8 +195,9 @@ public struct ZipArchiveSummary: Equatable, Sendable {
 
         do { try process.run() } catch { return (nil, false) }
 
+        // Read on a dedicated thread: callers may block every pool thread, and a queued reader would then never start.
         group.enter()
-        DispatchQueue.global(qos: .utility).async {
+        Thread.detachNewThread {
             let handle = outPipe.fileHandleForReading
             while true {
                 let chunk = handle.readData(ofLength: 8192)
@@ -209,16 +210,17 @@ public struct ZipArchiveSummary: Equatable, Sendable {
             group.leave()
         }
         group.enter()
-        DispatchQueue.global(qos: .utility).async {
+        Thread.detachNewThread {
             _ = errPipe.fileHandleForReading.readDataToEndOfFile()
             group.leave()
         }
 
-        if exitSem.wait(timeout: .now() + timeoutSeconds) == .timedOut {
+        let deadline = DispatchTime.now() + timeoutSeconds
+        if exitSem.wait(timeout: deadline) == .timedOut {
             process.stopAfterTimeout(exited: exitSem)
             return (nil, false)
         }
-        guard group.wait(timeout: .now() + 0.3) == .success else { return (nil, false) }
+        guard group.wait(timeout: max(deadline, .now() + 0.3)) == .success else { return (nil, false) }
         let (data, hitCap) = outBuf.snapshot()
         guard hitCap || process.terminationStatus == 0 else { return (nil, false) }
         return (data, hitCap)
