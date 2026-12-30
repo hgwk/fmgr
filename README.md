@@ -7,6 +7,7 @@
 <p align="center">A fast, context-preserving macOS file manager with floating glass sidebars, dual panes, and a CLI built for AI agents.</p>
 
 <p align="center">
+  <a href="https://github.com/hgwk/fmgr/actions/workflows/ci.yml"><img src="https://github.com/hgwk/fmgr/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2014.2%2B-lightgrey" alt="Platform: macOS 14.2 or later">
   <img src="https://img.shields.io/badge/arch-Apple%20Silicon-lightgrey" alt="Architecture: Apple Silicon">
@@ -33,7 +34,15 @@ agent workflows.
 > Read https://raw.githubusercontent.com/hgwk/fmgr/main/llms.txt and install fmgr (including CLI and agent skill) on this Mac.
 > ```
 
-**Option 1 — Download `.zip` (GitHub Releases)**
+**Option 1 — Homebrew (personal tap)**
+
+```sh
+brew install --cask hgwk/tap/fmgr
+```
+
+Because the release build is currently ad-hoc signed without Apple notarization, macOS Gatekeeper may quarantine the first launch until you allow it (or clear quarantine with `xattr -dr com.apple.quarantine /Applications/fmgr.app`). CLI commands may also hang until first launch is allowed.
+
+**Option 2 — Download `.zip` (GitHub Releases)**
 
 Download the latest `fmgr-*-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
 unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
@@ -41,11 +50,11 @@ ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
 launch until you clear its quarantine attribute:
 
 ```sh
-xattr -cr /Applications/fmgr.app
+xattr -dr com.apple.quarantine /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 
-**Option 2 — Build from source** *(recommended if you have Command Line Tools; no Gatekeeper warning)*
+**Option 3 — Build from source** *(recommended if you have Command Line Tools; no Gatekeeper warning)*
 
 You need **macOS 14.2 or later** on Apple Silicon and the **Xcode Command Line
 Tools** (`xcode-select --install`). No full Xcode install and no third-party

@@ -7,6 +7,7 @@
 <p align="center">플로팅 글래스 사이드바, 듀얼 패인, AI 에이전트용 CLI를 갖춘 빠르고 가벼운 macOS 파일 관리자.</p>
 
 <p align="center">
+  <a href="https://github.com/hgwk/fmgr/actions/workflows/ci.yml"><img src="https://github.com/hgwk/fmgr/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="라이선스: MIT"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2014.2%2B-lightgrey" alt="플랫폼: macOS 14.2 이상">
   <img src="https://img.shields.io/badge/arch-Apple%20Silicon-lightgrey" alt="아키텍처: Apple Silicon">
@@ -32,7 +33,15 @@
 > https://raw.githubusercontent.com/hgwk/fmgr/main/llms.txt 를 읽고 이 Mac에 fmgr(CLI 및 에이전트 스킬 포함)을 설치해줘.
 > ```
 
-**방법 1 — `.zip` 다운로드 (GitHub Releases)**
+**방법 1 — Homebrew (개인 tap)**
+
+```sh
+brew install --cask hgwk/tap/fmgr
+```
+
+현재 릴리스 빌드는 Apple 공증 없는 ad-hoc 서명이므로 첫 실행 시 Gatekeeper quarantine 차단이 뜰 수 있으며(허용 또는 `xattr -dr com.apple.quarantine /Applications/fmgr.app`), 허용 전에는 CLI 명령도 대기할 수 있습니다.
+
+**방법 2 — `.zip` 다운로드 (GitHub Releases)**
 
 [Releases](https://github.com/hgwk/fmgr/releases)에서
 최신 `fmgr-*-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
@@ -40,11 +49,11 @@
 차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
 
 ```sh
-xattr -cr /Applications/fmgr.app
+xattr -dr com.apple.quarantine /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 
-**방법 2 — 소스에서 빌드** *(Command Line Tools가 있다면 Gatekeeper 경고 없이 권장)*
+**방법 3 — 소스에서 빌드** *(Command Line Tools가 있다면 Gatekeeper 경고 없이 권장)*
 
 Apple Silicon **macOS 14.2 이상**과 **Xcode Command Line Tools**
 (`xcode-select --install`)만 있으면 됩니다. 전체 Xcode나 외부 패키지는 필요하지

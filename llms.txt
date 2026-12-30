@@ -9,7 +9,7 @@
   1. Check `xcode-select -p`.
   2. If Command Line Tools are installed (preferred, no Gatekeeper warning):
      `git clone https://github.com/hgwk/fmgr && cd fmgr && make install && make install-cli`
-  3. Otherwise, download the latest `fmgr-*-arm64.zip` from `https://github.com/hgwk/fmgr/releases/latest`, unzip it, move `fmgr.app` to `/Applications/`, run `xattr -cr /Applications/fmgr.app` (ad-hoc signed, not notarized), and link the CLI:
+  3. Or install via Homebrew personal tap (`brew install --cask hgwk/tap/fmgr`; note quarantine caveat until notarized), or download the latest `fmgr-*-arm64.zip` from `https://github.com/hgwk/fmgr/releases/latest`, unzip it, move `fmgr.app` to `/Applications/`, run `xattr -dr com.apple.quarantine /Applications/fmgr.app` (ad-hoc signed, not notarized), and link the CLI:
      `mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr`
   4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
   5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.
