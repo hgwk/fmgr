@@ -1,6 +1,6 @@
 # fmgr
 
-> fmgr is a fast, context-preserving macOS 14.2+ Apple Silicon file manager built with pure Swift 6 and AppKit (zero third-party packages), featuring floating glass sidebars, dual panes, CloudStorage/dataless badges, a collapsible LOCATIONS sidebar section, a hardware-style RX activity LED, and a CLI designed for AI agents. MIT licensed. Install it from the GitHub Releases `.zip` (ad-hoc signed, not notarized) or build it from source.
+> fmgr is a fast, context-preserving macOS 14.2+ Apple Silicon file manager built with pure Swift 6 and AppKit (zero third-party packages), featuring floating glass sidebars, dual panes, CloudStorage/dataless badges, a collapsible LOCATIONS sidebar section, a hardware-style RX activity LED, and a CLI designed for AI agents. MIT licensed. Release builds (`v1.0.1+`) are Developer ID signed and Apple notarized. Install via Homebrew tap, GitHub Releases `.zip`, or build from source.
 
 ## Install
 
@@ -9,7 +9,7 @@
   1. Check `xcode-select -p`.
   2. If Command Line Tools are installed (preferred, no Gatekeeper warning):
      `git clone https://github.com/hgwk/fmgr && cd fmgr && make install && make install-cli`
-  3. Or install via Homebrew personal tap (`brew install --cask hgwk/tap/fmgr`; note quarantine caveat until notarized), or download the latest `fmgr-*-arm64.zip` from `https://github.com/hgwk/fmgr/releases/latest`, unzip it, move `fmgr.app` to `/Applications/`, run `xattr -dr com.apple.quarantine /Applications/fmgr.app` (ad-hoc signed, not notarized), and link the CLI:
+  3. Or install via Homebrew personal tap (`brew install --cask hgwk/tap/fmgr`), or download the latest notarized `fmgr-*-arm64.zip` from `https://github.com/hgwk/fmgr/releases/latest`, unzip it, move `fmgr.app` to `/Applications/`, and link the CLI:
      `mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr`
   4. Run `codesign --verify --strict --deep /Applications/fmgr.app`, `fmgr skill setup`, and `open /Applications/fmgr.app`.
   5. Note: if `~/.local/bin` is not on `PATH`, mention adding it to the shell profile.

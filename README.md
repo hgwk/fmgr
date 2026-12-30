@@ -40,17 +40,14 @@ agent workflows.
 brew install --cask hgwk/tap/fmgr
 ```
 
-Because the release build is currently ad-hoc signed without Apple notarization, macOS Gatekeeper may quarantine the first launch until you allow it (or clear quarantine with `xattr -dr com.apple.quarantine /Applications/fmgr.app`). CLI commands may also hang until first launch is allowed.
+Release builds starting with `v1.0.1` are signed with Developer ID and notarized by Apple, so Gatekeeper accepts them without `xattr` workarounds.
 
 **Option 2 — Download `.zip` (GitHub Releases)**
 
 Download the latest `fmgr-*-arm64.zip` from [Releases](https://github.com/hgwk/fmgr/releases),
-unzip it, and drag `fmgr.app` into `/Applications`. Because the release build is
-ad-hoc signed without Apple notarization, macOS Gatekeeper may block the first
-launch until you clear its quarantine attribute:
+unzip it, and drag `fmgr.app` into `/Applications`, then link the CLI:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 

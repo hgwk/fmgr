@@ -11,6 +11,8 @@ VERSION    := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionStr
 RELEASE_ZIP := $(DIST_DIR)/$(APP_NAME)-$(VERSION)-arm64.zip
 MAX_LINES  := 300
 CODESIGN_ID ?= -
+NOTARY_PROFILE ?= hgwk
+SIGN_FLAGS := $(if $(filter -,$(CODESIGN_ID)),,--options runtime --timestamp)
 CLI_LINK   ?= $(HOME)/.local/bin/$(APP_NAME)
 
 # Command Line Tools without Xcode ship swift-testing outside the default search path.
@@ -22,7 +24,7 @@ TEST_FLAGS := $(if $(filter $(CLT_DIR),$(shell xcode-select -p 2>/dev/null)),\
 	-Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays)
 
 .DEFAULT_GOAL := help
-.PHONY: help build test line-check icon app release-zip install install-cli clean
+.PHONY: help build test line-check icon app release-zip notarized-zip install install-cli clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -53,11 +55,23 @@ app: build ## Assemble and sign build/fmgr.app (CODESIGN_ID, default ad hoc)
 	cp Resources/AppIcon.icns $(APP_TMP)/Contents/Resources/AppIcon.icns
 	rm -rf $(APP)
 	mv $(APP_TMP) $(APP)
-	codesign --force --sign "$(CODESIGN_ID)" --identifier $(BUNDLE_ID) $(APP)
+	codesign --force $(SIGN_FLAGS) --sign "$(CODESIGN_ID)" --identifier $(BUNDLE_ID) $(APP)
 	codesign --verify --strict --deep $(APP)
 
 release-zip: app ## Package build/fmgr.app into dist/fmgr-<version>-arm64.zip with SHA-256
 	mkdir -p $(DIST_DIR)
+	rm -f $(RELEASE_ZIP) $(RELEASE_ZIP).sha256
+	ditto -c -k --sequesterRsrc --keepParent $(APP) $(RELEASE_ZIP)
+	cd $(DIST_DIR) && shasum -a 256 $$(basename $(RELEASE_ZIP)) > $$(basename $(RELEASE_ZIP)).sha256
+	@ls -lh $(RELEASE_ZIP) $(RELEASE_ZIP).sha256
+	@cat $(RELEASE_ZIP).sha256
+
+notarized-zip: ## Sign with Developer ID hardened runtime, notarize, staple, and re-zip
+	@if [ "$(CODESIGN_ID)" = "-" ]; then echo 'Set CODESIGN_ID="Developer ID Application".'; exit 1; fi
+	$(MAKE) release-zip
+	xcrun notarytool submit $(RELEASE_ZIP) --keychain-profile "$(NOTARY_PROFILE)" --wait --timeout 30m
+	xcrun stapler staple $(APP)
+	spctl --assess --type execute --verbose $(APP)
 	rm -f $(RELEASE_ZIP) $(RELEASE_ZIP).sha256
 	ditto -c -k --sequesterRsrc --keepParent $(APP) $(RELEASE_ZIP)
 	cd $(DIST_DIR) && shasum -a 256 $$(basename $(RELEASE_ZIP)) > $$(basename $(RELEASE_ZIP)).sha256

@@ -39,17 +39,15 @@
 brew install --cask hgwk/tap/fmgr
 ```
 
-현재 릴리스 빌드는 Apple 공증 없는 ad-hoc 서명이므로 첫 실행 시 Gatekeeper quarantine 차단이 뜰 수 있으며(허용 또는 `xattr -dr com.apple.quarantine /Applications/fmgr.app`), 허용 전에는 CLI 명령도 대기할 수 있습니다.
+`v1.0.1`부터 릴리스 빌드는 Developer ID 서명과 Apple 공증이 적용되어 `xattr` 해제 없이 바로 실행됩니다.
 
 **방법 2 — `.zip` 다운로드 (GitHub Releases)**
 
 [Releases](https://github.com/hgwk/fmgr/releases)에서
 최신 `fmgr-*-arm64.zip`을 내려받아 압축을 푼 뒤 `fmgr.app`을 `/Applications`로
-옮깁니다. Apple 공증 없이 ad-hoc 서명된 빌드이므로 첫 실행 시 macOS Gatekeeper가
-차단하면 아래 명령으로 quarantine 속성을 제거한 뒤 CLI를 연결하세요.
+옮기고 CLI를 연결하세요.
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 
