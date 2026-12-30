@@ -18,11 +18,11 @@ final class GridItemView: NSCollectionViewItem {
 
     private let cardLayerView = NSView()
     private let thumbContainer = NSView()
-    private let thumbView = NSImageView()
+    let thumbView = NSImageView()
     private var thumbWidthConstraint: NSLayoutConstraint!
     private var thumbHeightConstraint: NSLayoutConstraint!
     private static let maxThumbBox = CGSize(width: 80, height: 72)
-    private let nameLabel = NSTextField(wrappingLabelWithString: "")
+    let nameLabel = NSTextField(wrappingLabelWithString: "")
     private let changeDot = NSView()
     private let lockBadge = NSImageView()
     private let bookmarkBadge = BookmarkIndicatorView(pointSize: 10)

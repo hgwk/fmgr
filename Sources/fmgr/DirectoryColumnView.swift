@@ -14,6 +14,7 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
     private let scrollView = ColumnInnerScrollView()
     private let tableView = FileTableView()
     private(set) var suppressSelection = false
+    private var selectionBeforeMarquee = IndexSet()
 
     var onActivate: (() -> Void)?
     var onSelectEntries: (([FileEntry]) -> Void)?
@@ -192,6 +193,17 @@ final class DirectoryColumnView: NSView, NSTableViewDataSource, NSTableViewDeleg
         tableView.onActivatePane = { [weak self] in self?.onActivate?() }
         tableView.onKeyAction = { [weak self] event in self?.handleKey(event) ?? false }
         tableView.onEmptyAreaClick = { [weak self] in self?.onSelectEntries?([]) }
+        // Selecting a folder opens it and rebuilds the columns, so report the selection only after the drag.
+        tableView.onMarqueeBegan = { [weak self] in
+            guard let self else { return }
+            suppressSelection = true
+            selectionBeforeMarquee = tableView.selectedRowIndexes
+        }
+        tableView.onMarqueeEnded = { [weak self] completed in
+            guard let self else { return }
+            suppressSelection = false
+            if completed, tableView.selectedRowIndexes != selectionBeforeMarquee { onSelectEntries?(selectedEntries) }
+        }
         tableView.menuProvider = { [weak self] event in self?.menu(for: event) }
         tableView.registerForDraggedTypes([.fileURL])
         tableView.setDraggingSourceOperationMask([.move, .copy], forLocal: true)

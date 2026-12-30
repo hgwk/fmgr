@@ -54,6 +54,7 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
         collectionView.register(GridItemView.self, forItemWithIdentifier: GridItemView.identifier)
         collectionView.onActivatePane = { [weak self] in self?.onActivatePane?() }
         collectionView.onKeyAction = { [weak self] event in self?.handleKeyDown(event) ?? false }
+        collectionView.onMarqueeSelection = { [weak self] in self.map { $0.onSelectionChange?($0.selectedEntries()) } }
         collectionView.menuProvider = { [weak self] event in self?.buildContextMenu(for: event) }
         collectionView.registerForDraggedTypes([.fileURL])
         collectionView.setDraggingSourceOperationMask([.move, .copy], forLocal: true)
@@ -183,27 +184,5 @@ final class GridViewController: NSViewController, NSCollectionViewDataSource, NS
     func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) {
         guard !isUpdatingSelection else { return }
         onSelectionChange?(selectedEntries())
-    }
-}
-
-@MainActor
-final class GridCollectionView: NSCollectionView {
-    var onActivatePane: (() -> Void)?
-    var onKeyAction: ((NSEvent) -> Bool)?
-    var menuProvider: ((NSEvent) -> NSMenu?)?
-
-    override func mouseDown(with event: NSEvent) {
-        onActivatePane?()
-        super.mouseDown(with: event)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        if onKeyAction?(event) == true { return }
-        super.keyDown(with: event)
-    }
-
-    override func menu(for event: NSEvent) -> NSMenu? {
-        onActivatePane?()
-        return menuProvider?(event)
     }
 }
