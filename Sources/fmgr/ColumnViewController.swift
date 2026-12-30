@@ -26,7 +26,7 @@ final class ColumnViewController: NSViewController {
     private var showHidden = false
     var selectionContext: SelectionContext?
     private var pendingContext: SelectionContext?
-    private var selectedPathProvider: (@MainActor () -> String?)?
+    private var requestedSelectionProvider: (@MainActor () -> (target: String?, remembered: [String]))?
 
     var showInlinePreview = true {
         didSet {
@@ -122,17 +122,17 @@ final class ColumnViewController: NSViewController {
         if let selectedFile, showInlinePreview { attachPreview(for: selectedFile) } else { removePreview() }
     }
 
-    /// `selectedPath` is read after loading so a selection made meanwhile is not overwritten.
+    /// `requestedSelection` is read after loading so a selection made meanwhile is not overwritten.
     func reload(
         context: SelectionContext,
         showHidden: Bool,
-        selectedPath: @escaping @MainActor () -> String?
+        requestedSelection: @escaping @MainActor () -> (target: String?, remembered: [String])
     ) {
         self.currentPath = context.folder
         self.sortKey = context.sortKey
         self.sortAscending = context.sortAscending
         self.pendingContext = context
-        self.selectedPathProvider = selectedPath
+        self.requestedSelectionProvider = requestedSelection
         self.showHidden = showHidden
         loadGeneration += 1
         let generation = loadGeneration
@@ -177,7 +177,9 @@ final class ColumnViewController: NSViewController {
         let liveSelected = isSameFolder ? activeColumnSelectedEntries().map(\.path) : []
         let offsets = isSameFolder ? columns.map(\.scrollOffset) : []
         let previousX = scrollView.contentView.bounds.origin.x
-        let targetPath = selectedPathProvider?()
+        let requested = requestedSelectionProvider?()
+        let targetPath = requested?.target
+        let remembered = isSameFolder ? [] : requested?.remembered ?? []
         var restoreMode = SelectionRestoreMode.explicit(path: nil)
         columnsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         columns = []
@@ -204,7 +206,8 @@ final class ColumnViewController: NSViewController {
                 activeCounts = (displayed.count, base.count, item.error)
                 activeColumnCount = displayed.count
                 restoreMode = SelectionRestorer.mode(
-                    targetPath: targetPath, liveSelected: liveSelected, visibleEntries: displayed, isSameFolder: isSameFolder
+                    targetPath: targetPath, liveSelected: liveSelected, visibleEntries: displayed,
+                    isSameFolder: isSameFolder, remembered: remembered
                 )
             }
             let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
@@ -247,7 +250,7 @@ final class ColumnViewController: NSViewController {
             if isCurrent { syncPreviewWithActiveSelection() }
         }
 
-        if SelectionRestorer.replacementAnchor(current: targetPath, liveSelected: liveSelected, surviving: restoreMode.paths) != nil {
+        if SelectionRestorer.replacementAnchor(current: targetPath, liveSelected: isSameFolder ? liveSelected : remembered, surviving: restoreMode.paths) != nil {
             onSelectionChange?(activeColumnSelectedEntries())
         }
         if let activeCounts {

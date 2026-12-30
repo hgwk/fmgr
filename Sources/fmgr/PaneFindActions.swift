@@ -86,13 +86,16 @@ extension PaneViewController {
             // While another folder is loading, `entries` still belong to the previous one.
             let context = SelectionContext(tab: tab, folder: loadedFolder ?? previousContext?.folder)
             let live = (isGrid ? gridVC.selectedEntries() : listVC.selectedEntries()).map(\.path)
+            let isSameFolder = context.isSameFolder(as: previousContext)
+            let remembered = isSameFolder ? [] : session.restoredSelection(in: side)
             var selection = SelectionRestorer.mode(
                 targetPath: preferredSelection,
                 liveSelected: live,
                 visibleEntries: filtered,
-                isSameFolder: context.isSameFolder(as: previousContext)
+                isSameFolder: isSameFolder,
+                remembered: remembered
             )
-            moveSelectionAnchor(live: live, surviving: selection.paths)
+            moveSelectionAnchor(live: isSameFolder ? live : remembered, surviving: selection.paths)
             if isFiltering, selection.paths.isEmpty { selection = .explicit(path: filtered.first?.path) }
             let revealsKept = !selection.isExplicit && (reveal || context != previousContext)
             let emptyMessage = isFiltering ? "No matching items" : (tab.viewMode == .grid ? "Folder is empty" : "Empty folder")

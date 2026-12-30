@@ -88,6 +88,7 @@ final class PaneViewController: NSViewController {
         view = root
         buildLayout()
         wireCallbacks()
+        session.liveSelectionProviders[side] = { [weak self] tab in self?.liveSelection(for: tab) }
         activityLED.onClick = { [weak self] led in
             self?.onActivityLEDClick?(led)
         }

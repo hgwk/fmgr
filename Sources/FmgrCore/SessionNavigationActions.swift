@@ -42,6 +42,8 @@ extension SessionController {
         let resolvedTabID = tabID ?? currentPane.activeTabID
         guard let idx = currentPane.tabs.firstIndex(where: { $0.id == resolvedTabID }) else { return }
         let didChangePath = currentPane.tabs[idx].currentPath != normalized
+        if didChangePath { rememberSelection(of: currentPane.tabs[idx], in: targetSide) }
+        restoredSelections[resolvedTabID] = nil
         mutateWorkspace { ws in
             var pane = ws.pane(for: targetSide)
             pane.tabs[idx].history.visit(normalized)
@@ -56,60 +58,17 @@ extension SessionController {
 
     @discardableResult
     public func goBack(in side: PaneSide? = nil) -> String? {
-        let targetSide = side ?? activePaneSide
-        let currentPane = pane(for: targetSide)
-        guard let idx = currentPane.activeTabIndex,
-              currentPane.tabs[idx].history.canGoBack else { return nil }
-        var destination: String?
-        mutateWorkspace { ws in
-            var pane = ws.pane(for: targetSide)
-            destination = pane.tabs[idx].history.goBack()
-            ws.setPane(pane, for: targetSide)
-        }
-        if let destination {
-            mutateSnapshot { $0.visitHistory.recordVisit(path: destination) }
-            scheduleSave()
-        }
-        return destination
+        moveInHistory(of: side ?? activePaneSide) { $0.goBack() }
     }
 
     @discardableResult
     public func goForward(in side: PaneSide? = nil) -> String? {
-        let targetSide = side ?? activePaneSide
-        let currentPane = pane(for: targetSide)
-        guard let idx = currentPane.activeTabIndex,
-              currentPane.tabs[idx].history.canGoForward else { return nil }
-        var destination: String?
-        mutateWorkspace { ws in
-            var pane = ws.pane(for: targetSide)
-            destination = pane.tabs[idx].history.goForward()
-            ws.setPane(pane, for: targetSide)
-        }
-        if let destination {
-            mutateSnapshot { $0.visitHistory.recordVisit(path: destination) }
-            scheduleSave()
-        }
-        return destination
+        moveInHistory(of: side ?? activePaneSide) { $0.goForward() }
     }
 
     @discardableResult
     public func jumpTabHistory(to targetIndex: Int, in side: PaneSide? = nil) -> String? {
-        let targetSide = side ?? activePaneSide
-        let currentPane = pane(for: targetSide)
-        guard let idx = currentPane.activeTabIndex,
-              currentPane.tabs[idx].history.entries.indices.contains(targetIndex) else { return nil }
-        var destination: String?
-        mutateWorkspace { ws in
-            var pane = ws.pane(for: targetSide)
-            destination = pane.tabs[idx].history.jump(to: targetIndex)
-            pane.tabs[idx].selectedPath = nil
-            ws.setPane(pane, for: targetSide)
-        }
-        if let destination {
-            mutateSnapshot { $0.visitHistory.recordVisit(path: destination) }
-            scheduleSave()
-        }
-        return destination
+        moveInHistory(of: side ?? activePaneSide) { $0.jump(to: targetIndex) }
     }
 
     @discardableResult
@@ -127,6 +86,7 @@ extension SessionController {
     public func setSelectedPath(_ path: String?, in side: PaneSide) {
         let normalized = path.map(DirectoryHistory.normalize)
         let currentPane = pane(for: side)
+        restoredSelections[currentPane.activeTabID] = nil
         guard let idx = currentPane.activeTabIndex,
               currentPane.tabs[idx].selectedPath != normalized else { return }
         let wsIndex = activeWorkspaceIndex

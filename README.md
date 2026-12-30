@@ -83,7 +83,8 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   tabs with home-path tracking and `↩` reset, `.fileURL` drop onto tabs, and a
   trailing workspace switcher pill with optional emoji/icon badges and
   `⌃⌥1`–`⌃⌥9` quick switching). Full-width navigation and omnibox row below
-  (hold or right-click `<`/`>` for tab history menu, `⌘L` inline path editing,
+  (hold or right-click `<`/`>` for tab history menu, Back/Forward bring back each
+  folder's last selection until you quit, `⌘L` inline path editing,
   `⌘D` bookmark star, neon view-mode switch).
 - **Floating glass sidebars & Inspector:** Unified behind-window glass canvas
   with floating rounded cards for **Bookmarks / Recent** on the left and the

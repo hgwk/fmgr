@@ -9,6 +9,11 @@ public final class SessionController {
     private let saveDebounceSeconds: TimeInterval
     private var pendingSave: DispatchWorkItem?
 
+    /// Selected paths a pane shows for the given tab, or `nil` while it shows something else.
+    public var liveSelectionProviders: [PaneSide: (TabState) -> [String]?] = [:]
+    var selectionMemories: [UUID: FolderSelectionMemory] = [:]
+    var restoredSelections: [UUID: [String]] = [:]
+
     public init(
         snapshot: SessionSnapshot? = nil,
         store: SessionStore? = nil,

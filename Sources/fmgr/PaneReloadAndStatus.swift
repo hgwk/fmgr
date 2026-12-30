@@ -19,8 +19,8 @@ extension PaneViewController {
 
         if tab.viewMode == .column {
             columnVC.reload(context: SelectionContext(tab: tab), showHidden: tab.showHidden) { [weak self] in
-                guard let self else { return nil }
-                return self.session.activeTab(in: self.side)?.selectedPath
+                guard let self else { return (nil, []) }
+                return (self.session.activeTab(in: self.side)?.selectedPath, self.session.restoredSelection(in: self.side))
             }
             statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
             statusLabel.textColor = FmgrTheme.secondaryInk
@@ -54,6 +54,8 @@ extension PaneViewController {
                     self.entries = []
                     self.displayedEntries = []
                     self.loadError = error.localizedDescription
+                    // The emptied view no longer shows the folder it was loaded for.
+                    self.listVC.selectionContext = nil; self.gridVC.selectionContext = nil
                     self.findBar.updateCount(matched: 0, total: 0, hasQuery: self.isFiltering)
                     if tab.viewMode == .grid {
                         self.gridVC.update(entries: [], selection: .explicit(path: nil), emptyMessage: error.localizedDescription)
@@ -65,6 +67,18 @@ extension PaneViewController {
                 }
             }
         }
+    }
+
+    /// Selection to remember when `tab` leaves its folder; `nil` while that folder is not what the view shows.
+    func liveSelection(for tab: TabState) -> [String]? {
+        let shown: SelectionContext?, selected: [FileEntry]
+        switch tab.viewMode {
+        case .list: (shown, selected) = (listVC.selectionContext, listVC.selectedEntries())
+        case .grid: (shown, selected) = (gridVC.selectionContext, gridVC.selectedEntries())
+        case .column: (shown, selected) = (columnVC.selectionContext, columnVC.activeColumnSelectedEntries())
+        }
+        guard loadError == nil, SelectionContext(tab: tab).isSameFolder(as: shown) else { return nil }
+        return selected.map(\.path)
     }
 
     func swapContentViewIfNeeded(_ mode: ViewMode) {

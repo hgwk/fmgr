@@ -24,7 +24,7 @@ public struct SelectionContext: Equatable, Sendable {
 public enum SelectionRestoreMode: Equatable, Sendable {
     /// Select one requested path (paste, rename, navigation) and scroll to it.
     case explicit(path: String?)
-    /// Keep the current selection and leave the scroll position alone.
+    /// Keep these items selected; the caller decides whether to scroll.
     case preserveMulti(paths: [String])
 
     public var paths: [String] {
@@ -56,16 +56,22 @@ public enum SelectionRestorer {
     }
 
     /// A visible `targetPath` outside the live selection is a new request; otherwise the live selection wins.
+    /// `remembered` is what was selected when this folder was last left; it only applies when arriving from another one.
     public static func mode(
         targetPath: String?,
         liveSelected: [String],
         visibleEntries: [FileEntry],
-        isSameFolder: Bool
+        isSameFolder: Bool,
+        remembered: [String] = []
     ) -> SelectionRestoreMode {
         let target = targetPath.flatMap {
             survivingPaths(previousSelected: [$0], visibleEntries: visibleEntries).first
         }
-        guard isSameFolder else { return .explicit(path: target) }
+        guard isSameFolder else {
+            let restored = survivingPaths(previousSelected: remembered, visibleEntries: visibleEntries)
+            if let target, !contains(target, in: restored) { return .explicit(path: target) }
+            return restored.count > 1 ? .preserveMulti(paths: restored) : .explicit(path: restored.first)
+        }
         if let target, !contains(target, in: liveSelected) { return .explicit(path: target) }
         return .preserveMulti(paths: survivingPaths(previousSelected: liveSelected, visibleEntries: visibleEntries))
     }
