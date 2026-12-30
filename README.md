@@ -45,9 +45,6 @@ xattr -cr /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 
-> **Note:** This README describes `main`, which includes features added after
-> `v0.4.0` that will ship in the next tagged release. Build from source to use them now.
-
 **Option 2 — Build from source** *(recommended if you have Command Line Tools; no Gatekeeper warning)*
 
 You need **macOS 14.2 or later** on Apple Silicon and the **Xcode Command Line
@@ -281,8 +278,10 @@ guide automatically with no stale skill copy.
 | Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
+| Copy Filename Only (one name per line) | `File` / context menu |
 | Open With (apps that can open every selected file) | context menu |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
+| Show Original (jump to the target of a symlink or Finder alias) | `File` / context menu |
 | Open in Terminal Split (requires `rex`) | `File` / context menu |
 | Send selection to terminal pane (`rex` / `tmux`, clipboard fallback) | `⌃⇧R` |
 

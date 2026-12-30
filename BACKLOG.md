@@ -148,3 +148,7 @@ Planned improvements and ideas, roughly ordered by priority.
   - Copies the selection beside the originals (`name copy`) through `FileTransferCenter`, using the items' own parent folder so Column View works too; selects the copies and undoes with `⌘Z`. No shortcut, because `⌘D` bookmarks folders.
 - [x] **New Folder with Selection… (`File` menu, context menu)**
   - `FolderFromSelection` creates the folder and moves the selection in as one background job covered by the quit guard. A taken or invalid name moves nothing, a partial failure keeps Undo for the moved items, and a total failure leaves no empty folder.
+- [x] **Copy Filename Only (`File` menu, context menu)**
+  - Copies the NFC-normalized names of the selected items without their paths, one per line. No shortcut.
+- [x] **Show Original (`File` menu, context menu)**
+  - Enabled for a single selected symlink or Finder alias; opens the target's parent folder in the active pane and selects the target. A missing target shows a short error instead. No shortcut.

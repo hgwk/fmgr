@@ -18,6 +18,7 @@ extension PaneViewController {
             let urls = targets.isEmpty ? [URL(fileURLWithPath: currentPath)] : targets.map(\.url)
             self?.onSendToTerminalPane?(urls)
         }
+        let showOriginal: @MainActor () -> Void = { [weak self] in self?.showOriginal(targets) }
         return ContextMenuBuilder.entryMenu(.init(
             entries: targets,
             isFolderPinned: { [weak self] path in self?.session.isFolderPinned(path) ?? false },
@@ -48,11 +49,13 @@ extension PaneViewController {
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },
             copyPath: { [weak self] in self?.copyCurrentOrSelectedPaths(targets) },
             copyRelativePath: { [weak self] in self?.copyRelativePaths(targets) },
+            copyFilenames: { [weak self] in self?.copyFilenames(targets) },
             copyAgentPaths: { [weak self] in self?.copyAgentPaths(targets) },
             openInTerminal: { [weak self] in self?.openInTerminal(targets) },
             openInTerminalSplit: openInTerminalSplit,
             sendToTerminalPane: sendToTerminalPane,
             revealInFinder: { [weak self] in self?.revealInFinder(targets) },
+            showOriginal: canShowOriginal(targets) ? showOriginal : nil,
             newFolder: { [weak self] in self?.createNewFolder() },
             reload: { [weak self] in self?.reloadCurrentDirectory(force: true) },
             isShowingHidden: activeTab?.showHidden ?? false,

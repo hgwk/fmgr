@@ -144,6 +144,7 @@ extension MainWindowController {
     @objc func trashAction(_ sender: Any?) { dualPaneVC.activePaneVC.trashSelected() }
     @objc func copyPathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyCurrentOrSelectedPaths() }
     @objc func copyRelativePathAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyRelativePaths() }
+    @objc func copyFilenamesAction(_ sender: Any?) { dualPaneVC.activePaneVC.copyFilenames() }
     @objc func openInTerminalAction(_ sender: Any?) { dualPaneVC.activePaneVC.openInTerminal() }
     @objc func openInTerminalSplitAction(_ sender: Any?) {
         let dir = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first
@@ -196,6 +197,7 @@ extension MainWindowController {
         }
     }
     @objc func revealInFinderAction(_ sender: Any?) { dualPaneVC.activePaneVC.revealInFinder() }
+    @objc func showOriginalAction(_ sender: Any?) { dualPaneVC.activePaneVC.showOriginal() }
     @objc func openInOtherPaneAction(_ sender: Any?) { if let first = dualPaneVC.activePaneVC.selectedURLsOrCurrentDirectory().first { dualPaneVC.openInOtherPane(url: first) } }
     @objc func copyToOtherPaneAction(_ sender: Any?) {
         guard canTransferToOtherPane() else { return }

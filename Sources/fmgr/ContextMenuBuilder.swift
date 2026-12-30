@@ -57,11 +57,14 @@ enum ContextMenuBuilder {
         let togglePinFolder: @MainActor (String) -> Void
         let copyPath: @MainActor () -> Void
         let copyRelativePath: @MainActor () -> Void
+        let copyFilenames: @MainActor () -> Void
         let copyAgentPaths: @MainActor () -> Void
         let openInTerminal: @MainActor () -> Void
         let openInTerminalSplit: (@MainActor () -> Void)?
         let sendToTerminalPane: (@MainActor () -> Void)?
         let revealInFinder: @MainActor () -> Void
+        /// Nil unless the target is a single symlink or Finder alias.
+        let showOriginal: (@MainActor () -> Void)?
         let newFolder: @MainActor () -> Void
         let reload: @MainActor () -> Void
         let isShowingHidden: Bool
@@ -156,6 +159,7 @@ enum ContextMenuBuilder {
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Copy Path", symbol: "link", handler: actions.copyPath))
         menu.addItem(MenuActionItem(title: "Copy Relative Path", symbol: "arrow.turn.down.right", handler: actions.copyRelativePath))
+        menu.addItem(MenuActionItem(title: "Copy Filename Only", symbol: "character.cursor.ibeam", handler: actions.copyFilenames))
         menu.addItem(MenuActionItem(title: "Copy Agent Paths (NFC)", symbol: "doc.text", handler: actions.copyAgentPaths))
         menu.addItem(MenuActionItem(title: "Open in Terminal", symbol: "terminal", handler: actions.openInTerminal))
         if let openSplit = actions.openInTerminalSplit {
@@ -165,6 +169,9 @@ enum ContextMenuBuilder {
             menu.addItem(MenuActionItem(title: "Send to Terminal Pane…", symbol: "paperplane", handler: sendPane))
         }
         menu.addItem(MenuActionItem(title: "Reveal in Finder", symbol: "arrow.up.forward.app", handler: actions.revealInFinder))
+        if let showOriginal = actions.showOriginal {
+            menu.addItem(MenuActionItem(title: "Show Original", symbol: "arrowshape.turn.up.right", handler: showOriginal))
+        }
         menu.addItem(.separator())
         menu.addItem(SortMenuBuilder.contextSubmenu(
             sortKey: actions.sortKey,

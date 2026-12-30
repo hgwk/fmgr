@@ -71,11 +71,13 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item("Copy Path", action: #selector(MainWindowController.copyPathAction(_:)), key: "c", mods: [.command, .option]))
         menu.addItem(item("Copy Relative Path", action: #selector(MainWindowController.copyRelativePathAction(_:)), mods: []))
+        menu.addItem(item("Copy Filename Only", action: #selector(MainWindowController.copyFilenamesAction(_:)), mods: []))
         menu.addItem(item("Copy Agent Paths (NFC)", action: #selector(MainWindowController.copyAgentPathsAction(_:)), key: "c", mods: [.command, .option, .shift]))
         menu.addItem(item("Open in Terminal", action: #selector(MainWindowController.openInTerminalAction(_:)), key: "\r", mods: [.command, .option]))
         menu.addItem(item("Open in Terminal Split", action: #selector(MainWindowController.openInTerminalSplitAction(_:)), mods: []))
         menu.addItem(item("Send Selection to Terminal Pane…", action: #selector(MainWindowController.sendToTerminalPaneAction(_:)), key: "r", mods: [.control, .shift]))
         menu.addItem(item("Reveal in Finder", action: #selector(MainWindowController.revealInFinderAction(_:)), key: "r", mods: [.command, .option]))
+        menu.addItem(item("Show Original", action: #selector(MainWindowController.showOriginalAction(_:)), mods: []))
         let root = NSMenuItem()
         root.submenu = menu
         return root

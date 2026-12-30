@@ -76,6 +76,14 @@ extension PaneViewController: NSMenuItemValidation {
         }
     }
 
+    func copyFilenames(_ explicit: [FileEntry]? = nil) {
+        let names = (explicit ?? selectedEntries()).map { $0.url.lastPathComponent.precomposedStringWithCanonicalMapping }
+        guard !names.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(names.joined(separator: "\n"), forType: .string)
+        showTransientStatus(names.count == 1 ? "Copied filename" : "Copied \(names.count) filenames")
+    }
+
     func pasteFilesFromClipboard(move: Bool) {
         let sources = ClipboardFileTransfer.readFileURLs()
         guard !sources.isEmpty, let destPath = session.activeTab(in: side)?.currentPath else { return }

@@ -267,4 +267,21 @@ extension PaneViewController {
         guard !urls.isEmpty else { return }
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
+
+    func canShowOriginal(_ explicit: [FileEntry]? = nil) -> Bool {
+        let targets = explicit ?? selectedEntries()
+        return targets.count == 1 && OriginalItemResolver.isLink(targets[0].url)
+    }
+
+    func showOriginal(_ explicit: [FileEntry]? = nil) {
+        let targets = explicit ?? selectedEntries()
+        guard canShowOriginal(targets) else { return }
+        do {
+            let original = try OriginalItemResolver.resolve(targets[0].url)
+            // `navigate` clears the selected path, so set it afterwards; the reload then selects and reveals it.
+            session.navigate(to: original.deletingLastPathComponent().path, in: side)
+            session.setSelectedPath(original.path, in: side)
+            reloadCurrentDirectory(force: true)
+        } catch { showTransientStatus(error.localizedDescription, duration: 3.5) }
+    }
 }

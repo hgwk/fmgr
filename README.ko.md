@@ -44,9 +44,6 @@ xattr -cr /Applications/fmgr.app
 mkdir -p ~/.local/bin && ln -sf /Applications/fmgr.app/Contents/MacOS/fmgr ~/.local/bin/fmgr
 ```
 
-> **참고:** 이 문서는 `main` 기준이며, `v0.4.0` 이후 추가되어 다음 태그 릴리스에
-> 포함될 기능도 설명합니다. 지금 바로 쓰려면 소스에서 빌드하세요.
-
 **방법 2 — 소스에서 빌드** *(Command Line Tools가 있다면 Gatekeeper 경고 없이 권장)*
 
 Apple Silicon **macOS 14.2 이상**과 **Xcode Command Line Tools**
@@ -265,8 +262,10 @@ fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링�
 | 파일 작업 실행 취소 / 다시 실행 (이름 변경·이동·휴지통·복사·새 폴더·ZIP) | `⌘Z` / `⇧⌘Z` |
 | 경로 복사 / 에이전트용 NFC 경로 복사 | `⌥⌘C` / `⇧⌥⌘C` |
 | 상대 경로 복사 (북마크·반대 패인·현재 폴더 기준) | `File` / 우클릭 메뉴 |
+| 파일명만 복사 (한 줄에 하나씩) | `File` / 우클릭 메뉴 |
 | Open With (선택한 모든 파일을 열 수 있는 앱) | 우클릭 메뉴 |
 | 터미널 열기 / Finder에서 보기 | `⌥⌘↩` / `⌥⌘R` |
+| 원본 보기 (심볼릭 링크·Finder 가상본의 원본 위치로 이동) | `File` / 우클릭 메뉴 |
 | 터미널 분할로 열기 (`rex` 필요) | `File` / 우클릭 메뉴 |
 | 선택 항목 터미널 패인으로 보내기 (`rex` / `tmux`, 미실행 시 클립보드 복사) | `⌃⇧R` |
 

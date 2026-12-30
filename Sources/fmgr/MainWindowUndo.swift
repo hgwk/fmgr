@@ -65,8 +65,12 @@ extension MainWindowController: NSMenuItemValidation {
         if menuItem.action == #selector(MainWindowController.syncCompareToOtherPaneAction(_:)) {
             return runtimeState.isCompareEnabled && !runtimeState.compareRecursive
         }
-        if menuItem.action == #selector(MainWindowController.copyRelativePathAction(_:)) {
+        if menuItem.action == #selector(MainWindowController.copyRelativePathAction(_:))
+            || menuItem.action == #selector(MainWindowController.copyFilenamesAction(_:)) {
             return !dualPaneVC.activePaneVC.selectedEntries().isEmpty
+        }
+        if menuItem.action == #selector(MainWindowController.showOriginalAction(_:)) {
+            return dualPaneVC.activePaneVC.canShowOriginal()
         }
         if menuItem.action == #selector(MainWindowController.setSortKeyAction(_:)) {
             guard let key = SortMenuBuilder.sortKey(forTag: menuItem.tag),
