@@ -64,6 +64,13 @@ enum FmgrTheme {
         dark: NSColor(white: 1.0, alpha: 0.16),
         light: NSColor(white: 1.0, alpha: 0.90)
     )
+    // Neutral button surface: quiet at rest, brighter on hover, sunken while pressed.
+    static let controlFill = adaptive(dark: NSColor(white: 1, alpha: 0.08), light: NSColor(white: 1, alpha: 0.72))
+    static let controlHoverFill = adaptive(dark: NSColor(white: 1, alpha: 0.13), light: NSColor(white: 1, alpha: 0.90))
+    static let controlPressedFill = adaptive(dark: NSColor(white: 1, alpha: 0.04), light: NSColor(white: 0, alpha: 0.06))
+    static let controlDisabledFill = adaptive(dark: NSColor(white: 1, alpha: 0.04), light: NSColor(white: 1, alpha: 0.36))
+    static let controlBorder = adaptive(dark: NSColor(white: 1, alpha: 0.16), light: NSColor(white: 0, alpha: 0.12))
+    static let controlLip = adaptive(dark: NSColor(white: 1, alpha: 0.10), light: NSColor(white: 1, alpha: 0.90))
     static let cobaltSoft = adaptive(
         dark: NSColor(hex: 0x0880F7, alpha: 0.18),
         light: NSColor(hex: 0x0880F7, alpha: 0.10)

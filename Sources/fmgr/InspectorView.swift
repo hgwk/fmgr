@@ -35,7 +35,9 @@ final class InspectorView: NSView {
     var folderSizeState: FolderSizeDisplayState = .idle
     let gitRow = NSStackView()
     let gitValueLabel = NSTextField(labelWithString: "")
+    let gitValueStack = NSStackView()
     let gitStatusButton = InspectorCalcButton(title: "Check Status")
+    var gitCheckButtonWidth: CGFloat = 0
     private(set) var gitStatusState: GitStatusDisplayState = .hidden
     let actionsSeparator = FmgrTheme.hairlineView(horizontal: true)
     let actionBar = NSStackView()
@@ -64,6 +66,11 @@ final class InspectorView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is unavailable")
+    }
+
+    override func layout() {
+        updateGitRowLayout()
+        super.layout()
     }
 
     /// Git has its own row with an on-demand status button, so it is left out of the rich info rows.
@@ -104,6 +111,7 @@ final class InspectorView: NSView {
             gitStatusButton.isHidden = false
         }
         gitValueLabel.toolTip = gitValueLabel.stringValue
+        updateGitRowLayout()
     }
 
     func updateFolderSize(_ state: FolderSizeDisplayState) {

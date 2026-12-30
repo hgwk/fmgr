@@ -32,11 +32,28 @@ extension InspectorView {
         gitValueLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         gitStatusButton.target = self; gitStatusButton.action = #selector(checkGitStatusClicked)
         gitStatusButton.toolTip = "Run git status (content filters configured by this repository may run)"
-        let valueStack = NSStackView(views: [gitValueLabel, gitStatusButton])
-        valueStack.orientation = .vertical; valueStack.alignment = .leading; valueStack.spacing = 3
+        gitValueStack.setViews([gitValueLabel, gitStatusButton], in: .leading)
+        gitValueStack.orientation = .vertical; gitValueStack.alignment = .leading; gitValueStack.spacing = 4
         gitRow.orientation = .horizontal; gitRow.alignment = .firstBaseline; gitRow.spacing = 8
-        gitRow.setViews([keyLabel, valueStack], in: .leading)
+        gitRow.setViews([keyLabel, gitValueStack], in: .leading)
         gitRow.isHidden = true
+        gitCheckButtonWidth = gitStatusButton.intrinsicContentSize.width
+    }
+
+    /// Puts the status button beside the branch when the whole branch name fits, otherwise on a second line.
+    func updateGitRowLayout() {
+        guard bounds.width > 0 else { return }
+        // Panel insets (14) + content insets (28) + key column (72) + key gap (8).
+        let available = bounds.width - 122
+        // Measured with the resting title, so the row never reflows when a check starts.
+        let needed = gitValueLabel.intrinsicContentSize.width + 8 + gitCheckButtonWidth
+        let orientation: NSUserInterfaceLayoutOrientation = needed <= available ? .horizontal : .vertical
+        guard gitValueStack.orientation != orientation else { return }
+        gitValueStack.orientation = orientation
+        gitValueStack.alignment = orientation == .horizontal ? .firstBaseline : .leading
+        gitValueStack.spacing = orientation == .horizontal ? 8 : 4
+        // A horizontal stack does not expose its text baseline, so one-line rows line up by center instead.
+        gitRow.alignment = orientation == .horizontal ? .centerY : .firstBaseline
     }
 
     func makeRow(key: String, value: String, tooltip: String?) -> NSView {

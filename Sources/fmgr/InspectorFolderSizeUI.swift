@@ -18,7 +18,6 @@ extension InspectorView {
         folderSizeButton.target = self
         folderSizeButton.action = #selector(calculateFolderSizeClicked)
         folderSizeButton.toolTip = "Calculate recursive size of local files in this folder"
-        folderSizeButton.refreshAppearance()
 
         folderSizeValueLabel.font = FmgrTheme.monoDigit(size: 11)
         folderSizeValueLabel.textColor = .labelColor
@@ -46,42 +45,53 @@ extension InspectorView {
     }
 }
 
+/// Quiet 18pt button that sits on a metadata row and lines its text up with the row's key label.
 @MainActor
-final class InspectorCalcButton: NSButton {
+final class InspectorCalcButton: InspectorSurfaceButton {
+    private static let height: CGFloat = 18
+    private let labelView = NonInteractiveLabel(labelWithString: "")
+
     init(title: String) {
-        super.init(frame: .zero)
+        super.init(cornerRadius: 5)
+        labelView.font = .systemFont(ofSize: 10.5, weight: .medium)
+        labelView.textColor = .labelColor
+        labelView.alignment = .center
+        labelView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(labelView)
         self.title = title
-        isBordered = false
-        wantsLayer = true
-        font = .systemFont(ofSize: 10.5, weight: .medium)
-        alignment = .center
-        setButtonType(.momentaryPushIn)
         translatesAutoresizingMaskIntoConstraints = false
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
-        heightAnchor.constraint(equalToConstant: 20).isActive = true
-        widthAnchor.constraint(greaterThanOrEqualToConstant: 68).isActive = true
-        refreshAppearance()
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: Self.height),
+            labelView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            labelView.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
     }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+    /// Routed to the hosted label; the cell's own title stays empty so text is never drawn twice.
+    override var title: String {
+        get { labelView.stringValue }
+        set {
+            labelView.stringValue = newValue
+            setAccessibilityTitle(newValue)
+            invalidateIntrinsicContentSize()
+        }
+    }
 
     override var intrinsicContentSize: NSSize {
-        let base = super.intrinsicContentSize
-        return NSSize(width: max(68, base.width + 16), height: 20)
+        NSSize(width: max(44, ceil(labelView.intrinsicContentSize.width) + 16), height: Self.height)
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        refreshAppearance()
+    override var firstBaselineOffsetFromTop: CGFloat {
+        (Self.height - labelView.intrinsicContentSize.height) / 2 + labelView.firstBaselineOffsetFromTop
     }
 
-    func refreshAppearance() {
-        contentTintColor = FmgrTheme.accentText
-        layer?.cornerRadius = 5
-        layer?.borderWidth = 0.5
-        layer?.backgroundColor = FmgrTheme.cgColor(FmgrTheme.cobaltSoft, for: effectiveAppearance)
-        layer?.borderColor = FmgrTheme.cgColor(FmgrTheme.cobalt.withAlphaComponent(0.35), for: effectiveAppearance)
+    override var lastBaselineOffsetFromBottom: CGFloat {
+        (Self.height - labelView.intrinsicContentSize.height) / 2 + labelView.lastBaselineOffsetFromBottom
     }
+}
+
+private final class NonInteractiveLabel: NSTextField {
+    nonisolated override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
