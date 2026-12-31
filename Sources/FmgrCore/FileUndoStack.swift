@@ -14,12 +14,14 @@ public enum CreatedItemKind: String, Equatable, Sendable {
     case copy
     case createFolder
     case createZip
+    case extract
 
     public var menuTitle: String {
         switch self {
         case .copy: return "Copy"
         case .createFolder: return "New Folder"
         case .createZip: return "Create Zip"
+        case .extract: return "Extract"
         }
     }
 }
@@ -81,7 +83,7 @@ public struct LocalFileUndoExecutor: FileUndoExecutor {
     }
 }
 
-/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, Create Zip, and Replace.
+/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, Create Zip, Extract, and Replace.
 public struct FileUndoStack: Equatable, Sendable {
     public static let defaultMaxDepth = 50
 

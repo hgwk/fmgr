@@ -122,7 +122,7 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
   `.meta.json` sidecars. Multi-select (`⌘A` / `⌥⌘A` /
   `Esc`), Finder-compatible clipboard
   (`⌘C` / `⌘V` / `⌥⌘V`), collision-safe Undo/Redo (`⌘Z` / `⇧⌘Z` for rename,
-  move, trash, copy, new folder, and zip creation, with Trash undo persisted across restarts), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
+  move, trash, copy, new folder, zip creation, and extraction, with Trash undo persisted across restarts), 1-click **Save Web Copy (2048px JPEG)** (`ImageIO`, never
   upscales), bidirectional drag-and-drop with Finder and external
   apps (`Option`-drag copies), cached icons, and `Space` Quick Look. Typing the start
   of a filename selects it in all three views (Grid takes directly typed characters
@@ -140,6 +140,14 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
 - **Duplicate & New Folder with Selection:** `File` menu, context menu, or `⇧⌘P`. Copies
   the selected items beside the originals, or moves them into a newly named folder.
   Undo a new folder with two `⌘Z`: the first moves the items back, the second removes it.
+- **Compress & Extract Here:** `File` menu, context menu, or `⇧⌘P`. `Compress` makes
+  `name.zip`, or `Archive.zip` for several items. `Extract Here` opens `.zip`, `.tar`,
+  `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, and `.tar.xz`/`.txz`: a single top-level item lands
+  directly, several land in a folder named after the archive. Nothing is overwritten, and one
+  `⌘Z` moves the result to the Trash. Before writing anything it rejects paths outside the
+  folder, links and special files, more than 10,000 items, or more than 2 GiB. Apps and
+  frameworks often contain links, so open those archives in Finder. The download quarantine is
+  copied to every extracted file. Password-protected archives are not supported.
 - **Quick Jump (`⌘K` / `⌘P`), In-Folder Find (`⌘F`) & Recent Changes (`⇧⌘J`):**
   Floating frecency + bookmark fuzzy jumper (`⇧⌘G` prefills the current folder;
   `↩` active tab, `⌘↩` new tab, `⌥↩` other pane), instant per-pane in-memory
@@ -281,10 +289,11 @@ guide automatically with no stale skill copy.
 | Select by Pattern (substring or `*`/`?` glob) | `⌥⌘F` |
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Duplicate / New Folder with Selection… | `File` / context menu |
+| Compress / Extract Here | `File` / context menu |
 | Quick Look | `Space` |
 | Select by typing a filename prefix (List / Column / Grid) | Type letters |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
-| Undo / Redo file operation (rename, move, trash, copy, new folder, zip) | `⌘Z` / `⇧⌘Z` |
+| Undo / Redo file operation (rename, move, trash, copy, new folder, zip, extract) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
 | Copy Filename Only (one name per line) | `File` / context menu |

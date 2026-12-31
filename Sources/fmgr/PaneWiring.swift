@@ -19,6 +19,7 @@ extension PaneViewController {
             self?.onSendToTerminalPane?(urls)
         }
         let showOriginal: @MainActor () -> Void = { [weak self] in self?.showOriginal(targets) }
+        let extractHere: @MainActor () -> Void = { [weak self] in self?.extractArchive(targets) }
         return ContextMenuBuilder.entryMenu(.init(
             entries: targets,
             isFolderPinned: { [weak self] path in self?.session.isFolderPinned(path) ?? false },
@@ -44,6 +45,8 @@ extension PaneViewController {
             },
             duplicate: { [weak self] in self?.duplicateItems(targets) },
             newFolderWithSelection: { [weak self] in self?.createFolderWithItems(targets) },
+            compress: { [weak self] in self?.compressItems(targets) },
+            extractHere: canExtractArchive(targets) ? extractHere : nil,
             rename: { [weak self] in self?.renameSelected() },
             trash: { [weak self] in self?.trashSelected() },
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },

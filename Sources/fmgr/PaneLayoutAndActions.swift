@@ -191,7 +191,7 @@ extension PaneViewController {
         }
     }
 
-    private func sharedParent(of urls: [URL]) -> URL? {
+    func sharedParent(of urls: [URL]) -> URL? {
         let parents = Set(urls.map { DirectoryHistory.normalize($0.deletingLastPathComponent().path) })
         guard let parent = parents.first else { return nil }
         guard parents.count == 1 else {
@@ -203,7 +203,7 @@ extension PaneViewController {
 
     /// Reloads and selects `items`. Column View opens a selected folder, so the current folder can be one of the
     /// `leaving` items; go back to `folder` then, because the item may also have just moved away.
-    private func showNewItems(_ items: [URL], in folder: URL, leaving: [URL]) {
+    func showNewItems(_ items: [URL], in folder: URL, leaving: [URL]) {
         if let current = session.activeTab(in: side)?.currentPath,
            leaving.contains(where: { FileOperations.isDescendant(URL(fileURLWithPath: current), of: $0) }) {
             session.navigate(to: folder.path, in: side)

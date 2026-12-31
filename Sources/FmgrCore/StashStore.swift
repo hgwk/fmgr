@@ -128,11 +128,16 @@ public struct StashState: Equatable, Sendable {
             stagedNames.append(stagedURL.lastPathComponent)
         }
 
+        try writeZip(names: stagedNames, in: stagingDir, followingListedLinks: true, to: destinationURL)
+    }
+
+    /// Archives `names` from `directory`. Shared by the Stash and `ArchiveService.compress`.
+    static func writeZip(names: [String], in directory: URL, followingListedLinks: Bool = false, to destinationURL: URL) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
-        process.currentDirectoryURL = stagingDir
-        process.arguments = ["-H", "-c", "--format", "zip", "-s", #",^\./,,S"#, "-f", destinationURL.path]
-            + stagedNames.map { "./" + $0 }
+        process.currentDirectoryURL = directory
+        process.arguments = (followingListedLinks ? ["-H"] : []) + ["-c", "--format", "zip", "-s", #",^\./,,S"#, "-f", destinationURL.path]
+            + names.map { "./" + $0 }
         // Apps launched from Finder have no locale, and bsdtar then stores non-ASCII names garbled.
         process.environment = ProcessInfo.processInfo.environment
             .merging(["LC_ALL": "en_US.UTF-8"]) { _, utf8 in utf8 }
@@ -141,11 +146,12 @@ public struct StashState: Equatable, Sendable {
         process.standardOutput = FileHandle.nullDevice
         try process.run()
 
-        // Drain stderr while bsdtar runs: a full pipe buffer would block it forever.
+        // Drain stderr while bsdtar runs: a full pipe buffer would block it forever. A dedicated thread always starts,
+        // even when callers block every pool thread.
         let errBuffer = StderrBuffer()
         let drained = DispatchGroup()
         drained.enter()
-        DispatchQueue.global(qos: .userInitiated).async {
+        Thread.detachNewThread {
             errBuffer.set(errPipe.fileHandleForReading.readDataToEndOfFile())
             drained.leave()
         }
@@ -153,7 +159,7 @@ public struct StashState: Equatable, Sendable {
         drained.wait()
 
         guard process.terminationStatus == 0 else {
-            try? fm.removeItem(at: destinationURL)
+            try? FileManager.default.removeItem(at: destinationURL)
             let errText = String(decoding: errBuffer.snapshot(), as: UTF8.self)
             throw StashError.zipFailed(exitCode: process.terminationStatus, message: errText)
         }

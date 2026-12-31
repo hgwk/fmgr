@@ -98,8 +98,12 @@ extension MainWindowController: NSMenuItemValidation {
             return true
         }
         if menuItem.action == #selector(MainWindowController.duplicateAction(_:))
-            || menuItem.action == #selector(MainWindowController.newFolderWithSelectionAction(_:)) {
+            || menuItem.action == #selector(MainWindowController.newFolderWithSelectionAction(_:))
+            || menuItem.action == #selector(MainWindowController.compressAction(_:)) {
             return canActOnSelection()
+        }
+        if menuItem.action == #selector(MainWindowController.extractHereAction(_:)) {
+            return canActOnSelection() && dualPaneVC.activePaneVC.canExtractArchive()
         }
         if menuItem.action == #selector(MainWindowController.copyToOtherPaneAction(_:))
             || menuItem.action == #selector(MainWindowController.moveToOtherPaneAction(_:)) {

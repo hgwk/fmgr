@@ -42,7 +42,7 @@ public enum FileOperations {
         }
     }
 
-    private static func splitName(_ name: String) -> (stem: String, ext: String) {
+    static func splitName(_ name: String) -> (stem: String, ext: String) {
         let ns = name as NSString
         // Preserve leading dot for dotfiles without an additional extension (e.g. ".gitignore").
         if name.hasPrefix(".") && !name.dropFirst().contains(".") {

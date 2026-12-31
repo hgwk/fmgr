@@ -52,6 +52,9 @@ enum ContextMenuBuilder {
         let addToStash: @MainActor () -> Void
         let duplicate: @MainActor () -> Void
         let newFolderWithSelection: @MainActor () -> Void
+        let compress: @MainActor () -> Void
+        /// Nil unless the target is a single supported archive.
+        let extractHere: (@MainActor () -> Void)?
         let rename: @MainActor () -> Void
         let trash: @MainActor () -> Void
         let togglePinFolder: @MainActor (String) -> Void
@@ -153,6 +156,10 @@ enum ContextMenuBuilder {
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Duplicate", symbol: "plus.rectangle.on.rectangle", handler: actions.duplicate))
         menu.addItem(MenuActionItem(title: "New Folder with Selection…", symbol: "folder.badge.plus", handler: actions.newFolderWithSelection))
+        menu.addItem(MenuActionItem(title: "Compress", symbol: "archivebox", handler: actions.compress))
+        if let extractHere = actions.extractHere {
+            menu.addItem(MenuActionItem(title: "Extract Here", symbol: "doc.zipper", handler: extractHere))
+        }
         let renameTitle = single != nil ? "Rename…" : "Rename \(actions.entries.count) Items…"
         menu.addItem(MenuActionItem(title: renameTitle, symbol: "pencil", handler: actions.rename))
         menu.addItem(MenuActionItem(title: "Move to Trash", symbol: "trash", handler: actions.trash))
