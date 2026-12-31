@@ -176,6 +176,8 @@ fmgr .                                 # Open current directory (-n new tab, -s 
 fmgr -n /path/to/report.pdf --from agent --note "final draft"
                                        # Open parent folder, pre-select file, attach inbox metadata
 fmgr -s ~/Downloads                    # Open in the other split pane
+find . -maxdepth 1 -name '*.pdf' -print0 | fmgr select -0 -
+                                       # Select items of one folder together (or: select <path>...)
 cd "$(fmgr j work)"                    # Jump via frecency/bookmark fuzzy match (--list, --open, -n N)
 
 fmgr ws                                # List workspaces (ws list --json)

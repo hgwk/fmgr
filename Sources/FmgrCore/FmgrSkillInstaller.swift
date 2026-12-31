@@ -103,6 +103,7 @@ public enum FmgrSkillInstaller {
       Passing a file path opens its parent folder with that file pre-selected.
     - `fmgr -n <path> --from <agent> --note "<memo>"` — also record sender and memo in the user's RX Inbox.
     - `fmgr -s <path>` — open `<path>` in the opposite split pane.
+    - `fmgr select -n <path>...` — select several items of one folder together (`-0 -` reads NUL-delimited paths from stdin).
     - `fmgr <path>` — replace the active tab's directory (use only when asked).
 
     ## Read live GUI context (never launches GUI; exits 1 if not running)

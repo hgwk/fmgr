@@ -34,6 +34,7 @@ The `fmgr` binary runs in CLI mode whenever non-LaunchServices arguments are pas
 
 - `fmgr` — launch GUI app
 - `fmgr [open] [path] [-n|--new-tab] [-s|--split] [--from <sender>] [--note <memo>]` — open directory (or file's parent directory with `selectPath`), optionally recording sender/memo metadata in the clickable RX LED inbox popover (max 10)
+- `fmgr select [-n] [-s] [--from <sender>] [--note <memo>] <path>...` / `fmgr select [options] [-0|--null] -` — open one folder and select several of its items together; `-` reads paths from stdin, one per line or NUL-delimited with `-0` (e.g. `find . -maxdepth 1 -name '*.pdf' -print0 | fmgr select -0 -`). Relative paths resolve against the current directory. All paths must share one parent folder; missing paths are listed on stderr and skipped, and it exits 1 when none exist. Hidden or folded items are not selected (the pane status says how many were). Launches the GUI if needed.
 - `fmgr jump|j <query> [--list|--open] [-n N]` — top frecency/bookmark fuzzy match (supports `cd "$(fmgr j work)"`)
 - `fmgr ws|workspaces [list] [--json]` — list workspaces
 - `fmgr ws switch <target>` / `fmgr switch <target>` — switch by 1-based index, emoji badge, or name

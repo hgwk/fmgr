@@ -52,8 +52,8 @@ final class RemoteCommandListener {
         let kind: AgentActivityLED.Kind = command.action == .activityPing ? .read : .action
         windowController?.dualPaneVC.activePaneVC.pulseAgentActivity(kind: kind, summary: command.descriptionSummary)
 
-        if let recordPath = command.selectPath ?? command.path,
-           command.action == .open || command.action == .addBookmark || command.action == .removeBookmark {
+        if let recordPath = command.selectPath ?? command.selectPaths?.first ?? command.path,
+           command.action == .open || command.action == .selectPaths || command.action == .addBookmark || command.action == .removeBookmark {
             dropHistory.record(
                 path: recordPath,
                 sender: command.from,
@@ -68,12 +68,15 @@ final class RemoteCommandListener {
             break
         case .open:
             guard let path = command.path else { return }
-            if command.split { windowController?.dualPaneVC.openInOtherPane(url: URL(fileURLWithPath: path)) }
-            else if command.newTab { session.openTab(path: path, in: session.activePaneSide) }
-            else { session.navigate(to: path, in: session.activePaneSide) }
+            openFolder(path, for: command, in: session)
             if let selectPath = command.selectPath {
                 session.setSelectedPath(selectPath, in: session.activePaneSide)
             }
+            session.saveNow(); activateWindow()
+        case .selectPaths:
+            guard let folder = command.path, let paths = command.selectPaths, !paths.isEmpty else { return }
+            openFolder(folder, for: command, in: session)
+            windowController?.dualPaneVC.activePaneVC.reloadAndSelect(paths)
             session.saveNow(); activateWindow()
         case .addBookmark:
             guard let path = command.path else { return }
@@ -150,6 +153,12 @@ final class RemoteCommandListener {
             windowController?.enableCompareMode()
             activateWindow()
         }
+    }
+
+    private func openFolder(_ path: String, for command: RemoteCommand, in session: SessionController) {
+        if command.split { windowController?.dualPaneVC.openInOtherPane(url: URL(fileURLWithPath: path)) }
+        else if command.newTab { session.openTab(path: path, in: session.activePaneSide) }
+        else { session.navigate(to: path, in: session.activePaneSide) }
     }
 
     /// `fmgr bm add|rm --ws`: another workspace's bookmarks. No workspace switch and no window raise;

@@ -163,6 +163,8 @@ fmgr .                                 # 현재 폴더 열기 (-n 새 탭, -s �
 fmgr -n /path/to/report.pdf --from agent --note "final draft"
                                        # 파일 선택 열기 + 수신함(--from/--note) 메타데이터 기록
 fmgr -s ~/Downloads                    # 반대 패인에 열기
+find . -maxdepth 1 -name '*.pdf' -print0 | fmgr select -0 -
+                                       # 한 폴더의 여러 항목을 함께 선택 (또는 select <path>...)
 cd "$(fmgr j work)"                    # frecency/북마크 퍼지 점프 (--list, --open, -n N)
 
 fmgr ws                                # 워크스페이스 목록 (ws list --json)

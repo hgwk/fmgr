@@ -10,6 +10,9 @@ enum FmgrCLIUsage {
       fmgr                                    Launch the GUI app
       fmgr [open] [path] [-n] [-s] [--from S] [--note M]
                                               Open path (-n new tab, -s other pane, optional inbox metadata)
+      fmgr select [-n] [-s] [--from S] [--note M] <path>... | [-0] -
+                                              Select items of one folder together; '-' reads paths from stdin
+                                              (one per line, or NUL-delimited with -0)
       fmgr jump|j <query> [--list|--open] [-n N]
                                               Top frecency/bookmark match (e.g. cd "$(fmgr j work)")
       fmgr ws|workspaces [list] [--json]      List workspaces

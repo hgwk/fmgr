@@ -44,12 +44,15 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case resetTab
         case activityPing
         case diff
+        case selectPaths
     }
 
     public let action: Action
     public let path: String?
     public let secondaryPath: String?
     public let selectPath: String?
+    /// Items of the folder `path` to select together (`selectPaths` action).
+    public let selectPaths: [String]?
     public let newTab: Bool
     public let split: Bool
     public let workspaceQuery: String?
@@ -71,6 +74,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         path: String? = nil,
         secondaryPath: String? = nil,
         selectPath: String? = nil,
+        selectPaths: [String]? = nil,
         newTab: Bool = false,
         split: Bool = false,
         workspaceQuery: String? = nil,
@@ -91,6 +95,7 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         self.path = path
         self.secondaryPath = secondaryPath
         self.selectPath = selectPath
+        self.selectPaths = selectPaths
         self.newTab = newTab
         self.split = split
         self.workspaceQuery = workspaceQuery
@@ -133,6 +138,11 @@ public struct RemoteCommand: Codable, Equatable, Sendable {
         case .diff:
             let right = secondaryPath.map(DirectoryHistory.displayTitle(for:)) ?? ""
             base = "diff \(leaf ?? "") ↔ \(right)".trimmingCharacters(in: .whitespaces)
+        case .selectPaths:
+            let paths = selectPaths ?? []
+            base = paths.count == 1
+                ? "select \(DirectoryHistory.displayTitle(for: paths[0]))"
+                : "select \(paths.count) items in \(leaf ?? "")".trimmingCharacters(in: .whitespaces)
         }
         if let from = from?.trimmingCharacters(in: .whitespacesAndNewlines), !from.isEmpty {
             base += " · \(from)"

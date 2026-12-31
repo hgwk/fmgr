@@ -4,6 +4,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case help
     case version
     case open(path: String, newTab: Bool, split: Bool, from: String? = nil, note: String? = nil)
+    case select(source: FmgrCLISelectSource, newTab: Bool, split: Bool, from: String? = nil, note: String? = nil)
     case jump(query: String, list: Bool, open: Bool, limit: Int)
     case recent(limit: Int, json: Bool)
     case current(json: Bool)
@@ -47,6 +48,7 @@ public enum FmgrCLICommand: Equatable, Sendable {
         case "-h", "--help", "help": return .help
         case "-v", "--version", "version": return .version
         case "open": return try parseOpen(rest, cwd: currentDirectory)
+        case "select": return try FmgrCLISelectActions.parseArgs(rest)
         case "jump", "j": return try parseJump(rest)
         case "recent": return try parseRecent(rest)
         case "current": return try parseCurrent(rest)

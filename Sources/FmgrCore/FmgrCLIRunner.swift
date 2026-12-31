@@ -20,6 +20,7 @@ public struct FmgrCLIEnvironment: Sendable {
     public let isGUIRunning: @Sendable () -> Bool
     public let sendRemote: @Sendable (RemoteCommand) -> Bool
     public let launchGUI: @Sendable () -> Bool
+    public let readStandardInput: @Sendable () -> Data
 
     public init(
         store: SessionStore = SessionStore(),
@@ -28,7 +29,8 @@ public struct FmgrCLIEnvironment: Sendable {
         currentDirectory: String = FileManager.default.currentDirectoryPath,
         isGUIRunning: @escaping @Sendable () -> Bool = { false },
         sendRemote: @escaping @Sendable (RemoteCommand) -> Bool = { _ in false },
-        launchGUI: @escaping @Sendable () -> Bool = { false }
+        launchGUI: @escaping @Sendable () -> Bool = { false },
+        readStandardInput: @escaping @Sendable () -> Data = { FileHandle.standardInput.readDataToEndOfFile() }
     ) {
         self.store = store
         self.liveStateURL = liveStateURL
@@ -37,6 +39,7 @@ public struct FmgrCLIEnvironment: Sendable {
         self.isGUIRunning = isGUIRunning
         self.sendRemote = sendRemote
         self.launchGUI = launchGUI
+        self.readStandardInput = readStandardInput
     }
 }
 
@@ -65,6 +68,8 @@ public enum FmgrCLIRunner {
         case let .diff(_, _, recursive, json): return !recursive && !json
         case .help, .version, .recent, .current, .selection, .tabs, .workspacesList, .bookmarksList, .skill:
             return false
+        // Takes the lock itself, after reading standard input.
+        case .select: return false
         }
     }
 
@@ -76,6 +81,8 @@ public enum FmgrCLIRunner {
             return FmgrCLIResult(exitCode: 0, stdout: "fmgr \(FmgrCLICommand.versionString)\n")
         case let .open(path, newTab, split, from, note):
             return try dispatchOpen(path: path, newTab: newTab, split: split, from: from, note: note, env: env)
+        case let .select(source, newTab, split, from, note):
+            return try FmgrCLISelectActions.handle(source: source, newTab: newTab, split: split, from: from, note: note, env: env)
         case let .jump(query, list, open, limit):
             return try handleJump(query: query, list: list, open: open, limit: limit, env: env)
         case let .recent(limit, json):

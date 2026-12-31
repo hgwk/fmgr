@@ -65,6 +65,13 @@ public struct BatchRenamePreviewRow: Equatable, Sendable {
     }
 }
 
+/// One proposed name before collision checks.
+struct BatchRenameProposal {
+    let entry: FileEntry
+    let name: String
+    let validationError: String?
+}
+
 public enum BatchRenameError: Error, LocalizedError, Equatable, Sendable {
     case hasConflicts(String)
 
@@ -106,14 +113,8 @@ public enum BatchRenamePlanner {
         }
 
         let dateToken = rule.prependDate ? formattedDateToken(for: date) : ""
-        let normalizedExisting: [String: Set<String>] = Dictionary(
-            uniqueKeysWithValues: existingNamesInParent.map { url, names in
-                (DirectoryHistory.normalize(url.path), Set(names.map(collisionKey)))
-            }
-        )
-
-        var draftRows: [(entry: FileEntry, parentKey: String, proposed: String, destURL: URL, validationError: String?)] = []
-        draftRows.reserveCapacity(entries.count)
+        var proposals: [BatchRenameProposal] = []
+        proposals.reserveCapacity(entries.count)
 
         for (index, entry) in entries.enumerated() {
             let (stemRaw, ext) = splitName(entry.name, isTraversableDirectory: entry.isTraversableDirectory)
@@ -139,16 +140,35 @@ public enum BatchRenamePlanner {
             }
 
             let proposed = ext.isEmpty ? stem : "\(stem).\(ext)"
-            let parentURL = entry.url.deletingLastPathComponent()
-            let parentKey = DirectoryHistory.normalize(parentURL.path)
-            let destURL = parentURL.appendingPathComponent(proposed)
-            let changed = proposed != entry.name
             var validationError: String?
-            if changed {
+            if proposed != entry.name {
                 do { _ = try FileOperations.validateFileName(proposed) }
                 catch { validationError = error.localizedDescription }
             }
-            draftRows.append((entry, parentKey, proposed, destURL, validationError))
+            proposals.append(BatchRenameProposal(entry: entry, name: proposed, validationError: validationError))
+        }
+        return (previewRows(for: proposals, existingNamesInParent: existingNamesInParent), nil)
+    }
+
+    /// Shared collision check for every way of proposing names (rules or an edited name list).
+    static func previewRows(
+        for proposals: [BatchRenameProposal],
+        existingNamesInParent: [URL: Set<String>]
+    ) -> [BatchRenamePreviewRow] {
+        let normalizedExisting: [String: Set<String>] = Dictionary(
+            uniqueKeysWithValues: existingNamesInParent.map { url, names in
+                (DirectoryHistory.normalize(url.path), Set(names.map(collisionKey)))
+            }
+        )
+        let draftRows = proposals.map { item in
+            let parentURL = item.entry.url.deletingLastPathComponent()
+            return (
+                entry: item.entry,
+                parentKey: DirectoryHistory.normalize(parentURL.path),
+                proposed: item.name,
+                destURL: parentURL.appendingPathComponent(item.name),
+                validationError: item.validationError
+            )
         }
 
         var movingSourcesByParent: [String: Set<String>] = [:]
@@ -164,7 +184,7 @@ public enum BatchRenamePlanner {
             }
         }
 
-        let rows = draftRows.map { item -> BatchRenamePreviewRow in
+        return draftRows.map { item -> BatchRenamePreviewRow in
             let changed = item.proposed != item.entry.name
             var error = item.validationError
             if changed && error == nil {
@@ -190,7 +210,6 @@ public enum BatchRenamePlanner {
                 isChanged: changed
             )
         }
-        return (rows, nil)
     }
 
     /// Two-phase rename via hidden temp names in each item's own parent folder so swaps and chained bumps succeed safely.
