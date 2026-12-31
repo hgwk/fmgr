@@ -21,6 +21,7 @@ final class ColumnViewController: NSViewController {
     var hideIdenticalInCompare = false
     var activeFoldedVersionCount = 0
     private var loadGeneration = 0
+    private var loadTask: Task<Void, Never>?
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
     private var showHidden = false
@@ -138,17 +139,33 @@ final class ColumnViewController: NSViewController {
         let generation = loadGeneration
 
         let chain = ancestorChain(for: currentPath)
-        Task.detached(priority: .userInitiated) { [sortKey, sortAscending, showHidden] in
+        let knownTags = FinderTagLoader.knownTags(in: columns.flatMap(\.entries) + activeColumnAllEntries)
+        loadTask?.cancel()
+        loadTask = Task.detached(priority: .userInitiated) { [sortKey, sortAscending, showHidden] in
             let engine = LocalFileSystemEngine()
             var loaded: [(path: String, entries: [FileEntry], highlight: String?, error: String?)] = []
+            var untagged: [Int] = []
             for (idx, dirPath) in chain.enumerated() {
                 let raw: [FileEntry]; let err: String?
                 do { raw = try engine.contents(of: URL(fileURLWithPath: dirPath), includeHidden: showHidden); err = nil }
                 catch { raw = []; err = error.localizedDescription }
-                let sorted = FileEntry.sort(raw, key: sortKey, ascending: sortAscending)
+                let (sorted, tagsAreComplete) = FinderTagLoader.loadQuickly(
+                    FileEntry.sort(raw, key: sortKey, ascending: sortAscending), in: URL(fileURLWithPath: dirPath), known: knownTags
+                )
+                if !tagsAreComplete { untagged.append(idx) }
                 loaded.append((dirPath, sorted, idx + 1 < chain.count ? chain[idx + 1] : nil, err))
             }
-            await MainActor.run { [weak self] in
+            await MainActor.run { [weak self, loaded] in
+                guard let self, self.loadGeneration == generation else { return }
+                self.render(loadedColumns: loaded)
+            }
+            var hasNewTags = false
+            for idx in untagged {
+                guard let tagged = FinderTagLoader.loadAll(loaded[idx].entries) else { return }
+                if tagged != loaded[idx].entries { loaded[idx].entries = tagged; hasNewTags = true }
+            }
+            guard hasNewTags else { return }
+            await MainActor.run { [weak self, loaded] in
                 guard let self, self.loadGeneration == generation else { return }
                 self.render(loadedColumns: loaded)
             }

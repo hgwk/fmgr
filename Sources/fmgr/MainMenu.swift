@@ -65,6 +65,7 @@ enum MainMenu {
         menu.addItem(item("Extract Here", action: #selector(MainWindowController.extractHereAction(_:)), mods: []))
         menu.addItem(item("Rename…", action: #selector(MainWindowController.renameAction(_:)), key: f2Key, mods: []))
         menu.addItem(item("Move to Trash", action: #selector(MainWindowController.trashAction(_:)), key: backspaceKey, mods: [.command]))
+        menu.addItem(FinderTagMenuBuilder.menuBarSubmenu())
         menu.addItem(.separator())
         menu.addItem(item("Open in Other Pane", action: #selector(MainWindowController.openInOtherPaneAction(_:)), mods: []))
         menu.addItem(item("Copy to Other Pane", action: #selector(MainWindowController.copyToOtherPaneAction(_:)), key: f5Key, mods: []))

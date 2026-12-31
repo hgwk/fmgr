@@ -137,7 +137,7 @@ extension InspectorView {
         rowsStack.spacing = 6
         rowsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, gitRow, richInfoView])
+        let contentStack = NSStackView(views: [previewContainer, nameLabel, kindLabel, headerSep, rowsStack, tagsRow, gitRow, richInfoView])
         contentStack.orientation = .vertical; contentStack.alignment = .centerX; contentStack.spacing = 9
         contentStack.edgeInsets = NSEdgeInsets(top: 16, left: 14, bottom: 16, right: 14)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
@@ -209,6 +209,7 @@ extension InspectorView {
             kindLabel.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             headerSep.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             rowsStack.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
+            tagsRow.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             gitRow.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
             richInfoView.widthAnchor.constraint(equalTo: contentStack.widthAnchor, constant: -28),
 

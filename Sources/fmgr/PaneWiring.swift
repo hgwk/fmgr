@@ -49,6 +49,8 @@ extension PaneViewController {
             extractHere: canExtractArchive(targets) ? extractHere : nil,
             rename: { [weak self] in self?.renameSelected() },
             trash: { [weak self] in self?.trashSelected() },
+            setTag: { [weak self] color, isOn in self?.setTag(color, on: isOn, for: targets) },
+            clearTags: { [weak self] in self?.clearTags(of: targets) },
             togglePinFolder: { [weak self] path in self?.session.togglePinFolder(path) },
             copyPath: { [weak self] in self?.copyCurrentOrSelectedPaths(targets) },
             copyRelativePath: { [weak self] in self?.copyRelativePaths(targets) },

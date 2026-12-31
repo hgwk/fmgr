@@ -140,6 +140,10 @@ to the app binary so CLI commands run instantaneously without booting AppKit.
 - **Duplicate & New Folder with Selection:** `File` menu, context menu, or `⇧⌘P`. Copies
   the selected items beside the originals, or moves them into a newly named folder.
   Undo a new folder with two `⌘Z`: the first moves the items back, the second removes it.
+- **Finder tags:** Colored dots in every view, a `Tags` row in the Inspector, and a `Tags`
+  submenu in the `File` and context menus. Custom tags and their colors are kept, and `⌘Z`
+  restores each item's previous tags. `tag:red` in `⌘F` or `⇧⌘F` finds tagged items; a bare
+  `tag:` finds every tagged item. Press `⌘R` to see tags changed in Finder.
 - **Compress & Extract Here:** `File` menu, context menu, or `⇧⌘P`. `Compress` makes
   `name.zip`, or `Archive.zip` for several items. `Extract Here` opens `.zip`, `.tar`,
   `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, and `.tar.xz`/`.txz`: a single top-level item lands
@@ -296,10 +300,11 @@ guide automatically with no stale skill copy.
 | New folder / Rename or Batch Rename / Move to Trash | `⇧⌘N` / `F2` / `⌘⌫` |
 | Duplicate / New Folder with Selection… | `File` / context menu |
 | Compress / Extract Here | `File` / context menu |
+| Finder tags: set / find | `Tags` submenu / `tag:red` in `⌘F` or `⇧⌘F` |
 | Quick Look | `Space` |
 | Select by typing a filename prefix (List / Column / Grid) | Type letters |
 | Copy / Paste / Move Item Here | `⌘C` / `⌘V` / `⌥⌘V` |
-| Undo / Redo file operation (rename, move, trash, copy, new folder, zip, extract) | `⌘Z` / `⇧⌘Z` |
+| Undo / Redo file operation (rename, move, trash, copy, new folder, zip, extract, tags) | `⌘Z` / `⇧⌘Z` |
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Copy Relative Path (bookmark, other pane, or folder) | `File` / context menu |
 | Copy Filename Only (one name per line) | `File` / context menu |

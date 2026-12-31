@@ -52,6 +52,8 @@ final class PaneViewController: NSViewController {
     var onActivatePane: ((PaneSide) -> Void)?
     var onCloseSplit: (() -> Void)?
     var onFilesChanged: (() -> Void)?
+    /// Cancelled by the next load, so tags of a folder the user has left are not read to the end.
+    var loadTask: Task<Void, Never>?
     var onOpenInOtherPane: ((URL) -> Void)?
     var onCopyToOtherPane: (([URL]) -> Void)?
     var onMoveToOtherPane: (([URL]) -> Void)?

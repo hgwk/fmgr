@@ -16,6 +16,7 @@ extension PaneViewController {
         lastLoadedFoldOlderVersions = session.isFoldingOlderVersions; lastLoadedSort = (tab.sortKey, tab.sortAscending)
         lastReloadWasFromWatcher = fromWatcher
         loadError = nil
+        loadTask?.cancel()
 
         if tab.viewMode == .column {
             columnVC.reload(context: SelectionContext(tab: tab), showHidden: tab.showHidden) { [weak self] in
@@ -32,11 +33,14 @@ extension PaneViewController {
         let targetURL = URL(fileURLWithPath: tab.currentPath)
         let includeHidden = tab.showHidden, sortKey = tab.sortKey, ascending = tab.sortAscending
         let dirPath = tab.currentPath
+        let knownTags = FinderTagLoader.knownTags(in: entries)
 
-        Task.detached(priority: .userInitiated) {
+        loadTask = Task.detached(priority: .userInitiated) {
             do {
                 let raw = try LocalFileSystemEngine().contents(of: targetURL, includeHidden: includeHidden)
-                let sorted = FileEntry.sort(raw, key: sortKey, ascending: ascending)
+                let (sorted, tagsAreComplete) = FinderTagLoader.loadQuickly(
+                    FileEntry.sort(raw, key: sortKey, ascending: ascending), in: targetURL, known: knownTags
+                )
                 await MainActor.run { [weak self] in
                     guard let self, self.loadGeneration == generation else { return }
                     self.entries = sorted
@@ -47,6 +51,14 @@ extension PaneViewController {
                     self.onEntriesLoaded?()
                     let selected = self.selectedEntries()
                     if !selected.isEmpty { self.onSelectionUpdated?(selected.map(\.url)) }
+                }
+                guard !tagsAreComplete, let tagged = FinderTagLoader.loadAll(sorted), tagged != sorted else { return }
+                let tags = FinderTagLoader.knownTags(in: tagged)
+                await MainActor.run { [weak self] in
+                    guard let self, self.loadGeneration == generation else { return }
+                    // The user may have changed the sort order meanwhile, so only the tags are taken over.
+                    self.entries = self.entries.map { $0.withTags(tags[$0.path] ?? []) }
+                    self.applyCurrentFilter()
                 }
             } catch {
                 await MainActor.run { [weak self] in

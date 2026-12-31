@@ -57,6 +57,8 @@ enum ContextMenuBuilder {
         let extractHere: (@MainActor () -> Void)?
         let rename: @MainActor () -> Void
         let trash: @MainActor () -> Void
+        let setTag: @MainActor (FinderTagColor, Bool) -> Void
+        let clearTags: @MainActor () -> Void
         let togglePinFolder: @MainActor (String) -> Void
         let copyPath: @MainActor () -> Void
         let copyRelativePath: @MainActor () -> Void
@@ -163,6 +165,7 @@ enum ContextMenuBuilder {
         let renameTitle = single != nil ? "Rename…" : "Rename \(actions.entries.count) Items…"
         menu.addItem(MenuActionItem(title: renameTitle, symbol: "pencil", handler: actions.rename))
         menu.addItem(MenuActionItem(title: "Move to Trash", symbol: "trash", handler: actions.trash))
+        menu.addItem(FinderTagMenuBuilder.contextSubmenu(entries: actions.entries, onSet: actions.setTag, onClear: actions.clearTags))
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Copy Path", symbol: "link", handler: actions.copyPath))
         menu.addItem(MenuActionItem(title: "Copy Relative Path", symbol: "arrow.turn.down.right", handler: actions.copyRelativePath))

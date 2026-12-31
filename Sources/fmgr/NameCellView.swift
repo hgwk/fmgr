@@ -24,12 +24,14 @@ final class ClearTableRowView: NSTableRowView {
 final class NameCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let tagDots = FinderTagDotsView()
     private let versionButton = NSButton()
     private let recentDotView = NSView()
     private let bookmarkBadge = BookmarkIndicatorView()
     private let lockBadgeView = NSImageView()
     private let cloudBadgeView = NSImageView()
     private let diffLabel = NSTextField(labelWithString: "")
+    private var tagGapConstraint: NSLayoutConstraint!
     private var versionWidthConstraint: NSLayoutConstraint!
     private var versionGapConstraint: NSLayoutConstraint!
     private var dotWidthConstraint: NSLayoutConstraint!
@@ -85,7 +87,8 @@ final class NameCellView: NSTableCellView {
         diffLabel.isHidden = true
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
         versionWidthConstraint = versionButton.widthAnchor.constraint(equalToConstant: 0)
-        versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
+        tagGapConstraint = nameField.trailingAnchor.constraint(equalTo: tagDots.leadingAnchor, constant: 0)
+        versionGapConstraint = tagDots.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = versionButton.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         starWidthConstraint = bookmarkBadge.widthAnchor.constraint(equalToConstant: 0)
@@ -94,7 +97,7 @@ final class NameCellView: NSTableCellView {
         lockGapConstraint = bookmarkBadge.trailingAnchor.constraint(equalTo: lockBadgeView.leadingAnchor, constant: 0)
         cloudBadgeWidthConstraint = cloudBadgeView.widthAnchor.constraint(equalToConstant: 0)
         diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, versionButton, recentDotView, bookmarkBadge, lockBadgeView, cloudBadgeView, diffLabel] { addSubview(sub) }
+        for sub in [iconView, nameField, tagDots, versionButton, recentDotView, bookmarkBadge, lockBadgeView, cloudBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -102,6 +105,7 @@ final class NameCellView: NSTableCellView {
             iconView.widthAnchor.constraint(equalToConstant: 16),
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
+            tagGapConstraint, tagDots.centerYAnchor.constraint(equalTo: centerYAnchor),
             versionGapConstraint, nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
             dotGapConstraint, versionButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             versionWidthConstraint, versionButton.heightAnchor.constraint(equalToConstant: 15),
@@ -127,7 +131,10 @@ final class NameCellView: NSTableCellView {
     }
 
     override var backgroundStyle: NSView.BackgroundStyle {
-        didSet { bookmarkBadge.updateBackgroundStyle(backgroundStyle) }
+        didSet {
+            bookmarkBadge.updateBackgroundStyle(backgroundStyle)
+            tagDots.isOnSelection = backgroundStyle == .emphasized
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -145,6 +152,8 @@ final class NameCellView: NSTableCellView {
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
         nameField.stringValue = entry.name
         nameField.textColor = isLockFile ? .tertiaryLabelColor : (entry.isHidden ? .secondaryLabelColor : .labelColor)
+        tagDots.configure(tags: entry.tags)
+        tagGapConstraint.constant = entry.tags.isEmpty ? 0 : -5
         if foldedVersionCount > 0 {
             let text = "+\(foldedVersionCount)"
             versionButton.title = text

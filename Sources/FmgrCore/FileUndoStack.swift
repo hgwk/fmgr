@@ -33,6 +33,7 @@ public enum FileUndoAction: Equatable, Sendable {
     case create(kind: CreatedItemKind, items: [URL], trashed: [FileMoveRecord] = [])
     /// A copy or move batch that replaced at least one existing file.
     case replace(items: [TransferPlacement])
+    case setTags(changes: [FinderTagChange])
 
     public var menuTitle: String {
         switch self {
@@ -41,6 +42,7 @@ public enum FileUndoAction: Equatable, Sendable {
         case .trash: return "Move to Trash"
         case let .create(kind, _, _): return kind.menuTitle
         case .replace: return "Replace"
+        case .setTags: return "Tags"
         }
     }
 }
@@ -65,6 +67,7 @@ public protocol FileUndoExecutor: Sendable {
     func itemExists(at url: URL) -> Bool
     func moveExact(from source: URL, to destination: URL) throws
     func trashItem(at url: URL) throws -> URL?
+    func setTags(_ tags: [FinderTag], at url: URL) throws
 }
 
 public struct LocalFileUndoExecutor: FileUndoExecutor {
@@ -83,7 +86,7 @@ public struct LocalFileUndoExecutor: FileUndoExecutor {
     }
 }
 
-/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, Create Zip, Extract, and Replace.
+/// Collision-safe undo/redo history for Rename, Move, Move to Trash, Copy, New Folder, Create Zip, Extract, Replace, and Tags.
 public struct FileUndoStack: Equatable, Sendable {
     public static let defaultMaxDepth = 50
 
@@ -109,6 +112,8 @@ public struct FileUndoStack: Equatable, Sendable {
             return
         case let .replace(items) where items.isEmpty:
             return
+        case let .setTags(changes) where changes.isEmpty:
+            return
         default:
             break
         }
@@ -130,6 +135,9 @@ public struct FileUndoStack: Equatable, Sendable {
                 updated = .create(kind: kind, items: trashed.reversed().map(\.from), trashed: trashed)
             } else if case let .replace(items) = action {
                 updated = .replace(items: try FileUndoReplace.undo(items, using: ops))
+            } else if case let .setTags(changes) = action {
+                try FinderTagChange.applyAll(changes.map(\.reversed), using: ops)
+                updated = action
             } else {
                 let pairs = inverseMoves(for: action)
                 try validateMoves(pairs, using: ops)
@@ -173,6 +181,9 @@ public struct FileUndoStack: Equatable, Sendable {
                 updated = .create(kind: kind, items: items, trashed: [])
             case let .replace(items):
                 updated = .replace(items: try FileUndoReplace.redo(items, using: ops))
+            case let .setTags(changes):
+                try FinderTagChange.applyAll(changes, using: ops)
+                updated = action
             }
             if case let .trash(newItems) = updated, newItems.isEmpty {
                 return updated
@@ -211,7 +222,7 @@ public struct FileUndoStack: Equatable, Sendable {
             return [FileMoveRecord(from: to, to: from)]
         case let .move(items), let .trash(items):
             return items.reversed().map { FileMoveRecord(from: $0.to, to: $0.from) }
-        case .create, .replace:
+        case .create, .replace, .setTags:
             return []
         }
     }

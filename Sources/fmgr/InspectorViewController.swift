@@ -59,6 +59,7 @@ final class InspectorViewController: NSViewController {
     func show(urls: [URL], showHidden: Bool, force: Bool = false) {
         let normalized = urls.map { URL(fileURLWithPath: DirectoryHistory.normalize($0.path)) }
         if !force && normalized.map(\.path) == currentURLs.map(\.path) {
+            loadTags()
             if currentShowHidden != showHidden {
                 currentShowHidden = showHidden
                 if let lastMetadata {
@@ -80,6 +81,8 @@ final class InspectorViewController: NSViewController {
         let richGen = richLoadGeneration
         inspectorView.updateRichInfo(nil, pdfPageCount: nil)
         inspectorView.updateFolderSize(.idle)
+        inspectorView.tagsRow.show([])
+        loadTags()
 
         guard !normalized.isEmpty else {
             inspectorView.showEmptyState()
@@ -124,6 +127,19 @@ final class InspectorViewController: NSViewController {
                     self.requestThumbnail(for: targetURL, generation: generation)
                 }
                 self.loadRichMetadata(for: targetURL, isDirectory: metadata.isTraversableDirectory, generation: richGen)
+            }
+        }
+    }
+
+    /// Also runs when the same item is shown again, because a reload follows every tag change.
+    private func loadTags() {
+        guard currentURLs.count == 1, let path = currentURLs.first?.path else { return }
+        let generation = loadGeneration
+        Task.detached(priority: .userInitiated) {
+            let tags = FinderTags.read(path: path)
+            await MainActor.run { [weak self] in
+                guard let self, self.loadGeneration == generation else { return }
+                self.inspectorView.tagsRow.show(tags)
             }
         }
     }

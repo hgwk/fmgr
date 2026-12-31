@@ -27,6 +27,8 @@ final class GridItemView: NSCollectionViewItem {
     private let lockBadge = NSImageView()
     private let bookmarkBadge = BookmarkIndicatorView(pointSize: 10)
     private let cloudBadge = NSImageView()
+    private let tagDots = FinderTagDotsView()
+    private var tagTrailingConstraint: NSLayoutConstraint!
     private let versionButton = NSButton()
     private let diffLabel = NSTextField(labelWithString: "")
 
@@ -100,9 +102,11 @@ final class GridItemView: NSCollectionViewItem {
 
         root.addSubview(cardLayerView)
         thumbContainer.addSubview(thumbView)
-        for sub in [thumbContainer, nameLabel, changeDot, lockBadge, bookmarkBadge, cloudBadge, versionButton, diffLabel] { cardLayerView.addSubview(sub) }
+        for sub in [thumbContainer, nameLabel, changeDot, lockBadge, bookmarkBadge, cloudBadge, tagDots, versionButton, diffLabel] { cardLayerView.addSubview(sub) }
 
+        tagTrailingConstraint = tagDots.trailingAnchor.constraint(equalTo: cardLayerView.trailingAnchor, constant: -5)
         NSLayoutConstraint.activate([
+            tagTrailingConstraint, tagDots.centerYAnchor.constraint(equalTo: changeDot.centerYAnchor),
             cardLayerView.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 2),
             cardLayerView.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -2),
             cardLayerView.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
@@ -193,12 +197,13 @@ final class GridItemView: NSCollectionViewItem {
         thumbView.alphaValue = alpha
         view.toolTip = entry.name
         updateBadges(badges)
-
+        tagDots.configure(tags: entry.tags)
         switch entry.cloudStatus {
         case .cloudOnly: cloudBadge.image = NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: "Cloud only"); cloudBadge.isHidden = false
         case .downloading: cloudBadge.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading"); cloudBadge.isHidden = false
         case .downloaded, .local: cloudBadge.isHidden = true
         }
+        tagTrailingConstraint.constant = cloudBadge.isHidden ? -5 : -25
 
         let cacheKey = GridThumbnailKey.make(path: entry.path, modifiedAt: entry.modifiedAt, size: entry.size)
         if let cached = GridThumbnailCache.cache.object(forKey: cacheKey as NSString) {

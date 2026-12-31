@@ -49,7 +49,16 @@ public enum SubtreeSearchQuery {
     public static func buildPredicate(options: SubtreeSearchOptions, now: Date = Date()) -> NSPredicate? {
         var clauses: [NSPredicate] = []
         let trimmedQuery = options.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedQuery.isEmpty {
+        if let tagText = FinderTags.searchText(in: trimmedQuery) {
+            clauses.append(
+                tagText.isEmpty
+                    ? NSPredicate(format: "kMDItemUserTags LIKE '*'")
+                    : NSPredicate(
+                        format: "kMDItemUserTags CONTAINS[cd] %@",
+                        argumentArray: [tagText.precomposedStringWithCanonicalMapping]
+                    )
+            )
+        } else if !trimmedQuery.isEmpty {
             clauses.append(
                 NSPredicate(
                     format: "kMDItemFSName CONTAINS[cd] %@",

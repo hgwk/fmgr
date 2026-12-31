@@ -5,12 +5,14 @@ import FmgrCore
 final class ColumnEntryCellView: NSTableCellView {
     private let iconView = NSImageView()
     private let nameField = NSTextField(labelWithString: "")
+    private let tagDots = FinderTagDotsView()
     private let versionButton = NSButton()
     private let recentDotView = NSView()
     private let bookmarkBadge = BookmarkIndicatorView()
     private let lockBadgeView = NSImageView()
     private let trailingBadgeView = NSImageView()
     private let diffLabel = NSTextField(labelWithString: "")
+    private var tagGapConstraint: NSLayoutConstraint!
     private var versionWidthConstraint: NSLayoutConstraint!
     private var versionGapConstraint: NSLayoutConstraint!
     private var dotWidthConstraint: NSLayoutConstraint!
@@ -52,7 +54,8 @@ final class ColumnEntryCellView: NSTableCellView {
         recentDotView.isHidden = true
         recentDotView.translatesAutoresizingMaskIntoConstraints = false
         versionWidthConstraint = versionButton.widthAnchor.constraint(equalToConstant: 0)
-        versionGapConstraint = nameField.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
+        tagGapConstraint = nameField.trailingAnchor.constraint(equalTo: tagDots.leadingAnchor, constant: 0)
+        versionGapConstraint = tagDots.trailingAnchor.constraint(equalTo: versionButton.leadingAnchor, constant: 0)
         dotWidthConstraint = recentDotView.widthAnchor.constraint(equalToConstant: 0)
         dotGapConstraint = versionButton.trailingAnchor.constraint(equalTo: recentDotView.leadingAnchor, constant: 0)
         starWidthConstraint = bookmarkBadge.widthAnchor.constraint(equalToConstant: 0)
@@ -77,7 +80,7 @@ final class ColumnEntryCellView: NSTableCellView {
         diffLabel.isHidden = true
         diffLabel.translatesAutoresizingMaskIntoConstraints = false
         diffWidthConstraint = diffLabel.widthAnchor.constraint(equalToConstant: 0)
-        for sub in [iconView, nameField, versionButton, recentDotView, bookmarkBadge, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
+        for sub in [iconView, nameField, tagDots, versionButton, recentDotView, bookmarkBadge, lockBadgeView, trailingBadgeView, diffLabel] { addSubview(sub) }
         imageView = iconView; textField = nameField
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -86,6 +89,7 @@ final class ColumnEntryCellView: NSTableCellView {
             iconView.heightAnchor.constraint(equalToConstant: 16),
             nameField.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
             nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            tagGapConstraint, tagDots.centerYAnchor.constraint(equalTo: centerYAnchor),
             versionGapConstraint, dotGapConstraint, starGapConstraint, lockGapConstraint,
             versionButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             versionWidthConstraint, versionButton.heightAnchor.constraint(equalToConstant: 15),
@@ -111,7 +115,10 @@ final class ColumnEntryCellView: NSTableCellView {
     }
 
     override var backgroundStyle: NSView.BackgroundStyle {
-        didSet { bookmarkBadge.updateBackgroundStyle(backgroundStyle) }
+        didSet {
+            bookmarkBadge.updateBackgroundStyle(backgroundStyle)
+            tagDots.isOnSelection = backgroundStyle == .emphasized
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -129,6 +136,8 @@ final class ColumnEntryCellView: NSTableCellView {
         iconView.alphaValue = isLockFile ? 0.52 : (entry.isHidden ? 0.55 : 1.0)
         nameField.stringValue = entry.name
         nameField.textColor = isLockFile ? .tertiaryLabelColor : (entry.isHidden ? .secondaryLabelColor : .labelColor)
+        tagDots.configure(tags: entry.tags)
+        tagGapConstraint.constant = entry.tags.isEmpty ? 0 : -5
         if foldedVersionCount > 0 {
             let text = "+\(foldedVersionCount)"
             versionButton.title = text

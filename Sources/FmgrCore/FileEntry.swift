@@ -33,6 +33,8 @@ public struct FileEntry: Equatable, Hashable, Sendable {
     public let modifiedAt: Date?
     public let kind: String
     public let cloudStatus: CloudItemStatus
+    /// Empty until `FinderTagLoader` fills it in; listing a folder does not read tags.
+    public private(set) var tags: [FinderTag]
 
     public init(
         url: URL,
@@ -44,7 +46,8 @@ public struct FileEntry: Equatable, Hashable, Sendable {
         size: Int64? = nil,
         modifiedAt: Date? = nil,
         kind: String = "Document",
-        cloudStatus: CloudItemStatus = .local
+        cloudStatus: CloudItemStatus = .local,
+        tags: [FinderTag] = []
     ) {
         self.url = url
         self.name = name
@@ -56,6 +59,15 @@ public struct FileEntry: Equatable, Hashable, Sendable {
         self.modifiedAt = modifiedAt
         self.kind = kind
         self.cloudStatus = cloudStatus
+        self.tags = tags
+    }
+
+    public var tagNames: [String] { tags.map(\.name) }
+
+    public func withTags(_ tags: [FinderTag]) -> FileEntry {
+        var copy = self
+        copy.tags = tags
+        return copy
     }
 
     public var isTraversableDirectory: Bool {

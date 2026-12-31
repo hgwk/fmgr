@@ -33,6 +33,7 @@ final class InspectorView: NSView {
     let folderSizeValueLabel = NSTextField(labelWithString: "")
     let folderSizeNoteLabel = NSTextField(labelWithString: "")
     var folderSizeState: FolderSizeDisplayState = .idle
+    let tagsRow = InspectorTagsRow()
     let gitRow = NSStackView()
     let gitValueLabel = NSTextField(labelWithString: "")
     let gitValueStack = NSStackView()

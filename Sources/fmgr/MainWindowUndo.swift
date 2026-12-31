@@ -102,6 +102,10 @@ extension MainWindowController: NSMenuItemValidation {
             || menuItem.action == #selector(MainWindowController.compressAction(_:)) {
             return canActOnSelection()
         }
+        if menuItem.action == #selector(MainWindowController.toggleFinderTagAction(_:))
+            || menuItem.action == #selector(MainWindowController.clearFinderTagsAction(_:)) {
+            return validateFinderTagItem(menuItem)
+        }
         if menuItem.action == #selector(MainWindowController.extractHereAction(_:)) {
             return canActOnSelection() && dualPaneVC.activePaneVC.canExtractArchive()
         }
