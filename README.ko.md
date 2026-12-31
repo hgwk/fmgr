@@ -183,6 +183,7 @@ fmgr ws badge Lab clear                # 배지 설정/해제
 fmgr ws rm Experiments                 # 워크스페이스 삭제 (마지막 1개 보호)
 
 fmgr bm                                # 활성 워크스페이스 북마크 목록 (bm list --json)
+fmgr bm list --details                 # 표시·색상·별칭·섹션 포함 (탭 구분, --json 가능)
 fmgr bm add .                          # 북마크 추가 (파일 경로면 상위 폴더 추가)
 fmgr bm rm .                           # 북마크 제거
 fmgr bm --ws 2 --json                  # 다른 워크스페이스 북마크 목록 (번호/배지/이름)
@@ -209,6 +210,11 @@ fmgr diff [-r] dirA dirB --json        # 두 폴더 비교 (-r 하위 트리 비
 fmgr selection --null                  # 선택 경로 NUL 구분 출력 (별칭: sel, -0, --json)
 ```
 
+오류가 나면 stderr에 메시지를 출력하고 종료코드 1로 끝납니다. `--json`을 붙였다면
+stdout에도 `{"error":"<메시지>"}`를 출력하므로, 파싱하기 전에 종료코드를 확인하세요.
+`ws switch`·`rename`·`badge`·`rm`의 대상 워크스페이스가 없으면 실행 중인 앱에
+아무것도 보내지 않고 거부합니다.
+
 `bm`, `bm list`, `bm add`, `bm rm`에 `--ws <target>`을 붙이면 활성 워크스페이스를
 바꾸지 않고 다른 워크스페이스의 북마크를 다룹니다. `<target>`은 `ws switch`처럼
 번호(1부터)·배지·이름으로 찾고, 맞는 워크스페이스가 없으면 아무것도 바꾸지 않고
@@ -231,7 +237,7 @@ NFC로 정규화해 줄바꿈으로 구분하여 클립보드에 복사합니다
 
 ```sh
 fmgr skill setup                       # 스텁 설치 및 감지된 에이전트 폴더 연결
-fmgr skill status                      # 스텁 및 심볼릭 링크 상태 확인
+fmgr skill status                      # 스텁 및 심볼릭 링크 상태 확인 (--json)
 fmgr skill show                        # 현재 바이너리 기준 에이전트 가이드 출력
 fmgr skill remove                      # 스텁 및 관리 중인 심볼릭 링크 제거
 ```

@@ -196,6 +196,7 @@ fmgr ws badge Lab clear                # Set or clear workspace badge
 fmgr ws rm Experiments                 # Delete workspace (guards last remaining workspace)
 
 fmgr bm                                # List active workspace bookmarks (bm list --json)
+fmgr bm list --details                 # Add mark, color, label, and section (tab-separated, or with --json)
 fmgr bm add .                          # Bookmark directory (file paths bookmark parent folder)
 fmgr bm rm .                           # Remove bookmark
 fmgr bm --ws 2 --json                  # List another workspace's bookmarks (index, badge, or name)
@@ -222,6 +223,11 @@ fmgr diff [-r] dirA dirB --json        # Compare two directories (-r recursive s
 fmgr selection --null                  # Selected paths, NUL-delimited (alias: sel, -0, --json)
 ```
 
+Errors exit 1 with a message on stderr. With `--json`, stdout also gets
+`{"error":"<message>"}`, so check the exit code before parsing. An unknown
+workspace target for `ws switch`, `rename`, `badge` or `rm` is rejected before
+anything is sent to the running app.
+
 `--ws <target>` on `bm`, `bm list`, `bm add` and `bm rm` works on another
 workspace without switching to it. `<target>` resolves like `ws switch` (1-based
 index, badge, or name); an unknown target exits 1 and changes nothing, and `add`
@@ -246,7 +252,7 @@ those directories exist):
 
 ```sh
 fmgr skill setup                       # Install stub and link detected agent dirs
-fmgr skill status                      # Inspect canonical stub and symlink states
+fmgr skill status                      # Inspect canonical stub and symlink states (--json)
 fmgr skill show                        # Print the live CLI guide from this binary
 fmgr skill remove                      # Cleanly remove stub and managed symlinks
 ```

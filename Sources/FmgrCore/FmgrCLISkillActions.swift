@@ -2,14 +2,27 @@ import Foundation
 
 /// Pure CLI handlers for `fmgr skill <setup|status|remove|show>`. Never launches the GUI.
 enum FmgrCLISkillActions {
-    static func handle(_ subcommand: FmgrSkillSubcommand, env: FmgrCLIEnvironment) -> FmgrCLIResult {
+    private struct StatusJSON: Encodable {
+        struct Entry: Encodable {
+            let label: String
+            let path: String
+            let state: String
+            let detail: String?
+        }
+        let canonical: Entry
+        let agents: [Entry]
+    }
+
+    static func handle(_ subcommand: FmgrSkillSubcommand, json: Bool = false, env: FmgrCLIEnvironment) -> FmgrCLIResult {
         do {
             switch subcommand {
             case .show:
                 return FmgrCLIResult(exitCode: 0, stdout: FmgrSkillInstaller.skillGuideText + "\n")
             case .status:
                 let status = FmgrSkillInstaller.status(home: env.homeDirectory)
-                var lines = [formatStatus(status.canonical)]
+                let outdated = status.canonical.state == .installed && isStubOutdated(at: status.canonical.url)
+                if json { return FmgrCLIResult(exitCode: 0, stdout: try statusJSON(status, outdated: outdated)) }
+                var lines = [formatStatus(status.canonical) + (outdated ? " (outdated; run fmgr skill setup)" : "")]
                 lines.append(contentsOf: status.links.map(formatStatus))
                 return FmgrCLIResult(exitCode: 0, stdout: lines.joined(separator: "\n") + "\n")
             case .setup:
@@ -37,6 +50,19 @@ enum FmgrCLISkillActions {
         } catch {
             return FmgrCLIResult(exitCode: 1, stderr: "fmgr: \(error.localizedDescription)\n")
         }
+    }
+
+    /// Agent entries link to the canonical stub, so an old stub makes every linked agent outdated.
+    private static func statusJSON(_ status: FmgrSkillStatus, outdated: Bool) throws -> String {
+        func entry(_ location: SkillLocationStatus) -> StatusJSON.Entry {
+            let state = outdated && location.state == .installed ? "outdated" : location.state.rawValue
+            return StatusJSON.Entry(label: location.label, path: location.url.path, state: state, detail: location.detail)
+        }
+        return try FmgrCLIRunner.encodeJSON(StatusJSON(canonical: entry(status.canonical), agents: status.links.map(entry))) + "\n"
+    }
+
+    private static func isStubOutdated(at url: URL) -> Bool {
+        (try? String(contentsOf: url, encoding: .utf8)) != FmgrSkillInstaller.stubContent + "\n"
     }
 
     private static func formatStatus(_ entry: SkillLocationStatus) -> String {

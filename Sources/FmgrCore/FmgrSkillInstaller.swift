@@ -97,6 +97,10 @@ public enum FmgrSkillInstaller {
     If `fmgr` is not on `PATH`, call `/Applications/fmgr.app/Contents/MacOS/fmgr`
     (or ask the user to run `make install-cli` to link `~/.local/bin/fmgr`).
 
+    ## Errors
+
+    Failures exit 1 with a message on stderr. With `--json`, stdout is `{"error":"<message>"}` instead of data, so check the exit code first.
+
     ## Show paths to the user
 
     - `fmgr -n <path>` — open `<path>` in a new tab (prefer `-n` so you don't replace the user's current tab).
@@ -120,7 +124,7 @@ public enum FmgrSkillInstaller {
 
     - `fmgr j <query>` — print top frecency/bookmark match (`--list`, `--open`, `-n N`).
     - `fmgr ws [list] [--json]` — list workspaces (`switch`, `new`, `rename`, `badge`, `rm`).
-    - `fmgr bm [list] [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--json]` — list bookmarks (`add [--label <text|clear>] [path]`, `rm [path]`). Add `--ws <target>` (`--ws-exact` to forbid substring match) to avoid switching workspaces, `--mark <tag>` for a single-list status dot, or `--section <name>` to scope to one section.
+    - `fmgr bm [list] [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--details] [--json]` — list bookmarks; `--details` adds mark, color, label, and section (`add [--label <text|clear>] [path]`, `rm [path]`). Add `--ws <target>` (`--ws-exact` to forbid substring match) to avoid switching workspaces, `--mark <tag>` for a single-list status dot, or `--section <name>` to scope to one section.
     - Working-folder lifecycle: autonomously run `fmgr bm add --mark active [--color <preset|#RRGGBB>] <dir>` when actively working in a folder and `fmgr bm rm --mark active <dir>` when finished; pre-existing manual bookmarks are preserved (only the dot is cleared).
     - `fmgr tabs [--all] [--json]` — list open tabs (`tab pin|reset|close`, `reopen`).
     - `fmgr recent [-n N] [--json]` — list recent visited folders.

@@ -11,7 +11,11 @@ enum FmgrCLIBookmarkActions {
         let (section, afterSec) = try extractOption("--section", from: afterWS)
         let (rawMark, afterMark) = try extractOption("--mark", from: afterSec)
         let (rawColor, afterColor) = try extractOption("--color", from: afterMark)
-        let (rawLabel, restArgs) = try extractOption("--label", from: afterColor)
+        let (rawLabel, afterLabel) = try extractOption("--label", from: afterColor)
+        let (details, restArgs) = extractFlag("--details", from: afterLabel)
+        if details, let sub = restArgs.first, sub != "list", sub != "--json" {
+            throw FmgrCLIError.invalidArguments("--details is only valid with 'fmgr bm list'")
+        }
         if wsExact && workspace == nil {
             throw FmgrCLIError.invalidArguments("--ws-exact requires --ws")
         }
@@ -37,13 +41,13 @@ enum FmgrCLIBookmarkActions {
         guard let sub = restArgs.first else {
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
             if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
-            return .bookmarksList(json: false, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
+            return .bookmarksList(json: false, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, details: details)
         }
         if sub == "--json" {
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
             if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
             guard restArgs.count == 1 else { throw FmgrCLIError.invalidArguments("Unexpected arguments after --json") }
-            return .bookmarksList(json: true, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
+            return .bookmarksList(json: true, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, details: details)
         }
         let rest = Array(restArgs.dropFirst())
         switch sub {
@@ -51,9 +55,9 @@ enum FmgrCLIBookmarkActions {
             if rawColor != nil { throw FmgrCLIError.invalidArguments("--color is only valid with 'fmgr bm add'") }
             if rawLabel != nil { throw FmgrCLIError.invalidArguments("--label is only valid with 'fmgr bm add'") }
             guard rest.isEmpty || rest == ["--json"] else {
-                throw FmgrCLIError.invalidArguments("Usage: fmgr bm list [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--json]")
+                throw FmgrCLIError.invalidArguments("Usage: fmgr bm list [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--details] [--json]")
             }
-            return .bookmarksList(json: rest == ["--json"], workspace: workspace, section: section, mark: mark, workspaceExact: wsExact)
+            return .bookmarksList(json: rest == ["--json"], workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, details: details)
         case "add":
             guard rest.count <= 1 else {
                 throw FmgrCLIError.invalidArguments("Usage: fmgr bm add [--label <text|clear>] [--mark <tag> [--color <c>]|--section <name>] [--ws <target> [--ws-exact]] [path]")
@@ -93,7 +97,7 @@ enum FmgrCLIBookmarkActions {
         return (found, rest)
     }
 
-    static func list(json: Bool, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
+    static func list(json: Bool, details: Bool = false, workspace: String?, section: String?, mark: String?, workspaceExact: Bool = false, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         let snap = try FmgrCLIRunner.loadSnapshot(env.store)
         let wsIdx = try workspace.map { try workspaceIndex($0, exact: workspaceExact, in: snap) } ?? FmgrCLIRunner.activeWorkspaceIndex(in: snap)
         var summary = "bm list"
@@ -106,6 +110,11 @@ enum FmgrCLIBookmarkActions {
         if let mark { folders = ws.bookmarks(withMark: mark) }
         else if let section { folders = ws.bookmarks(inSection: section) }
         else { folders = ws.pinnedFolders }
+        if details {
+            let rows = folders.map { FmgrCLIBookmarkDetail(path: $0, in: ws, tagColors: snap.bookmarkMarkColors) }
+            let out = json ? try FmgrCLIRunner.encodeJSON(rows) : rows.map(\.tabSeparatedLine).joined(separator: "\n")
+            return FmgrCLIResult(exitCode: 0, stdout: out.isEmpty ? "" : out + "\n")
+        }
         if json { return FmgrCLIResult(exitCode: 0, stdout: try FmgrCLIRunner.encodeJSON(folders) + "\n") }
         return FmgrCLIResult(exitCode: 0, stdout: folders.isEmpty ? "" : folders.joined(separator: "\n") + "\n")
     }

@@ -57,7 +57,8 @@ struct LiveStateAndCLITests {
         // Missing file -> exit 1 without launching GUI.
         let missingJSON = FmgrCLIRunner.run(arguments: ["current", "--json"], env: env)
         #expect(missingJSON.exitCode == 1)
-        #expect(missingJSON.stdout.trimmingCharacters(in: .whitespacesAndNewlines) == "{\"running\":false}")
+        #expect(missingJSON.stdout.trimmingCharacters(in: .whitespacesAndNewlines) == "{\"error\":\"fmgr is not running\",\"running\":false}")
+        #expect(missingJSON.stderr == "fmgr is not running\n")
         let missingPlain = FmgrCLIRunner.run(arguments: ["current"], env: env)
         #expect(missingPlain.exitCode == 1 && missingPlain.stderr.contains("not running"))
         #expect(FmgrCLIRunner.run(arguments: ["selection"], env: env).exitCode == 1)

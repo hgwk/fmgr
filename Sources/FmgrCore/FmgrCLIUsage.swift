@@ -22,8 +22,9 @@ enum FmgrCLIUsage {
       fmgr ws rename <target> <new-name>      Rename a workspace
       fmgr ws badge <target> <emoji|clear>    Set or clear a workspace badge
       fmgr ws rm <target>                     Delete a workspace
-      fmgr bm|bookmarks [list] [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--json]
-                                              List bookmarks (optionally filtered by --mark, --section, or --ws)
+      fmgr bm|bookmarks [list] [--mark <tag>|--section <name>] [--ws <target> [--ws-exact]] [--details] [--json]
+                                              List bookmarks (optionally filtered by --mark, --section, or --ws);
+                                              --details adds mark, color, label, and section (tab-separated)
       fmgr bm add|rm [path] [--mark <tag> [--color <c>]|--section <name>] [--ws <target> [--ws-exact]]
                                               Add/tag or remove a bookmark (default: .); add also accepts --label <text|clear>
                                               for a short sidebar alias; --mark shows a trailing dot
@@ -39,7 +40,9 @@ enum FmgrCLIUsage {
       fmgr current [--json]                   Show active GUI workspace, panes, and selection
       fmgr selection|sel [--null|-0|--json]   Print currently selected paths in GUI
       fmgr diff [-r] <dirA> <dirB> [--json]   Compare two directories (-r recursive subtree, --json)
-      fmgr skill <setup|status|remove|show>   Set up AI agents to use fmgr
+      fmgr skill <setup|status|remove|show>   Set up AI agents to use fmgr (status accepts --json)
       fmgr --help | --version                 Show help or version
+
+    Errors exit 1 with a message on stderr; with --json, stdout also gets {"error":"<message>"}.
     """
 }

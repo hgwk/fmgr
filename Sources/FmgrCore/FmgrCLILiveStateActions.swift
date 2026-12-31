@@ -20,7 +20,7 @@ enum FmgrCLILiveStateActions {
     static func handleCurrent(json: Bool, env: FmgrCLIEnvironment) throws -> FmgrCLIResult {
         guard let snapshot = LiveStateStore.loadIfRunning(from: env.liveStateURL) else {
             if json {
-                return FmgrCLIResult(exitCode: 1, stdout: "{\"running\":false}\n")
+                return FmgrCLIResult(exitCode: 1, stdout: FmgrCLIJSONFailure.payload(error: "fmgr is not running", running: false), stderr: "fmgr is not running\n")
             }
             return FmgrCLIResult(exitCode: 1, stderr: "fmgr is not running\n")
         }

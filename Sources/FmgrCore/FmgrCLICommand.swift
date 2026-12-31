@@ -20,11 +20,11 @@ public enum FmgrCLICommand: Equatable, Sendable {
     case workspaceRename(target: String, newName: String)
     case workspaceBadge(target: String, badge: String?)
     case workspaceRemove(target: String)
-    case bookmarksList(json: Bool, workspace: String? = nil, section: String? = nil, mark: String? = nil, workspaceExact: Bool = false)
+    case bookmarksList(json: Bool, workspace: String? = nil, section: String? = nil, mark: String? = nil, workspaceExact: Bool = false, details: Bool = false)
     case bookmarkAdd(path: String, workspace: String? = nil, section: String? = nil, mark: String? = nil, color: String? = nil, resetColor: Bool = false, workspaceExact: Bool = false, label: String? = nil, clearLabel: Bool = false)
     case bookmarkRemove(path: String, workspace: String? = nil, section: String? = nil, mark: String? = nil, workspaceExact: Bool = false)
     case diff(leftPath: String, rightPath: String, recursive: Bool = false, json: Bool)
-    case skill(FmgrSkillSubcommand)
+    case skill(FmgrSkillSubcommand, json: Bool = false)
 
     public static let versionString = FmgrCLIUsage.versionString
     public static let usageText = FmgrCLIUsage.text
@@ -248,8 +248,9 @@ public enum FmgrCLICommand: Equatable, Sendable {
 
     private static func parseSkill(_ args: [String]) throws -> FmgrCLICommand {
         guard let sub = args.first else { return .skill(.status) }
+        if args == ["--json"] || args == ["status", "--json"] { return .skill(.status, json: true) }
         guard args.count == 1 else {
-            throw FmgrCLIError.invalidArguments("Usage: fmgr skill <setup|status|remove|show>")
+            throw FmgrCLIError.invalidArguments("Usage: fmgr skill <setup|status [--json]|remove|show>")
         }
         guard let parsed = FmgrSkillSubcommand(rawValue: sub) else {
             throw FmgrCLIError.invalidArguments("Unknown skill subcommand: \(sub)")

@@ -150,7 +150,7 @@ enum FmgrCLIOfflineActions {
     static func switchWorkspace(query: String, store: SessionStore) throws -> String {
         var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: query, in: snap.workspaces) else {
-            throw FmgrCLIError.noMatch(query)
+            throw FmgrCLIError.workspaceNotFound(query)
         }
         snap.activeWorkspaceID = snap.workspaces[idx].id
         try store.save(snap)
@@ -178,7 +178,7 @@ enum FmgrCLIOfflineActions {
     static func renameWorkspace(target: String, newName: String, store: SessionStore) throws -> String {
         var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
-            throw FmgrCLIError.noMatch(target)
+            throw FmgrCLIError.workspaceNotFound(target)
         }
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw FmgrCLIError.invalidArguments("Workspace name cannot be empty") }
@@ -190,7 +190,7 @@ enum FmgrCLIOfflineActions {
     static func setWorkspaceBadge(target: String, badge: String?, store: SessionStore) throws -> String {
         var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
-            throw FmgrCLIError.noMatch(target)
+            throw FmgrCLIError.workspaceNotFound(target)
         }
         snap.workspaces[idx].badge = WorkspaceState.normalizeBadge(badge)
         try store.save(snap)
@@ -201,7 +201,7 @@ enum FmgrCLIOfflineActions {
         var snap = try FmgrCLIRunner.loadSnapshot(store)
         guard snap.workspaces.count > 1 else { throw FmgrCLIError.cannotDeleteLastWorkspace }
         guard let idx = FmgrCLIRunner.findWorkspaceIndex(query: target, in: snap.workspaces) else {
-            throw FmgrCLIError.noMatch(target)
+            throw FmgrCLIError.workspaceNotFound(target)
         }
         let removed = snap.workspaces.remove(at: idx)
         if snap.activeWorkspaceID == removed.id {

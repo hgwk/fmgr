@@ -21,6 +21,8 @@ public struct FmgrCLIEnvironment: Sendable {
     public let sendRemote: @Sendable (RemoteCommand) -> Bool
     public let launchGUI: @Sendable () -> Bool
     public let readStandardInput: @Sendable () -> Data
+    /// How long to wait for the running app to save a workspace that was just created or renamed.
+    public let workspaceLookupTimeout: TimeInterval
 
     public init(
         store: SessionStore = SessionStore(),
@@ -30,7 +32,8 @@ public struct FmgrCLIEnvironment: Sendable {
         isGUIRunning: @escaping @Sendable () -> Bool = { false },
         sendRemote: @escaping @Sendable (RemoteCommand) -> Bool = { _ in false },
         launchGUI: @escaping @Sendable () -> Bool = { false },
-        readStandardInput: @escaping @Sendable () -> Data = { FileHandle.standardInput.readDataToEndOfFile() }
+        readStandardInput: @escaping @Sendable () -> Data = { FileHandle.standardInput.readDataToEndOfFile() },
+        workspaceLookupTimeout: TimeInterval = 1
     ) {
         self.store = store
         self.liveStateURL = liveStateURL
@@ -40,11 +43,17 @@ public struct FmgrCLIEnvironment: Sendable {
         self.sendRemote = sendRemote
         self.launchGUI = launchGUI
         self.readStandardInput = readStandardInput
+        self.workspaceLookupTimeout = workspaceLookupTimeout
     }
 }
 
 public enum FmgrCLIRunner {
     public static func run(arguments: [String], env: FmgrCLIEnvironment) -> FmgrCLIResult {
+        let result = runPlain(arguments: arguments, env: env)
+        return FmgrCLIJSONFailure.isRequested(by: arguments) ? FmgrCLIJSONFailure.addingPayload(to: result) : result
+    }
+
+    private static func runPlain(arguments: [String], env: FmgrCLIEnvironment) -> FmgrCLIResult {
         do {
             let command = try FmgrCLICommand.parse(arguments: arguments, currentDirectory: env.currentDirectory)
             return try execute(command, env: env)
@@ -104,25 +113,29 @@ public enum FmgrCLIRunner {
         case let .workspacesList(json):
             return try handleWorkspaces(json: json, env: env)
         case let .workspaceSwitch(query):
+            try FmgrCLIWorkspacePreflight.requireWorkspace(query, env: env)
             return try dispatchMutation(RemoteCommand(action: .switchWorkspace, workspaceQuery: query), fallback: { try FmgrCLIOfflineActions.switchWorkspace(query: query, store: env.store) }, env: env)
         case let .workspaceNew(name, badge):
             return try dispatchMutation(RemoteCommand(action: .newWorkspace, name: name, badge: badge), fallback: { try FmgrCLIOfflineActions.newWorkspace(name: name, badge: badge, store: env.store) }, env: env)
         case let .workspaceRename(target, newName):
+            try FmgrCLIWorkspacePreflight.requireWorkspace(target, env: env)
             return try dispatchMutation(RemoteCommand(action: .renameWorkspace, workspaceQuery: target, name: newName), fallback: { try FmgrCLIOfflineActions.renameWorkspace(target: target, newName: newName, store: env.store) }, env: env)
         case let .workspaceBadge(target, badge):
+            try FmgrCLIWorkspacePreflight.requireWorkspace(target, env: env)
             return try dispatchMutation(RemoteCommand(action: .setWorkspaceBadge, workspaceQuery: target, badge: badge), fallback: { try FmgrCLIOfflineActions.setWorkspaceBadge(target: target, badge: badge, store: env.store) }, env: env)
         case let .workspaceRemove(target):
+            try FmgrCLIWorkspacePreflight.requireWorkspace(target, env: env)
             return try dispatchMutation(RemoteCommand(action: .deleteWorkspace, workspaceQuery: target), fallback: { try FmgrCLIOfflineActions.deleteWorkspace(target: target, store: env.store) }, env: env)
-        case let .bookmarksList(json, workspace, section, mark, wsExact):
-            return try FmgrCLIBookmarkActions.list(json: json, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, env: env)
+        case let .bookmarksList(json, workspace, section, mark, wsExact, details):
+            return try FmgrCLIBookmarkActions.list(json: json, details: details, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, env: env)
         case let .bookmarkAdd(path, workspace, section, mark, color, resetColor, wsExact, label, clearLabel):
             return try FmgrCLIBookmarkActions.add(path: path, workspace: workspace, section: section, mark: mark, color: color, resetColor: resetColor, workspaceExact: wsExact, label: label, clearLabel: clearLabel, env: env)
         case let .bookmarkRemove(path, workspace, section, mark, wsExact):
             return try FmgrCLIBookmarkActions.remove(path: path, workspace: workspace, section: section, mark: mark, workspaceExact: wsExact, env: env)
         case let .diff(leftPath, rightPath, recursive, json):
             return try FmgrCLIDiffActions.handleDiff(leftPath: leftPath, rightPath: rightPath, recursive: recursive, json: json, env: env)
-        case let .skill(subcommand):
-            return FmgrCLISkillActions.handle(subcommand, env: env)
+        case let .skill(subcommand, json):
+            return FmgrCLISkillActions.handle(subcommand, json: json, env: env)
         }
     }
 
