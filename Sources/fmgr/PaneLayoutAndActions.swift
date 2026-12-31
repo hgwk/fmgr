@@ -206,7 +206,7 @@ extension PaneViewController {
     func showNewItems(_ items: [URL], in folder: URL, leaving: [URL]) {
         if let current = session.activeTab(in: side)?.currentPath,
            leaving.contains(where: { FileOperations.isDescendant(URL(fileURLWithPath: current), of: $0) }) {
-            session.navigate(to: folder.path, in: side)
+            session.navigate(to: folder.path, in: side, syncsOtherPane: false)
         }
         if let first = items.first, session.activeTab(in: side)?.currentPath == folder.path {
             session.setSelectedPath(first.path, in: side)
@@ -279,7 +279,7 @@ extension PaneViewController {
         do {
             let original = try OriginalItemResolver.resolve(targets[0].url)
             // `navigate` clears the selected path, so set it afterwards; the reload then selects and reveals it.
-            session.navigate(to: original.deletingLastPathComponent().path, in: side)
+            session.navigate(to: original.deletingLastPathComponent().path, in: side, syncsOtherPane: false)
             session.setSelectedPath(original.path, in: side)
             reloadCurrentDirectory(force: true)
         } catch { showTransientStatus(error.localizedDescription, duration: 3.5) }

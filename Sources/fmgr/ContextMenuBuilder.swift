@@ -166,6 +166,7 @@ enum ContextMenuBuilder {
         menu.addItem(MenuActionItem(title: renameTitle, symbol: "pencil", handler: actions.rename))
         menu.addItem(MenuActionItem(title: "Move to Trash", symbol: "trash", handler: actions.trash))
         menu.addItem(FinderTagMenuBuilder.contextSubmenu(entries: actions.entries, onSet: actions.setTag, onClear: actions.clearTags))
+        if let share = ShareMenuBuilder.contextItem(for: actions.entries.map(\.url)) { menu.addItem(share) }
         menu.addItem(.separator())
         menu.addItem(MenuActionItem(title: "Copy Path", symbol: "link", handler: actions.copyPath))
         menu.addItem(MenuActionItem(title: "Copy Relative Path", symbol: "arrow.turn.down.right", handler: actions.copyRelativePath))

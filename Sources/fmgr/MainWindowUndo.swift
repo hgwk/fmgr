@@ -99,12 +99,16 @@ extension MainWindowController: NSMenuItemValidation {
         }
         if menuItem.action == #selector(MainWindowController.duplicateAction(_:))
             || menuItem.action == #selector(MainWindowController.newFolderWithSelectionAction(_:))
-            || menuItem.action == #selector(MainWindowController.compressAction(_:)) {
+            || menuItem.action == #selector(MainWindowController.compressAction(_:))
+            || menuItem.action == #selector(MainWindowController.shareAction(_:)) {
             return canActOnSelection()
         }
         if menuItem.action == #selector(MainWindowController.toggleFinderTagAction(_:))
             || menuItem.action == #selector(MainWindowController.clearFinderTagsAction(_:)) {
             return validateFinderTagItem(menuItem)
+        }
+        if menuItem.action == #selector(MainWindowController.toggleSyncNavigationAction(_:)) {
+            return validateSyncNavigationItem(menuItem)
         }
         if menuItem.action == #selector(MainWindowController.calculateFolderSizesAction(_:)) {
             return canCalculateFolderSizes()

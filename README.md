@@ -69,7 +69,7 @@ open /Applications/fmgr.app
 | | What you get |
 | --- | --- |
 | **Keep your context** | Named workspaces (`⌃⌥1`–`⌃⌥9`), Chrome-style pinned tabs with home-path reset, Back/Forward selection memory, and full session restore |
-| **Work side by side** | Dual pane (`⌘\`), Compare (`⌃⌘D` / recursive) with safe one-way sync archiving overwrites to `Previous Versions/`, and a cross-folder **`STASH`** shelf (`⌘E`) |
+| **Work side by side** | Dual pane (`⌘\`) with optional Sync Navigation, Compare (`⌃⌘D` / recursive) with safe one-way sync archiving overwrites to `Previous Versions/`, and a cross-folder **`STASH`** shelf (`⌘E`) |
 | **Everyday macOS basics** | List / Column / Grid views, marquee drag-to-select, native Finder tags with color fidelity & `tag:` filter, Batch Rename (`Rules \| Names`), hardened `Compress` / `Extract Here`, background transfers with byte progress across disks and Replace / Keep Both / Skip, collision-safe Undo/Redo (`⌘Z`) |
 | **Inspect safely** | On-demand folder size (Inspector, or `View → Calculate Folder Sizes` for the List view Size column, sortable; `≥` marks a partial total), `.zip` / `.xlsx` / `.pptx` peek, PDF pages, SHA-256, subprocess-free `.git/HEAD` branch display with opt-in **Check Status**, and CloudStorage dataless badges |
 | **Built for AI agents** | Instant single-writer CLI inside the app binary (no AppKit boot), `fmgr select -0 -`, `fmgr diff -r`, `live-state.json`, self-updating `fmgr skill setup`, and a quiet `RX` activity LED & Agent Inbox |
@@ -173,6 +173,7 @@ Errors exit `1` with a message on `stderr`. With `--json`, `stdout` also receive
 | Copy / Move to other pane *(macOS may need `Fn+F5`/`Fn+F6`)* | `F5` / `F6` |
 | Stop file transfer (mid-file when copying to another disk, otherwise after the current item) | `⌘.` |
 | Compare panes / Differences only | `⌃⌘D` / `⌃⌥⌘D` |
+| Sync Navigation (the other pane follows into or out of same-named folders) | `View` menu |
 | List / Column / Grid view | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Back / Forward / Enclosing folder / Reload | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
 | Select All / Deselect All / Invert / By Pattern | `⌘A` / `⌥⌘A` / `⇧⌘I` / `⌥⌘F` |
@@ -183,7 +184,7 @@ Errors exit `1` with a message on `stderr`. With `--json`, `stdout` also receive
 | Copy Path / Copy Agent Paths (NFC) | `⌥⌘C` / `⇧⌥⌘C` |
 | Open in Terminal / Reveal in Finder | `⌥⌘↩` / `⌥⌘R` |
 | Send selection to terminal pane (`rex` / `tmux`) | `⌃⇧R` |
-| Duplicate, New Folder with Selection, Compress, Extract Here, Tags, Open With, Copy Relative Path, Copy Filename Only, Show Original | `File` / context menu |
+| Duplicate, New Folder with Selection, Compress, Extract Here, Tags, Share…, Open With, Copy Relative Path, Copy Filename Only, Show Original | `File` / context menu |
 
 </details>
 

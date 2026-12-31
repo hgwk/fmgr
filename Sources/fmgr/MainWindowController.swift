@@ -20,6 +20,7 @@ final class WindowRuntimeState {
     var leftDiffBadges: [String: DiffBadge] = [:]
     var rightDiffBadges: [String: DiffBadge] = [:]
     var liveStateDebounceWork: DispatchWorkItem?
+    var sharingPicker: NSSharingServicePicker?
 }
 
 @MainActor

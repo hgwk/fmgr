@@ -34,14 +34,16 @@ extension SessionController {
         to path: String,
         in side: PaneSide? = nil,
         tabID: UUID? = nil,
-        recordVisit: Bool = true
+        recordVisit: Bool = true,
+        syncsOtherPane: Bool = true
     ) {
         let targetSide = side ?? activePaneSide
         let normalized = DirectoryHistory.normalize(path)
         let currentPane = pane(for: targetSide)
         let resolvedTabID = tabID ?? currentPane.activeTabID
         guard let idx = currentPane.tabs.firstIndex(where: { $0.id == resolvedTabID }) else { return }
-        let didChangePath = currentPane.tabs[idx].currentPath != normalized
+        let oldPath = currentPane.tabs[idx].currentPath
+        let didChangePath = oldPath != normalized
         if didChangePath { rememberSelection(of: currentPane.tabs[idx], in: targetSide) }
         restoredSelections[resolvedTabID] = nil
         mutateWorkspace { ws in
@@ -53,6 +55,9 @@ extension SessionController {
         if recordVisit && didChangePath {
             mutateSnapshot { $0.visitHistory.recordVisit(path: normalized) }
             scheduleSave()
+        }
+        if syncsOtherPane && didChangePath && resolvedTabID == currentPane.activeTabID {
+            mirrorNavigation(from: oldPath, in: targetSide)
         }
     }
 

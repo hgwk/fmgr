@@ -32,6 +32,7 @@ extension SessionController {
         }
         mutateSnapshot { $0.visitHistory.recordVisit(path: destination) }
         scheduleSave()
+        mirrorNavigation(from: tab.currentPath, in: side)
         return destination
     }
 

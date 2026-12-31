@@ -4,6 +4,9 @@ import FmgrCore
 extension MainWindowController {
     func wireCallbacks() {
         session.onChange = { [weak self] in self?.syncAll() }
+        session.onSyncNavigationMismatch = { [weak self] side in
+            self?.dualPaneVC.paneVC(for: side).showTransientStatus("Sync Navigation: no matching folder in this pane")
+        }
         wireTabStripCallbacks()
         chromeBar.onToggleSidebar = { [weak self] in self?.toggleSidebarAction(nil) }
         chromeBar.onBack = { [weak self] in _ = self?.session.goBack() }

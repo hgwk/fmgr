@@ -4,6 +4,10 @@ import Foundation
 public final class SessionController {
     public private(set) var snapshot: SessionSnapshot
     public var onChange: (() -> Void)?
+    /// `View → Sync Navigation`: in memory only, off for every new session.
+    public internal(set) var isSyncNavigationEnabled = false
+    /// Called with the pane that stayed where it was because it has no matching folder.
+    public var onSyncNavigationMismatch: ((PaneSide) -> Void)?
 
     let store: SessionStore?; public let persistsToDisk: Bool
     private let saveDebounceSeconds: TimeInterval

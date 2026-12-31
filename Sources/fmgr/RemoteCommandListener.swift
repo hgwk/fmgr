@@ -147,8 +147,8 @@ final class RemoteCommandListener {
         case .diff:
             guard let left = command.path, let right = command.secondaryPath else { return }
             session.setSplitEnabled(true)
-            session.navigate(to: left, in: .left)
-            session.navigate(to: right, in: .right)
+            session.navigate(to: left, in: .left, syncsOtherPane: false)
+            session.navigate(to: right, in: .right, syncsOtherPane: false)
             session.saveNow()
             windowController?.enableCompareMode()
             activateWindow()
@@ -158,7 +158,7 @@ final class RemoteCommandListener {
     private func openFolder(_ path: String, for command: RemoteCommand, in session: SessionController) {
         if command.split { windowController?.dualPaneVC.openInOtherPane(url: URL(fileURLWithPath: path)) }
         else if command.newTab { session.openTab(path: path, in: session.activePaneSide) }
-        else { session.navigate(to: path, in: session.activePaneSide) }
+        else { session.navigate(to: path, in: session.activePaneSide, syncsOtherPane: false) }
     }
 
     /// `fmgr bm add|rm --ws`: another workspace's bookmarks. No workspace switch and no window raise;

@@ -181,7 +181,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
             targetPath = url.deletingLastPathComponent().path
         }
         session.setSplitEnabled(true)
-        session.navigate(to: targetPath, in: targetSide)
+        session.navigate(to: targetPath, in: targetSide, syncsOtherPane: false)
         session.setActivePane(targetSide)
     }
 

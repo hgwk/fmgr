@@ -69,7 +69,7 @@ open /Applications/fmgr.app
 | | 제공 내용 |
 | --- | --- |
 | **작업 맥락 유지** | 워크스페이스(`⌃⌥1`–`⌃⌥9`), 홈 경로 복귀가 되는 Chrome 스타일 고정 탭, 뒤로/앞으로 이동 시 폴더별 선택 복원, 세션 복원 |
-| **나란히 비교·작업** | 듀얼 패인(`⌘\`), 비교(`⌃⌘D` / 하위 트리 비교)와 `Previous Versions/` 백업 단방향 동기화, 폴더 간 **`STASH`** 선반(`⌘E`) |
+| **나란히 비교·작업** | 듀얼 패인(`⌘\`)과 선택형 탐색 동기화, 비교(`⌃⌘D` / 하위 트리 비교)와 `Previous Versions/` 백업 단방향 동기화, 폴더 간 **`STASH`** 선반(`⌘E`) |
 | **매일 쓰는 기본기** | 리스트·컬럼·그리드 뷰, 드래그 박스 선택, 색상이 유지되는 Finder 태그·`tag:` 필터, 일괄 이름 변경(`Rules \| Names`), 안전한 `Compress`·`Extract Here`, 백그라운드 전송(다른 디스크로 복사할 때 바이트 진행률 표시, Keep Both / Skip / Replace), 충돌 안전 Undo/Redo(`⌘Z`) |
 | **안전한 미리보기** | 요청 시 폴더 크기 계산(인스펙터, 또는 리스트 뷰 Size 열에 한꺼번에 표시·정렬하는 `View → Calculate Folder Sizes`, `≥`는 일부만 계산된 값), `.zip`·`.xlsx`·`.pptx` 내용 미리보기, PDF 페이지 수, SHA-256, 프로세스 실행 없는 `.git/HEAD` 브랜치 표시(`Check Status` 수동 실행), CloudStorage dataless 배지 |
 | **AI 에이전트 연동** | AppKit 부팅 없는 단일 라이터 CLI, `fmgr select -0 -`, `fmgr diff -r`, `live-state.json`, 자동 갱신 `fmgr skill setup`, 우측 하단 `RX` 활동 LED 및 Agent Inbox |
@@ -173,6 +173,7 @@ fmgr skill setup | status [--json] | show | remove
 | 반대 패인으로 복사 / 이동 *(macOS 기본 설정에서는 `Fn+F5`/`Fn+F6`)* | `F5` / `F6` |
 | 파일 전송 중지 (다른 디스크로 복사 중이면 파일 중간에 즉시, 그 외에는 현재 항목 처리 후) | `⌘.` |
 | 양 패인 비교 / 차이점만 보기 | `⌃⌘D` / `⌃⌥⌘D` |
+| 탐색 동기화 (같은 이름의 폴더로 들어가거나 나올 때 반대 패인도 함께 이동) | `View → Sync Navigation` |
 | 리스트 / 컬럼 / 그리드 뷰 | `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | 뒤로 / 앞으로 / 상위 / 새로고침 | `⌘[` / `⌘]` / `⌘↑` / `⌘R` |
 | 전체 선택 / 해제 / 반전 / 패턴 선택 | `⌘A` / `⌥⌘A` / `⇧⌘I` / `⌥⌘F` |
@@ -183,7 +184,7 @@ fmgr skill setup | status [--json] | show | remove
 | 경로 복사 / 에이전트용 NFC 경로 복사 | `⌥⌘C` / `⇧⌥⌘C` |
 | 터미널 열기 / Finder에서 보기 | `⌥⌘↩` / `⌥⌘R` |
 | 선택 항목 터미널 패인으로 보내기 (`rex` / `tmux`) | `⌃⇧R` |
-| 복제, 선택 항목으로 새 폴더, 압축, 여기에 풀기, 태그, Open With, 상대 경로 복사, 파일명만 복사, 원본 보기 | `File` / 우클릭 메뉴 |
+| 복제, 선택 항목으로 새 폴더, 압축, 여기에 풀기, 태그, 공유(`Share…`), Open With, 상대 경로 복사, 파일명만 복사, 원본 보기 | `File` / 우클릭 메뉴 |
 
 </details>
 

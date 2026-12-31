@@ -139,6 +139,7 @@ extension SessionController {
            normalized != home, normalized != DirectoryHistory.normalize(active.currentPath) {
             openTab(path: normalized, in: targetSide, activate: true); return
         }
-        navigate(to: normalized, in: targetSide)
+        // A jump, not browsing: Sync Navigation leaves the other pane alone.
+        navigate(to: normalized, in: targetSide, syncsOtherPane: false)
     }
 }
