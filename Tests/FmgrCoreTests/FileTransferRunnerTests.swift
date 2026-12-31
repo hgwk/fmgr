@@ -55,7 +55,7 @@ struct FileTransferRunnerTests {
             toDirectory: destination,
             using: StubEngine(),
             isCancelled: { started.withLock { $0 } == 2 },
-            progress: { _, _, _ in started.withLock { $0 += 1 } }
+            progress: { _ in started.withLock { $0 += 1 } }
         )
         #expect(outcome.wasCancelled)
         #expect(outcome.urls == [dest("a.txt"), dest("b.txt")])
@@ -71,7 +71,7 @@ struct FileTransferRunnerTests {
             toDirectory: destination,
             using: StubEngine(),
             isCancelled: { started.withLock { $0 } == 3 },
-            progress: { _, _, _ in started.withLock { $0 += 1 } }
+            progress: { _ in started.withLock { $0 += 1 } }
         )
         #expect(!outcome.wasCancelled)
         #expect(outcome.urls.count == 3)
@@ -83,8 +83,8 @@ struct FileTransferRunnerTests {
             sources,
             toDirectory: destination,
             using: StubEngine(failingNames: ["a.txt"]),
-            progress: { completed, total, name in
-                reports.withLock { $0.append("\(completed)/\(total) \(name)") }
+            progress: { item in
+                reports.withLock { $0.append("\(item.completed)/\(item.total) \(item.currentName)") }
             }
         )
         #expect(reports.withLock { $0 } == ["0/3 a.txt", "1/3 b.txt", "2/3 c.txt"])

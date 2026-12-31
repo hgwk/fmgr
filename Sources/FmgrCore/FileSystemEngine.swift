@@ -60,6 +60,8 @@ public protocol FileSystemEngine: Sendable {
     func trashItem(at url: URL) throws -> URL?
     func copyItem(at source: URL, toDirectory destination: URL) throws -> URL
     func moveItem(at source: URL, toDirectory destination: URL) throws -> URL
+    func copyItem(at source: URL, toDirectory destination: URL, control: TransferControl) throws -> URL
+    func moveItem(at source: URL, toDirectory destination: URL, control: TransferControl) throws -> URL
 }
 
 public struct LocalFileSystemEngine: FileSystemEngine {
@@ -79,7 +81,12 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         .ubiquitousItemIsDownloadingKey,
     ]
 
-    public init() {}
+    /// Lets tests use the cross-volume path inside one temporary folder.
+    let forcesByteCopy: Bool
+
+    public init() { forcesByteCopy = false }
+
+    init(forcesByteCopy: Bool) { self.forcesByteCopy = forcesByteCopy }
 
     public func contents(of directory: URL, includeHidden: Bool) throws -> [FileEntry] {
         guard directoryExists(at: directory) else {
@@ -170,49 +177,6 @@ public struct LocalFileSystemEngine: FileSystemEngine {
         var resultingURL: NSURL?
         try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
         return resultingURL as URL?
-    }
-
-    public func copyItem(at source: URL, toDirectory destination: URL) throws -> URL {
-        guard itemExists(at: source) else {
-            throw FileOperationError.sourceNotFound(source.path)
-        }
-        guard directoryExists(at: destination) else {
-            throw FileOperationError.directoryNotFound(destination.path)
-        }
-        if FileOperations.isDescendant(destination, of: source) {
-            throw FileOperationError.cannotMoveIntoSelf(source.path)
-        }
-        let target = FileOperations.uniqueDestinationURL(
-            for: source.lastPathComponent,
-            in: destination,
-            exists: itemExists(at:)
-        )
-        try FileManager.default.copyItem(at: source, to: target)
-        return target
-    }
-
-    public func moveItem(at source: URL, toDirectory destination: URL) throws -> URL {
-        guard itemExists(at: source) else {
-            throw FileOperationError.sourceNotFound(source.path)
-        }
-        guard directoryExists(at: destination) else {
-            throw FileOperationError.directoryNotFound(destination.path)
-        }
-        if FileOperations.isDescendant(destination, of: source) {
-            throw FileOperationError.cannotMoveIntoSelf(source.path)
-        }
-        let sameParent = DirectoryHistory.normalize(source.deletingLastPathComponent().path)
-            == DirectoryHistory.normalize(destination.path)
-        if sameParent {
-            return source
-        }
-        let target = FileOperations.uniqueDestinationURL(
-            for: source.lastPathComponent,
-            in: destination,
-            exists: itemExists(at:)
-        )
-        try FileManager.default.moveItem(at: source, to: target)
-        return target
     }
 
     private func resolvedDirectoryURL(for directory: URL) -> URL {

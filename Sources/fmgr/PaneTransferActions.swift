@@ -47,7 +47,7 @@ enum FileTransferKind: Sendable {
     func run(
         _ sources: [URL],
         resolution: ConflictResolution,
-        isCancelled: @Sendable () -> Bool,
+        isCancelled: @escaping @Sendable () -> Bool,
         progress: @escaping FileTransferRunner.Progress
     ) -> TransferOutcome {
         switch self {

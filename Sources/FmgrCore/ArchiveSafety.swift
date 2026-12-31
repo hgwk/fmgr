@@ -174,7 +174,7 @@ enum ArchiveSafety {
         acl_free(UnsafeMutableRawPointer(none))
     }
 
-    /// Deletes a partly extracted folder, including subfolders the archive marked as unreadable.
+    /// Deletes a partly written item, including locked files and subfolders marked as unreadable.
     static func removeTree(_ url: URL) {
         let fm = FileManager.default
         if (try? fm.removeItem(at: url)) != nil { return }
@@ -182,10 +182,19 @@ enum ArchiveSafety {
         try? fm.removeItem(at: url)
     }
 
+    /// Lifts a lock flag or "deny delete" rule from one item. Use only on items this app just wrote.
+    static func unlockItem(_ url: URL) {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return }
+        let locks = UInt32(UF_IMMUTABLE | UF_APPEND)
+        if info.st_flags & locks != 0 { lchflags(url.path, info.st_flags & ~locks) }
+        clearArchivedACL(url)
+    }
+
     private static func unlock(_ url: URL) {
         var info = stat()
         guard lstat(url.path, &info) == 0 else { return }
-        clearArchivedACL(url)
+        unlockItem(url)
         guard info.st_mode & S_IFMT == S_IFDIR else { return }
         chmod(url.path, 0o700)
         for name in (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? [] {

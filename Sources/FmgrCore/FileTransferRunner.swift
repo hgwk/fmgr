@@ -40,10 +40,37 @@ public struct TransferOutcome: Equatable, Sendable {
     }
 }
 
+public struct TransferProgress: Equatable, Sendable {
+    /// Items already processed, not counting the current one.
+    public let completed: Int
+    public let total: Int
+    public let currentName: String
+    /// Bytes of the current item; nil unless it is being copied byte by byte to another volume.
+    public let copiedBytes: Int64?
+    public let totalBytes: Int64?
+
+    public init(completed: Int, total: Int, currentName: String, copiedBytes: Int64? = nil, totalBytes: Int64? = nil) {
+        self.completed = completed
+        self.total = total
+        self.currentName = currentName
+        self.copiedBytes = copiedBytes
+        self.totalBytes = totalBytes
+    }
+
+    /// For example `Copying 2 of 5…` or `Copying 2 of 5 — 148 MB / 512 MB…`.
+    public func statusText(verb: String) -> String {
+        let position = "\(verb) \(completed + 1) of \(total)"
+        guard let copiedBytes, let totalBytes, totalBytes > 0 else { return "\(position)…" }
+        let copied = ByteCountFormatter.string(fromByteCount: copiedBytes, countStyle: .file)
+        let all = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+        return "\(position) — \(copied) / \(all)…"
+    }
+}
+
 /// Runs batch file operations one item at a time, continuing past items that fail.
 public enum FileTransferRunner {
-    /// Called before each item with the number of items already processed.
-    public typealias Progress = @Sendable (_ completed: Int, _ total: Int, _ currentName: String) -> Void
+    /// Called before each item, and repeatedly during an item that is copied byte by byte.
+    public typealias Progress = @Sendable (TransferProgress) -> Void
 
     public static func copyItems(
         _ sources: [URL],
@@ -51,12 +78,12 @@ public enum FileTransferRunner {
         resolution: ConflictResolution = .keepBoth,
         using engine: any FileSystemEngine = LocalFileSystemEngine(),
         staging: any ReplaceStaging = LocalReplaceStaging(),
-        isCancelled: @Sendable () -> Bool = { false },
+        isCancelled: @escaping @Sendable () -> Bool = { false },
         progress: Progress? = nil
     ) -> TransferOutcome {
         let replacer = FileReplacer(engine: engine, staging: staging, isMove: false)
-        return transfer(sources, to: destination, resolution: resolution, replacer: replacer, isCancelled: isCancelled, progress: progress) { source in
-            TransferPlacement(placed: try engine.copyItem(at: source, toDirectory: destination))
+        return transfer(sources, to: destination, resolution: resolution, replacer: replacer, isCancelled: isCancelled, progress: progress) { source, control in
+            TransferPlacement(placed: try engine.copyItem(at: source, toDirectory: destination, control: control))
         }
     }
 
@@ -66,22 +93,22 @@ public enum FileTransferRunner {
         resolution: ConflictResolution = .keepBoth,
         using engine: any FileSystemEngine = LocalFileSystemEngine(),
         staging: any ReplaceStaging = LocalReplaceStaging(),
-        isCancelled: @Sendable () -> Bool = { false },
+        isCancelled: @escaping @Sendable () -> Bool = { false },
         progress: Progress? = nil
     ) -> TransferOutcome {
         let replacer = FileReplacer(engine: engine, staging: staging, isMove: true)
-        return transfer(sources, to: destination, resolution: resolution, replacer: replacer, isCancelled: isCancelled, progress: progress) { source in
-            TransferPlacement(placed: try engine.moveItem(at: source, toDirectory: destination), movedFrom: source)
+        return transfer(sources, to: destination, resolution: resolution, replacer: replacer, isCancelled: isCancelled, progress: progress) { source, control in
+            TransferPlacement(placed: try engine.moveItem(at: source, toDirectory: destination, control: control), movedFrom: source)
         }
     }
 
     public static func trashItems(
         _ sources: [URL],
         using engine: any FileSystemEngine = LocalFileSystemEngine(),
-        isCancelled: @Sendable () -> Bool = { false },
+        isCancelled: @escaping @Sendable () -> Bool = { false },
         progress: Progress? = nil
     ) -> TransferOutcome {
-        run(sources, isCancelled: isCancelled, progress: progress) { source in
+        run(sources, isCancelled: isCancelled, progress: progress) { source, _ in
             let trashed = try engine.trashItem(at: source)
             return ItemResult(url: source, record: trashed.map { FileMoveRecord(from: source, to: $0) })
         }
@@ -98,12 +125,12 @@ public enum FileTransferRunner {
         to destination: URL,
         resolution: ConflictResolution,
         replacer: FileReplacer,
-        isCancelled: @Sendable () -> Bool,
+        isCancelled: @escaping @Sendable () -> Bool,
         progress: Progress?,
-        keepingBoth: (URL) throws -> TransferPlacement
+        keepingBoth: (URL, TransferControl) throws -> TransferPlacement
     ) -> TransferOutcome {
         var placedKeys = Set<String>()
-        return run(sources, isCancelled: isCancelled, progress: progress) { source in
+        return run(sources, isCancelled: isCancelled, progress: progress) { source, control in
             let target = destination.appendingPathComponent(source.lastPathComponent)
             let hasConflict = resolution != .keepBoth
                 && !TransferConflictPlanner.isInFolder(source, folder: destination)
@@ -113,8 +140,8 @@ public enum FileTransferRunner {
             // An item this batch just placed is never replaced, so same-named incoming files are all kept.
             let isPlacedByBatch = placedKeys.contains(TransferConflictPlanner.nameKey(target.lastPathComponent))
             let placement = hasConflict && !isPlacedByBatch
-                ? try replacer.replace(target, with: source)
-                : try keepingBoth(source)
+                ? try replacer.replace(target, with: source, control: control)
+                : try keepingBoth(source, control)
             placedKeys.insert(TransferConflictPlanner.nameKey(placement.placed.lastPathComponent))
 
             guard let origin = placement.movedFrom else {
@@ -135,26 +162,33 @@ public enum FileTransferRunner {
     /// `operation` returns nil for a skipped item.
     private static func run(
         _ sources: [URL],
-        isCancelled: @Sendable () -> Bool,
+        isCancelled: @escaping @Sendable () -> Bool,
         progress: Progress?,
-        operation: (URL) throws -> ItemResult?
+        operation: (URL, TransferControl) throws -> ItemResult?
     ) -> TransferOutcome {
         var results: [ItemResult] = []
         var skipped: [URL] = []
         var failures: [TransferFailure] = []
         var wasCancelled = false
-        for (index, source) in sources.enumerated() {
+        items: for (index, source) in sources.enumerated() {
             if isCancelled() {
                 wasCancelled = true
                 break
             }
-            progress?(index, sources.count, source.lastPathComponent)
+            let (total, name) = (sources.count, source.lastPathComponent)
+            progress?(TransferProgress(completed: index, total: total, currentName: name))
+            let control = TransferControl(isCancelled: isCancelled) { copied, all in
+                progress?(TransferProgress(completed: index, total: total, currentName: name, copiedBytes: copied, totalBytes: all))
+            }
             do {
-                if let result = try operation(source) {
+                if let result = try operation(source, control) {
                     results.append(result)
                 } else {
                     skipped.append(source)
                 }
+            } catch CopyFileError.cancelled {
+                wasCancelled = true
+                break items
             } catch {
                 failures.append(TransferFailure(url: source, message: error.localizedDescription))
             }

@@ -24,12 +24,29 @@ public enum FileReplaceError: Error, LocalizedError, Equatable, Sendable {
 public protocol ReplaceStaging: Sendable {
     func copyExact(from source: URL, to destination: URL) throws
     func moveExact(from source: URL, to destination: URL) throws
+    func copyExact(from source: URL, to destination: URL, control: TransferControl) throws
+    func moveExact(from source: URL, to destination: URL, control: TransferControl) throws
     /// Permanently deletes a staged temporary copy. Never called with a user's own file.
     func removeStagedCopy(at url: URL) throws
 }
 
+extension ReplaceStaging {
+    public func copyExact(from source: URL, to destination: URL, control: TransferControl) throws {
+        try copyExact(from: source, to: destination)
+    }
+
+    public func moveExact(from source: URL, to destination: URL, control: TransferControl) throws {
+        try moveExact(from: source, to: destination)
+    }
+}
+
 public struct LocalReplaceStaging: ReplaceStaging {
-    public init() {}
+    /// Lets tests use the cross-volume path inside one temporary folder.
+    let forcesByteCopy: Bool
+
+    public init() { forcesByteCopy = false }
+
+    init(forcesByteCopy: Bool) { self.forcesByteCopy = forcesByteCopy }
 
     public func copyExact(from source: URL, to destination: URL) throws {
         try FileManager.default.copyItem(at: source, to: destination)
@@ -37,6 +54,21 @@ public struct LocalReplaceStaging: ReplaceStaging {
 
     public func moveExact(from source: URL, to destination: URL) throws {
         try CaseOnlyRename.moveItem(at: source, to: destination)
+    }
+
+    // The destination is already a temporary name here, so the copy needs no staging of its own.
+    public func copyExact(from source: URL, to destination: URL, control: TransferControl) throws {
+        guard needsByteCopy(source, to: destination) else { return try copyExact(from: source, to: destination) }
+        try CopyFileEngine.copy(source, to: destination, isStaged: false, control: control)
+    }
+
+    public func moveExact(from source: URL, to destination: URL, control: TransferControl) throws {
+        guard needsByteCopy(source, to: destination) else { return try moveExact(from: source, to: destination) }
+        try CopyFileEngine.move(source, to: destination, isStaged: false, control: control)
+    }
+
+    private func needsByteCopy(_ source: URL, to destination: URL) -> Bool {
+        forcesByteCopy || CopyFileEngine.isCrossVolume(source, directory: destination.deletingLastPathComponent())
     }
 
     public func removeStagedCopy(at url: URL) throws {
@@ -50,7 +82,7 @@ struct FileReplacer {
     let staging: any ReplaceStaging
     let isMove: Bool
 
-    func replace(_ target: URL, with source: URL) throws -> TransferPlacement {
+    func replace(_ target: URL, with source: URL, control: TransferControl = .none) throws -> TransferPlacement {
         let name = target.lastPathComponent
         guard !engine.directoryExists(at: target), !engine.directoryExists(at: source) else {
             throw FileReplaceError.folderConflict(name)
@@ -62,9 +94,9 @@ struct FileReplacer {
 
         do {
             if isMove {
-                try staging.moveExact(from: source, to: staged)
+                try staging.moveExact(from: source, to: staged, control: control)
             } else {
-                try staging.copyExact(from: source, to: staged)
+                try staging.copyExact(from: source, to: staged, control: control)
             }
         } catch {
             guard engine.itemExists(at: staged) else { throw error }

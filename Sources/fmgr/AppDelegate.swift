@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         alert.alertStyle = .warning
         alert.messageText = "File operation in progress"
         alert.informativeText = transfers.canCancel
-            ? "fmgr can quit when the operation completes. Quit Anyway finishes the current item, skips the rest of cancellable transfers, and then quits."
+            ? "fmgr can quit when the operation completes. Quit Anyway stops copying to other disks, finishes any other current item, skips the rest of cancellable transfers, and then quits."
             : "fmgr is finishing an uninterruptible file operation and will quit as soon as it completes."
         alert.addButton(withTitle: "Wait for Completion")
         alert.addButton(withTitle: "Quit Anyway")

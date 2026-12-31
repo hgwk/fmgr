@@ -24,7 +24,7 @@ final class FileTransferCenter {
     /// True only when `cancelActiveTransfer()` has something to stop.
     var canCancel: Bool { active.values.contains(where: \.isRunning) }
 
-    /// Stops every active transfer after the item it is currently processing.
+    /// Stops every active transfer: at once while bytes are copied to another volume, otherwise after the current item.
     func cancelActiveTransfer() {
         for transfer in active.values { transfer.cancelFlag.withLock { $0 = true } }
     }
@@ -87,7 +87,7 @@ final class FileTransferCenter {
 
         let lastReport = OSAllocatedUnfairLock(initialState: DispatchTime.now().uptimeNanoseconds)
         Task.detached(priority: .userInitiated) {
-            let outcome = kind.run(sources, resolution: resolution, isCancelled: { cancelFlag.withLock { $0 } }) { completed, total, _ in
+            let outcome = kind.run(sources, resolution: resolution, isCancelled: { cancelFlag.withLock { $0 } }) { progress in
                 let now = DispatchTime.now().uptimeNanoseconds
                 let isDue = lastReport.withLock { last in
                     guard now - last >= 100_000_000 else { return false }
@@ -95,7 +95,7 @@ final class FileTransferCenter {
                     return true
                 }
                 guard isDue else { return }
-                Self.deliverOnMain { onProgress("\(kind.progressVerb) \(completed + 1) of \(total)…") }
+                Self.deliverOnMain { onProgress(progress.statusText(verb: kind.progressVerb)) }
             }
             Self.deliverOnMain {
                 // Undo is recorded before the transfer stops counting as active, so quitting cannot lose it.
