@@ -124,7 +124,7 @@ extension MainWindowController {
         syncAll()
     }
     @objc func toggleHiddenAction(_ sender: Any?) { session.toggleShowHidden() }
-    @objc func reloadAction(_ sender: Any?) { dualPaneVC.activePaneVC.reloadCurrentDirectory(force: true) }
+    @objc func reloadAction(_ sender: Any?) { dualPaneVC.activePaneVC.reloadDiscardingFolderSizes() }
     @objc func goBackAction(_ sender: Any?) { _ = session.goBack() }
     @objc func goForwardAction(_ sender: Any?) { _ = session.goForward() }
     @objc func goUpAction(_ sender: Any?) { _ = session.goUp() }
@@ -210,11 +210,12 @@ extension MainWindowController {
     func canTransferToOtherPane() -> Bool {
         session.activeWorkspace.splitEnabled && canActOnSelection()
     }
+    var isEditingText: Bool {
+        window?.firstResponder is NSTextView || window?.firstResponder is NSTextField
+    }
     /// False while typing in a text field, so a menu action never applies to files the user is not looking at.
     func canActOnSelection() -> Bool {
-        let responder = window?.firstResponder
-        let inTextInput = responder is NSTextView || responder is NSTextField
-        return !inTextInput && !dualPaneVC.activePaneVC.selectedEntries().isEmpty
+        !isEditingText && !dualPaneVC.activePaneVC.selectedEntries().isEmpty
     }
     @objc func previousTabAction(_ sender: Any?) { cycleActivePaneTab(delta: -1) }
     @objc func nextTabAction(_ sender: Any?) { cycleActivePaneTab(delta: 1) }

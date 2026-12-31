@@ -62,7 +62,7 @@ extension PaneViewController {
             revealInFinder: { [weak self] in self?.revealInFinder(targets) },
             showOriginal: canShowOriginal(targets) ? showOriginal : nil,
             newFolder: { [weak self] in self?.createNewFolder() },
-            reload: { [weak self] in self?.reloadCurrentDirectory(force: true) },
+            reload: { [weak self] in self?.reloadDiscardingFolderSizes() },
             isShowingHidden: activeTab?.showHidden ?? false,
             toggleHidden: { [weak self] in
                 guard let self else { return }
@@ -127,6 +127,7 @@ extension PaneViewController {
         }
         listVC.onToggleVersionStack = { [weak self] entry in self?.toggleVersionStack(for: entry) }
         listVC.onEscape = { [weak self] in self?.handleEscapeKey() ?? false }
+        listVC.folderSizeProvider = { [weak self] entry in self?.folderSizes.cell(for: entry.path) }
         listVC.contextMenuProvider = { [weak self] targets in self?.buildMenu(for: targets) ?? NSMenu() }
 
         gridVC.onActivatePane = { [weak self] in guard let self else { return }; self.onActivatePane?(self.side) }

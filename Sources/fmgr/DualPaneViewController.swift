@@ -156,6 +156,7 @@ final class DualPaneViewController: NSViewController, NSSplitViewDelegate {
             // Removing the right pane from arrangedSubviews guarantees leftPaneVC fills 100% width with no phantom gap.
             splitView.removeArrangedSubview(rightPaneVC.view)
             rightPaneVC.view.removeFromSuperview()
+            rightPaneVC.clearFolderSizes()
             splitView.adjustSubviews()
         } else {
             splitView.adjustSubviews()

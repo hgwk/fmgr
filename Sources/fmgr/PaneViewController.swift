@@ -35,6 +35,7 @@ final class PaneViewController: NSViewController {
     var changeTracker = RecentChangeTracker()
     var changeExpiryWork: DispatchWorkItem?
     var lastReloadWasFromWatcher = false
+    var folderSizes = FolderSizeListing()
     var foldedSidecarCount = 0
     var foldedVersionCount = 0
     var expandedVersionKeys: Set<VersionKey> = []
@@ -139,6 +140,7 @@ final class PaneViewController: NSViewController {
         gridVC.currentDirectoryPath = tab.currentPath
         pathLabel.stringValue = VisitHistory.compactPath(tab.currentPath)
 
+        clearFolderSizesIfMoved(to: tab)
         swapContentViewIfNeeded(tab.viewMode)
         watcher?.watch(path: tab.currentPath)
 
@@ -163,7 +165,7 @@ final class PaneViewController: NSViewController {
         } else if tab.viewMode == .list || tab.viewMode == .grid {
             lastLoadedFoldSidecars = session.isFoldingSidecars
             lastLoadedFoldOlderVersions = session.isFoldingOlderVersions; lastLoadedSort = (tab.sortKey, tab.sortAscending)
-            entries = FileEntry.sort(entries, key: tab.sortKey, ascending: tab.sortAscending)
+            entries = FileEntry.sort(entries, key: tab.sortKey, ascending: tab.sortAscending, folderSizes: folderSizes.sortBytes)
             applyCurrentFilter(preferredSelection: tab.selectedPath)
         }
     }

@@ -39,7 +39,9 @@ extension ListViewController {
         case Self.dateColID:
             cell.textField?.stringValue = entry.modifiedAt.map { dateFormatter.string(from: $0) } ?? "—"
         case Self.sizeColID:
-            cell.textField?.stringValue = entry.size.map { sizeFormatter.string(fromByteCount: $0) } ?? "—"
+            let folderSize = entry.isTraversableDirectory ? folderSizeProvider?(entry) : nil
+            cell.textField?.stringValue = folderSize?.text ?? entry.size.map { sizeFormatter.string(fromByteCount: $0) } ?? "—"
+            cell.toolTip = folderSize?.toolTip
         case Self.kindColID:
             cell.textField?.stringValue = entry.kind
         default:
@@ -47,6 +49,17 @@ extension ListViewController {
         }
         cell.textField?.textColor = entry.isHidden ? .tertiaryLabelColor : .secondaryLabelColor
         return cell
+    }
+
+    /// Redraws the Size cells of `paths`, or of every folder, without touching the selection or scroll position.
+    func reloadSizeColumn(paths: Set<String>? = nil) {
+        let column = tableView.column(withIdentifier: Self.sizeColID)
+        guard column >= 0 else { return }
+        let indexes = IndexSet(rows.indices.filter { index in
+            guard let entry = rows[index].entry, entry.isTraversableDirectory else { return false }
+            return paths?.contains(entry.path) ?? true
+        })
+        if !indexes.isEmpty { tableView.reloadData(forRowIndexes: indexes, columnIndexes: IndexSet(integer: column)) }
     }
 
     func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {

@@ -96,6 +96,29 @@ public struct FileEntry: Equatable, Hashable, Sendable {
         }
     }
 
+    /// Sort by Size also orders folders whose size was calculated; the others follow them by name in both directions.
+    public static func sort(
+        _ entries: [FileEntry],
+        key: FileSortKey,
+        ascending: Bool,
+        folderSizes: [String: Int64]
+    ) -> [FileEntry] {
+        let sorted = sort(entries, key: key, ascending: ascending)
+        guard key == .size, !folderSizes.isEmpty else { return sorted }
+        // Folders come first and are already ordered by name, which breaks ties below.
+        let folderCount = sorted.firstIndex { !$0.isTraversableDirectory } ?? sorted.count
+        let folders = sorted[..<folderCount].enumerated().map { (index: $0.offset, entry: $0.element, bytes: folderSizes[$0.element.path]) }
+        let ordered = folders.sorted { lhs, rhs in
+            switch (lhs.bytes, rhs.bytes) {
+            case let (l?, r?) where l != r: return ascending ? l < r : l > r
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return lhs.index < rhs.index
+            }
+        }
+        return ordered.map(\.entry) + sorted[folderCount...]
+    }
+
     private static func compareValues(
         _ lhs: FileEntry,
         _ rhs: FileEntry,

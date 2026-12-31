@@ -7,6 +7,8 @@ public struct FolderSizeResult: Sendable, Equatable {
     public let skippedCloudCount: Int
     public let truncated: Bool
     public let truncationReason: String?
+    /// Items that could not be opened, usually for lack of permission.
+    public let unreadableCount: Int
 
     public init(
         bytes: Int64,
@@ -14,7 +16,8 @@ public struct FolderSizeResult: Sendable, Equatable {
         folderCount: Int,
         skippedCloudCount: Int,
         truncated: Bool,
-        truncationReason: String?
+        truncationReason: String?,
+        unreadableCount: Int = 0
     ) {
         self.bytes = bytes
         self.fileCount = fileCount
@@ -22,7 +25,14 @@ public struct FolderSizeResult: Sendable, Equatable {
         self.skippedCloudCount = skippedCloudCount
         self.truncated = truncated
         self.truncationReason = truncationReason
+        self.unreadableCount = unreadableCount
     }
+
+    /// True when `bytes` is only a lower bound.
+    public var isPartial: Bool { truncated || skippedCloudCount > 0 || unreadableCount > 0 }
+
+    /// Text for the List View Size column.
+    public var columnText: String { isPartial ? "≥ \(formattedSize)" : formattedSize }
 
     public var formattedSize: String {
         if bytes <= 0 { return "0 bytes" }
@@ -49,6 +59,9 @@ public struct FolderSizeResult: Sendable, Equatable {
         }
         if skippedCloudCount > 0 {
             notes.append("\(Self.formatInt(skippedCloudCount)) cloud-only skipped")
+        }
+        if unreadableCount > 0 {
+            notes.append("\(Self.formatInt(unreadableCount)) could not be read")
         }
         return notes.isEmpty ? nil : notes.joined(separator: " · ")
     }
@@ -77,7 +90,7 @@ public struct FolderSizeResult: Sendable, Equatable {
     }
 }
 
-/// Bounded, symlink-safe, cloud-safe recursive byte tally for on-demand Inspector folder sizing.
+/// Bounded, symlink-safe, cloud-safe recursive byte tally for on-demand folder sizing.
 public enum FolderSizeCalculator {
     private static let resourceKeys: Set<URLResourceKey> = [
         .isRegularFileKey,
@@ -126,11 +139,12 @@ public enum FolderSizeCalculator {
         }
 
         let keys = Array(resourceKeys)
+        var unreadableCount = 0
         guard let enumerator = FileManager.default.enumerator(
             at: rootURL,
             includingPropertiesForKeys: keys,
             options: [],
-            errorHandler: { _, _ in true }
+            errorHandler: { _, _ in unreadableCount += 1; return true }
         ) else {
             return nil
         }
@@ -199,7 +213,8 @@ public enum FolderSizeCalculator {
             folderCount: folderCount,
             skippedCloudCount: skippedCloudCount,
             truncated: truncated,
-            truncationReason: truncationReason
+            truncationReason: truncationReason,
+            unreadableCount: unreadableCount
         )
     }
 }

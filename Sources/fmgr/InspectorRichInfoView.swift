@@ -135,7 +135,9 @@ final class InspectorRichInfoView: NSView {
             let lineCount = previewText.split(separator: "\n", omittingEmptySubsequences: false).count
             snippetHeightConstraint.constant = isZipPreview ? min(116, max(42, CGFloat(lineCount * 15 + 16))) : 116
             snippetTextView.sizeToFit()
-            snippetTextView.scrollRangeToVisible(NSRange(location: 0, length: 0))
+            // `scrollRangeToVisible` stops at the first glyph, below the text inset, which would hide the top padding.
+            snippetScroll.contentView.scroll(to: .zero)
+            snippetScroll.reflectScrolledClipView(snippetScroll.contentView)
             snippetContainer.needsLayout = true
             snippetScroll.needsLayout = true
         } else {

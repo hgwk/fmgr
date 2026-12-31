@@ -39,6 +39,7 @@ final class ListViewController: NSViewController, NSTableViewDataSource, NSTable
     var onDropFiles: (([URL], URL, DropAction) -> Void)?
     var onToggleVersionStack: ((FileEntry) -> Void)?
     var onEscape: (() -> Bool)?
+    var folderSizeProvider: ((FileEntry) -> FolderSizeListing.Cell?)?
     var contextMenuProvider: (([FileEntry]) -> NSMenu)?
 
     override func loadView() {

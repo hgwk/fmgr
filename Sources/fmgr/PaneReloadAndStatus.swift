@@ -43,7 +43,9 @@ extension PaneViewController {
                 )
                 await MainActor.run { [weak self] in
                     guard let self, self.loadGeneration == generation else { return }
-                    self.entries = sorted
+                    self.folderSizes.keepUnchanged(in: sorted)
+                    let sizes = self.folderSizes.sortBytes
+                    self.entries = sizes.isEmpty ? sorted : FileEntry.sort(sorted, key: sortKey, ascending: ascending, folderSizes: sizes)
                     self.loadError = nil
                     // Read now, not when loading began, so a selection made meanwhile is kept.
                     self.applyCurrentFilter(preferredSelection: self.session.activeTab(in: self.side)?.selectedPath, loadedFolder: dirPath)
