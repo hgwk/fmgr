@@ -81,12 +81,17 @@ enum CopyFileEngine {
         }
     }
 
-    /// Renames the finished copy. Uses atomic `RENAME_EXCL` so a read-only folder moves without altering its mode
-    /// and a racing destination is never overwritten. Locks or "deny delete" rules are lifted and restored if needed.
+    /// Renames the finished copy. Uses atomic `RENAME_EXCL` so a racing destination is never overwritten.
+    /// Locks, "deny delete" ACLs, or a read-only mode on the staged folder (macOS 15 rejects renaming a 0555 dir)
+    /// are lifted temporarily and restored via `COPYFILE_SECURITY`.
     private static func publish(_ staged: URL, as target: URL, source: URL) throws {
         if renamex_np(staged.path, target.path, UInt32(RENAME_EXCL)) == 0 { return }
         if errno == EEXIST { throw FileOperationError.alreadyExists(target.lastPathComponent) }
         ArchiveSafety.unlockItem(staged)
+        var info = stat()
+        if lstat(staged.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR, info.st_mode & 0o200 == 0 {
+            chmod(staged.path, (info.st_mode & 0o7777) | 0o200)
+        }
         guard renamex_np(staged.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
             let code = errno
             if code == EEXIST { throw FileOperationError.alreadyExists(target.lastPathComponent) }
