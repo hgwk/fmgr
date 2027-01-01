@@ -192,7 +192,7 @@ fmgr skill setup | status [--json] | show | remove
 <summary><b>압축 해제 안전성 및 Finder 태그 참고</b></summary>
 
 - **Extract Here**는 `.zip`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, `.tar.xz`/`.txz`를 지원합니다. 파일을 쓰기 전에 실제 포맷 확인, `..`/절대경로 차단, 심볼릭 링크·하드링크·특수 파일 차단, 10,000개/2 GiB 제한, 비-상속 삭제 금지 ACL 제거, 모든 추출 파일에 `com.apple.quarantine` 전파를 수행합니다. 암호 압축과 링크가 포함된 `.app`/프레임워크 zip은 거부하므로 Finder에서 여세요.
-- **Finder 태그**는 `NSURLTagNamesKey`가 사용자 태그 색을 지우는 동작을 피해 `com.apple.metadata:_kMDItemUserTags`와 FinderInfo 라벨 색을 직접 읽고 씁니다. 로컬 2,000개 초과 폴더는 목록 표시 후 백그라운드로 태그를 읽어 속도를 유지합니다. Finder 외부 변경은 `⌘R`로 반영됩니다.
+- **Finder 태그**는 `NSURLTagNamesKey`가 사용자 태그 색을 지우는 동작을 피해 `com.apple.metadata:_kMDItemUserTags`와 FinderInfo 라벨 색을 직접 읽고 씁니다. 로컬 2,000개 초과 폴더는 목록 표시 후 백그라운드로 태그를 읽어 속도를 유지합니다. Finder 등 외부에서 바꾼 태그는 열려 있는 폴더에 자동으로 반영되며, 네트워크 볼륨에서는 `⌘R`을 누르세요.
 
 </details>
 

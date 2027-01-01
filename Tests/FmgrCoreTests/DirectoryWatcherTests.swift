@@ -47,6 +47,68 @@ struct DirectoryWatcherTests {
         watcher.stop()
     }
 
+    private func append(to name: String, in dir: URL) throws {
+        let handle = try FileHandle(forWritingTo: dir.appendingPathComponent(name))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("more".utf8))
+        try handle.close()
+    }
+
+    @Test("a burst that never pauses is still reported while it runs")
+    func maxWaitDuringBurst() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let clock = ContinuousClock(), start = clock.now
+        var reports: [Duration] = [], writes = 0
+        let watcher = DirectoryWatcher { reports.append(clock.now - start) }
+        watcher.watch(path: dir.path)
+
+        while clock.now - start < .milliseconds(1_600) {
+            try write("f\(writes).txt", in: dir)
+            writes += 1
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        watcher.stop()
+        #expect(reports.count >= 2 && reports.count <= 5)
+        #expect(try #require(reports.first) < .milliseconds(900))
+    }
+
+    @Test("writes and tag changes inside direct children are reported, deeper ones are not")
+    func directChildChanges() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sub = dir.appendingPathComponent("하위", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try write("문서.txt", in: dir)
+        try write("nested.txt", in: sub)
+        // Let the events of the setup pass before the stream starts.
+        try await settle()
+        let counter = Counter()
+        let watcher = DirectoryWatcher { counter.value += 1 }
+        watcher.watch(path: dir.path)
+        try await settle()
+        counter.value = 0
+
+        try append(to: "nested.txt", in: sub)
+        try write("nested2.txt", in: sub)
+        try await settle()
+        #expect(counter.value == 0)
+
+        try append(to: "문서.txt", in: dir)
+        #expect(try await waitUntil { counter.value > 0 })
+        try await settle()
+        counter.value = 0
+        try FinderTags.write([FinderTag(name: "Red", color: .red)], path: dir.appendingPathComponent("문서.txt").path)
+        #expect(try await waitUntil { counter.value > 0 })
+
+        watcher.stop()
+        try await settle()
+        counter.value = 0
+        try append(to: "문서.txt", in: dir)
+        try await settle()
+        #expect(counter.value == 0)
+    }
+
     @Test("stop silences pending and later changes")
     func stopSilences() async throws {
         let dir = try makeTempDir()

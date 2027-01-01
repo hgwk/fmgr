@@ -22,6 +22,10 @@ final class ColumnViewController: NSViewController {
     var activeFoldedVersionCount = 0
     private var loadGeneration = 0
     private var loadTask: Task<Void, Never>?
+    private var renderedFolders: [LoadedFolder] = []
+    var activeColumnTotal = 0
+    /// Set only while the columns are rebuilt, so an unchanged file keeps its preview without flicker.
+    var reusablePreview: ColumnPreviewView?
     private var sortKey: FileSortKey = .name
     private var sortAscending = true
     private var showHidden = false
@@ -124,11 +128,13 @@ final class ColumnViewController: NSViewController {
     }
 
     /// `requestedSelection` is read after loading so a selection made meanwhile is not overwritten.
+    /// `skipsUnchanged` leaves the columns alone when they already show what was loaded.
     func reload(
         context: SelectionContext,
         showHidden: Bool,
+        skipsUnchanged: Bool,
         requestedSelection: @escaping @MainActor () -> (target: String?, remembered: [String])
-    ) {
+    ) -> Task<Void, Never> {
         self.currentPath = context.folder
         self.sortKey = context.sortKey
         self.sortAscending = context.sortAscending
@@ -141,9 +147,9 @@ final class ColumnViewController: NSViewController {
         let chain = ancestorChain(for: currentPath)
         let knownTags = FinderTagLoader.knownTags(in: columns.flatMap(\.entries) + activeColumnAllEntries)
         loadTask?.cancel()
-        loadTask = Task.detached(priority: .userInitiated) { [sortKey, sortAscending, showHidden] in
+        let task = Task.detached(priority: .userInitiated) { [sortKey, sortAscending, showHidden] in
             let engine = LocalFileSystemEngine()
-            var loaded: [(path: String, entries: [FileEntry], highlight: String?, error: String?)] = []
+            var loaded: [LoadedFolder] = []
             var untagged: [Int] = []
             for (idx, dirPath) in chain.enumerated() {
                 let raw: [FileEntry]; let err: String?
@@ -153,11 +159,16 @@ final class ColumnViewController: NSViewController {
                     FileEntry.sort(raw, key: sortKey, ascending: sortAscending), in: URL(fileURLWithPath: dirPath), known: knownTags
                 )
                 if !tagsAreComplete { untagged.append(idx) }
-                loaded.append((dirPath, sorted, idx + 1 < chain.count ? chain[idx + 1] : nil, err))
+                loaded.append(LoadedFolder(path: dirPath, entries: sorted, error: err))
             }
             await MainActor.run { [weak self, loaded] in
-                guard let self, self.loadGeneration == generation else { return }
-                self.render(loadedColumns: loaded)
+                guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
+                if skipsUnchanged, self.pendingContext == self.selectionContext, loaded == self.renderedFolders {
+                    // The pane still needs the result for its status bar and error state.
+                    self.onActiveColumnLoaded?(self.activeColumnCount, self.activeColumnTotal, loaded.last?.error)
+                } else {
+                    self.render(loadedColumns: loaded)
+                }
             }
             var hasNewTags = false
             for idx in untagged {
@@ -166,28 +177,15 @@ final class ColumnViewController: NSViewController {
             }
             guard hasNewTags else { return }
             await MainActor.run { [weak self, loaded] in
-                guard let self, self.loadGeneration == generation else { return }
+                guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
                 self.render(loadedColumns: loaded)
             }
         }
+        loadTask = task
+        return task
     }
 
-    private func ancestorChain(for path: String) -> [String] {
-        let home = DirectoryHistory.normalize(NSHomeDirectory())
-        var chain: [String] = []
-        var cursor = path
-        while true {
-            chain.insert(cursor, at: 0)
-            if cursor == home || chain.count >= 4 {
-                break
-            }
-            guard let parent = DirectoryHistory.parentPath(of: cursor) else { break }
-            cursor = parent
-        }
-        return chain
-    }
-
-    private func render(loadedColumns: [(path: String, entries: [FileEntry], highlight: String?, error: String?)]) {
+    private func render(loadedColumns: [LoadedFolder]) {
         let previousContext = selectionContext
         selectionContext = pendingContext
         let isSameFolder = pendingContext?.isSameFolder(as: previousContext) == true && columns.last?.directoryPath == currentPath
@@ -198,6 +196,10 @@ final class ColumnViewController: NSViewController {
         let targetPath = requested?.target
         let remembered = isSameFolder ? [] : requested?.remembered ?? []
         var restoreMode = SelectionRestoreMode.explicit(path: nil)
+        let focusedColumn = isSameFolder ? columns.firstIndex { $0.hasFocus() } : nil
+        reusablePreview = previewView
+        defer { reusablePreview = nil }
+        renderedFolders = loadedColumns
         columnsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         columns = []
         previewView = nil; previewDivider = nil
@@ -221,13 +223,13 @@ final class ColumnViewController: NSViewController {
                 activeColumnAllEntries = item.entries
                 activeFoldedVersionCount = versioned.totalFoldedCount
                 activeCounts = (displayed.count, base.count, item.error)
-                activeColumnCount = displayed.count
+                activeColumnCount = displayed.count; activeColumnTotal = base.count
                 restoreMode = SelectionRestorer.mode(
                     targetPath: targetPath, liveSelected: liveSelected, visibleEntries: displayed,
                     isSameFolder: isSameFolder, remembered: remembered
                 )
             }
-            let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: item.highlight)
+            let col = DirectoryColumnView(directoryPath: item.path, entries: displayed, selectedPath: isCurrent ? nil : loadedColumns[idx + 1].path)
             if isCurrent, !restoreMode.paths.isEmpty { col.selectPaths(restoreMode.paths, reveal: false) }
             col.officeLockedKeys = SidecarAndLockFilter.officeLockedKeys(in: item.entries)
             col.bookmarkStates = bookmarkStates
@@ -267,6 +269,7 @@ final class ColumnViewController: NSViewController {
             if isCurrent { syncPreviewWithActiveSelection() }
         }
 
+        if let focusedColumn, columns.indices.contains(focusedColumn) { columns[focusedColumn].focus() }
         if SelectionRestorer.replacementAnchor(current: targetPath, liveSelected: isSameFolder ? liveSelected : remembered, surviving: restoreMode.paths) != nil {
             onSelectionChange?(activeColumnSelectedEntries())
         }

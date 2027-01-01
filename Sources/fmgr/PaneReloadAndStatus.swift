@@ -5,6 +5,9 @@ extension PaneViewController {
     func reloadCurrentDirectory(force: Bool = false, fromWatcher: Bool = false) {
         guard let tab = session.activeTab(in: side) else { return }
         if !force && lastLoadedPath == tab.currentPath && lastLoadedShowHidden == tab.showHidden { return }
+        // An automatic reload waits for the running one; any other reload replaces it.
+        guard let flight = fromWatcher ? reloadFlight.beginIfIdle() : reloadFlight.begin() else { return }
+        defer { followUp(on: loadTask, flight: flight) }
         if lastLoadedViewMode != tab.viewMode {
             // Each view keeps its own old selection; forget it so switching views cannot bring it back.
             listVC.selectionContext = nil; gridVC.selectionContext = nil; columnVC.selectionContext = nil
@@ -15,16 +18,21 @@ extension PaneViewController {
         lastLoadedFoldSidecars = session.isFoldingSidecars
         lastLoadedFoldOlderVersions = session.isFoldingOlderVersions; lastLoadedSort = (tab.sortKey, tab.sortAscending)
         lastReloadWasFromWatcher = fromWatcher
-        loadError = nil
+        // An automatic reload keeps the shown status and error until its result replaces them.
+        if !fromWatcher { loadError = nil }
         loadTask?.cancel()
 
         if tab.viewMode == .column {
-            columnVC.reload(context: SelectionContext(tab: tab), showHidden: tab.showHidden) { [weak self] in
+            loadTask = columnVC.reload(
+                context: SelectionContext(tab: tab), showHidden: tab.showHidden, skipsUnchanged: fromWatcher
+            ) { [weak self] in
                 guard let self else { return (nil, []) }
                 return (self.session.activeTab(in: self.side)?.selectedPath, self.session.restoredSelection(in: self.side))
             }
-            statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
-            statusLabel.textColor = FmgrTheme.secondaryInk
+            if !fromWatcher {
+                statusLabel.stringValue = DirectoryHistory.displayTitle(for: tab.currentPath)
+                statusLabel.textColor = FmgrTheme.secondaryInk
+            }
             return
         }
 
@@ -42,13 +50,20 @@ extension PaneViewController {
                     FileEntry.sort(raw, key: sortKey, ascending: ascending), in: targetURL, known: knownTags
                 )
                 await MainActor.run { [weak self] in
-                    guard let self, self.loadGeneration == generation else { return }
+                    guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
                     self.folderSizes.keepUnchanged(in: sorted)
                     let sizes = self.folderSizes.sortBytes
-                    self.entries = sizes.isEmpty ? sorted : FileEntry.sort(sorted, key: sortKey, ascending: ascending, folderSizes: sizes)
+                    // Read now, not when loading began, so a selection or sort order chosen meanwhile is kept.
+                    let current = self.session.activeTab(in: self.side) ?? tab
+                    let isSorted = sizes.isEmpty && current.sortKey == sortKey && current.sortAscending == ascending
+                    let loaded = isSorted ? sorted
+                        : FileEntry.sort(sorted, key: current.sortKey, ascending: current.sortAscending, folderSizes: sizes)
                     self.loadError = nil
-                    // Read now, not when loading began, so a selection made meanwhile is kept.
-                    self.applyCurrentFilter(preferredSelection: self.session.activeTab(in: self.side)?.selectedPath, loadedFolder: dirPath)
+                    // Redrawing would interrupt a drag selection, so leave an unchanged folder alone.
+                    if !fromWatcher || loaded != self.entries || !self.isShowing(current) {
+                        self.entries = loaded
+                        self.applyCurrentFilter(preferredSelection: current.selectedPath, loadedFolder: dirPath)
+                    }
                     self.applyRecentChanges(directory: dirPath, entries: sorted, fromWatcher: fromWatcher)
                     self.onEntriesLoaded?()
                     let selected = self.selectedEntries()
@@ -57,14 +72,14 @@ extension PaneViewController {
                 guard !tagsAreComplete, let tagged = FinderTagLoader.loadAll(sorted), tagged != sorted else { return }
                 let tags = FinderTagLoader.knownTags(in: tagged)
                 await MainActor.run { [weak self] in
-                    guard let self, self.loadGeneration == generation else { return }
+                    guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
                     // The user may have changed the sort order meanwhile, so only the tags are taken over.
                     self.entries = self.entries.map { $0.withTags(tags[$0.path] ?? []) }
                     self.applyCurrentFilter()
                 }
             } catch {
                 await MainActor.run { [weak self] in
-                    guard let self, self.loadGeneration == generation else { return }
+                    guard let self, !Task.isCancelled, self.loadGeneration == generation else { return }
                     self.entries = []
                     self.displayedEntries = []
                     self.loadError = error.localizedDescription
@@ -81,6 +96,32 @@ extension PaneViewController {
                 }
             }
         }
+    }
+
+    /// Reloads after a change on disk. Waits while the mouse button is down, because a redraw ends a drag selection.
+    func reloadAfterChange() {
+        guard heldReload == nil else { return }
+        guard NSEvent.pressedMouseButtons & 1 != 0 else {
+            reloadCurrentDirectory(force: true, fromWatcher: true)
+            return
+        }
+        heldReload = Task { [weak self] in
+            while NSEvent.pressedMouseButtons & 1 != 0 { try? await Task.sleep(for: .milliseconds(100)) }
+            self?.heldReload = nil
+            self?.reloadAfterChange()
+        }
+    }
+
+    private func followUp(on task: Task<Void, Never>?, flight: Int) {
+        Task { [weak self] in
+            await task?.value
+            if self?.reloadFlight.finish(flight) == true { self?.reloadAfterChange() }
+        }
+    }
+
+    private func isShowing(_ tab: TabState) -> Bool {
+        let shown = tab.viewMode == .grid ? gridVC.selectionContext : listVC.selectionContext
+        return SelectionContext(tab: tab).isSameFolder(as: shown)
     }
 
     /// Selection to remember when `tab` leaves its folder; `nil` while that folder is not what the view shows.

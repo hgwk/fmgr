@@ -13,6 +13,8 @@ final class WindowRuntimeState {
     var compareDifferencesOnly = false
     var compareRecursive = false
     var compareGeneration = 0
+    var recursiveCompareFlight = SingleFlightReload()
+    var recursiveComparePaths: [String] = []
     var compareSnapshot: ComparePathSnapshot?
     var compareLoadedPanes: [PaneSide: PaneLoadStamp] = [:]
     var lastDiffSummary: DiffSummary?

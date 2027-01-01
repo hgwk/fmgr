@@ -48,6 +48,8 @@ final class PaneViewController: NSViewController {
     var lastLoadedViewMode: ViewMode?
     var lastLoadedSort: (key: FileSortKey, ascending: Bool)?
     var loadGeneration = 0
+    var reloadFlight = SingleFlightReload()
+    var heldReload: Task<Void, Never>?
     var loadError: String?
 
     var onActivatePane: ((PaneSide) -> Void)?
@@ -96,7 +98,7 @@ final class PaneViewController: NSViewController {
             self?.onActivityLEDClick?(led)
         }
         watcher = DirectoryWatcher { [weak self] in
-            self?.reloadCurrentDirectory(force: true, fromWatcher: true)
+            self?.reloadAfterChange()
         }
     }
 

@@ -16,7 +16,7 @@ final class ColumnPreviewView: NSView {
     private let quickLookButton = InspectorActionButton(title: "Quick Look", symbol: "eye")
     private let revealButton = InspectorActionButton(title: "Reveal in Finder", symbol: "arrow.up.forward.app")
 
-    private var entry: FileEntry?
+    private(set) var entry: FileEntry?
     private var loadGeneration = 0
     private var activeThumbnailRequest: QLThumbnailGenerator.Request?
 

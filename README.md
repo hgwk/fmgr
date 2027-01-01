@@ -192,7 +192,7 @@ Errors exit `1` with a message on `stderr`. With `--json`, `stdout` also receive
 <summary><b>Archive safety & Finder tag notes</b></summary>
 
 - **Extract Here** supports `.zip`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`, and `.tar.xz`/`.txz`. Before writing anything it verifies the real archive format, rejects paths escaping the destination (`..`, absolute paths), rejects symlinks/hardlinks/special files, enforces 10,000-entry and 2 GiB caps, strips non-inherited undeletable ACLs, and propagates `com.apple.quarantine` to every extracted item. Password-protected archives and `.app`/framework zips containing symlinks are rejected (open those in Finder).
-- **Finder tags** write `com.apple.metadata:_kMDItemUserTags` and FinderInfo label colors directly so custom tag colors stay intact (unlike `NSURLTagNamesKey`). Local folders with >2,000 items load tags asynchronously after listing so large folders stay instant. Press `⌘R` to pick up tags modified outside `fmgr`.
+- **Finder tags** write `com.apple.metadata:_kMDItemUserTags` and FinderInfo label colors directly so custom tag colors stay intact (unlike `NSURLTagNamesKey`). Local folders with >2,000 items load tags asynchronously after listing so large folders stay instant. Tags changed outside `fmgr` appear automatically in the open folder; press `⌘R` on network volumes.
 
 </details>
 

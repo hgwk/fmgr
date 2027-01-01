@@ -2,6 +2,21 @@ import AppKit
 import FmgrCore
 
 extension ColumnViewController {
+    func ancestorChain(for path: String) -> [String] {
+        let home = DirectoryHistory.normalize(NSHomeDirectory())
+        var chain: [String] = []
+        var cursor = path
+        while true {
+            chain.insert(cursor, at: 0)
+            if cursor == home || chain.count >= 4 {
+                break
+            }
+            guard let parent = DirectoryHistory.parentPath(of: cursor) else { break }
+            cursor = parent
+        }
+        return chain
+    }
+
     func selectedEntries() -> [FileEntry] {
         if let focused = columns.first(where: { $0.hasFocus() }) {
             let items = focused.selectedEntries
@@ -53,7 +68,7 @@ extension ColumnViewController {
         activeColumn.setDiffBadges(activeDiffBadges)
         activeColumn.setFoldedVersionCounts(versioned.foldedCountByPath, expandedPaths: versioned.expandedPaths)
         let filtered = FolderEntryFilter.filter(base, query: query)
-        activeColumnCount = filtered.count
+        activeColumnCount = filtered.count; activeColumnTotal = base.count
         let currentSelected = preferredSelection ?? selectedEntries().first?.path
         let targetSelection: String?
         if let currentSelected, filtered.contains(where: { $0.path == currentSelected }) {
@@ -105,8 +120,13 @@ extension ColumnViewController {
 
     func attachPreview(for entry: FileEntry) {
         removePreview()
-        let preview = ColumnPreviewView()
-        preview.configure(entry: entry)
+        let preview: ColumnPreviewView
+        if let reusablePreview, reusablePreview.entry == entry {
+            preview = reusablePreview
+        } else {
+            preview = ColumnPreviewView()
+            preview.configure(entry: entry)
+        }
         preview.onOpen = { [weak self] target in self?.onOpenEntries?([target]) }
         preview.onQuickLook = { [weak self] target in self?.onQuickLook?(target) }
         preview.onReveal = { [weak self] target in self?.onReveal?(target) }

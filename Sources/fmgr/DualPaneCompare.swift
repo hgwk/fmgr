@@ -87,21 +87,29 @@ extension MainWindowController {
 
     func refreshCompareIfActive() {
         guard runtimeState.isCompareEnabled else { return }
+        let paths = [PaneSide.left, .right].compactMap { session.activeTab(in: $0)?.currentPath }
+        // A recursive scan can take seconds, so let it finish and scan once more instead of starting a second one.
+        let scan = runtimeState.compareRecursive ? runtimeState.recursiveCompareFlight.beginIfIdle() : nil
+        if runtimeState.compareRecursive, scan == nil, runtimeState.recursiveComparePaths == paths { return }
         runtimeState.compareGeneration += 1
         let gen = runtimeState.compareGeneration
         runtimeState.compareSnapshot = nil
         let snapshot = settledPanePaths()
 
         if runtimeState.compareRecursive {
-            guard let leftPath = session.activeTab(in: .left)?.currentPath,
-                  let rightPath = session.activeTab(in: .right)?.currentPath else { return }
-            let leftURL = URL(fileURLWithPath: leftPath)
-            let rightURL = URL(fileURLWithPath: rightPath)
+            runtimeState.recursiveComparePaths = paths
+            guard let scan else { return }
+            guard paths.count == 2 else { _ = runtimeState.recursiveCompareFlight.finish(scan); return }
+            let leftURL = URL(fileURLWithPath: paths[0])
+            let rightURL = URL(fileURLWithPath: paths[1])
             Task { @MainActor [weak self] in
                 let outcome = await Task.detached(priority: .userInitiated) {
                     DirectoryDiffRecursive.compare(leftRoot: leftURL, rightRoot: rightURL)
                 }.value
-                guard let self, self.runtimeState.isCompareEnabled, self.runtimeState.compareRecursive,
+                guard let self else { return }
+                let needsAnotherScan = self.runtimeState.recursiveCompareFlight.finish(scan)
+                defer { if needsAnotherScan { self.refreshCompareIfActive() } }
+                guard self.runtimeState.isCompareEnabled, self.runtimeState.compareRecursive,
                       self.runtimeState.compareGeneration == gen else { return }
                 self.runtimeState.leftDiffBadges = outcome.leftTopLevelBadges
                 self.runtimeState.rightDiffBadges = outcome.rightTopLevelBadges
