@@ -81,19 +81,21 @@ enum CopyFileEngine {
         }
     }
 
-    /// Renames the finished copy. A copied lock or a "deny delete" rule also blocks renaming, so those are lifted and restored.
+    /// Renames the finished copy. Uses atomic `RENAME_EXCL` so a read-only folder moves without altering its mode
+    /// and a racing destination is never overwritten. Locks or "deny delete" rules are lifted and restored if needed.
     private static func publish(_ staged: URL, as target: URL, source: URL) throws {
-        do {
-            try FileManager.default.moveItem(at: staged, to: target)
-        } catch {
-            guard !exists(target) else { throw FileOperationError.alreadyExists(target.lastPathComponent) }
-            ArchiveSafety.unlockItem(staged)
-            try FileManager.default.moveItem(at: staged, to: target)
-            guard copyfile(source.path, target.path, nil, copyfile_flags_t(COPYFILE_SECURITY | COPYFILE_NOFOLLOW)) == 0 else {
-                let code = errno
-                ArchiveSafety.removeTree(target)
-                throw CopyFileError.failed(name: source.lastPathComponent, reason: reason(code))
-            }
+        if renamex_np(staged.path, target.path, UInt32(RENAME_EXCL)) == 0 { return }
+        if errno == EEXIST { throw FileOperationError.alreadyExists(target.lastPathComponent) }
+        ArchiveSafety.unlockItem(staged)
+        guard renamex_np(staged.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
+            let code = errno
+            if code == EEXIST { throw FileOperationError.alreadyExists(target.lastPathComponent) }
+            throw CopyFileError.failed(name: source.lastPathComponent, reason: reason(code))
+        }
+        guard copyfile(source.path, target.path, nil, copyfile_flags_t(COPYFILE_SECURITY | COPYFILE_NOFOLLOW)) == 0 else {
+            let code = errno
+            ArchiveSafety.removeTree(target)
+            throw CopyFileError.failed(name: source.lastPathComponent, reason: reason(code))
         }
     }
 
