@@ -61,10 +61,9 @@ enum FileTransferKind: Sendable {
     }
 
     func undoAction(for outcome: TransferOutcome) -> FileUndoAction? {
-        if !outcome.replacePlacements.isEmpty { return .replace(items: outcome.replacePlacements) }
         switch self {
-        case .copy: return outcome.urls.isEmpty ? nil : .create(kind: .copy, items: outcome.urls)
-        case .move: return outcome.moveRecords.isEmpty ? nil : .move(items: outcome.moveRecords)
+        case .copy: return outcome.copyUndoAction
+        case .move: return outcome.moveUndoAction
         case .trash: return outcome.moveRecords.isEmpty ? nil : .trash(items: outcome.moveRecords)
         }
     }
@@ -86,7 +85,8 @@ struct FileTransferResult {
     /// Completed count plus the first error, or nil when nothing failed.
     var failureText: String? {
         guard let first = outcome.failures.first else { return nil }
-        if total == 1 { return first.message }
+        // A merge can report several failures for its one folder.
+        if total == 1, outcome.failures.count == 1 { return first.message }
         let stopped = outcome.wasCancelled ? " Stopped before the remaining items." : ""
         return "\(kind.doneVerb) \(outcome.urls.count) of \(total) items, \(outcome.failures.count) failed.\(stopped)\n\n\(first.url.lastPathComponent): \(first.message)"
     }

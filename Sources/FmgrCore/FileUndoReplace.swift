@@ -1,20 +1,36 @@
 import Foundation
 
-/// One item placed by a copy or move batch that replaced at least one existing file.
+/// One item placed by a copy or move batch that replaced a file or merged a folder.
 public struct TransferPlacement: Equatable, Sendable {
+    public enum Role: Equatable, Sendable {
+        case item
+        /// Placed inside a folder that already existed.
+        case mergedItem
+        /// A source folder a merge emptied; `placed` is where it is in the Trash.
+        case emptiedFolder
+    }
+
     public let placed: URL
     /// Where a moved item came from; nil for a copy.
     public let movedFrom: URL?
-    /// The replaced file's original location and its location in the Trash; nil when nothing was replaced.
+    /// The replaced item's original location and its location in the Trash; nil when nothing was replaced.
     public let replaced: FileMoveRecord?
     /// Where undo put a copied item, so redo can bring it back.
     public let undoneCopy: URL?
+    public let role: Role
 
-    public init(placed: URL, movedFrom: URL? = nil, replaced: FileMoveRecord? = nil, undoneCopy: URL? = nil) {
+    public init(
+        placed: URL,
+        movedFrom: URL? = nil,
+        replaced: FileMoveRecord? = nil,
+        undoneCopy: URL? = nil,
+        role: Role = .item
+    ) {
         self.placed = placed
         self.movedFrom = movedFrom
         self.replaced = replaced
         self.undoneCopy = undoneCopy
+        self.role = role
     }
 }
 
@@ -42,7 +58,8 @@ enum FileUndoReplace {
                     placed: item.placed,
                     movedFrom: item.movedFrom,
                     replaced: item.replaced,
-                    undoneCopy: undoneCopy
+                    undoneCopy: undoneCopy,
+                    role: item.role
                 ))
             }
             return updated.reversed()
@@ -59,12 +76,23 @@ enum FileUndoReplace {
             var updated: [TransferPlacement] = []
             for item in items {
                 guard let origin = item.movedFrom ?? item.undoneCopy else { throw FileUndoError.nothingToRedo }
+                if item.role == .emptiedFolder {
+                    // Something was added to the folder since undo, so it stays where it is.
+                    guard FolderMerger.holdsOnlyFolders(origin), let trashed = try journal.trash(origin) else { continue }
+                    updated.append(TransferPlacement(placed: trashed, movedFrom: origin, role: .emptiedFolder))
+                    continue
+                }
                 var replaced: FileMoveRecord?
                 if let original = item.replaced?.from, let trashed = try journal.trash(original) {
                     replaced = FileMoveRecord(from: original, to: trashed)
                 }
                 try journal.move(from: origin, to: item.placed)
-                updated.append(TransferPlacement(placed: item.placed, movedFrom: item.movedFrom, replaced: replaced))
+                updated.append(TransferPlacement(
+                    placed: item.placed,
+                    movedFrom: item.movedFrom,
+                    replaced: replaced,
+                    role: item.role
+                ))
             }
             return updated
         }

@@ -31,7 +31,7 @@ public enum FileUndoAction: Equatable, Sendable {
     case move(items: [FileMoveRecord])
     case trash(items: [FileMoveRecord])
     case create(kind: CreatedItemKind, items: [URL], trashed: [FileMoveRecord] = [])
-    /// A copy or move batch that replaced at least one existing file.
+    /// A copy or move batch that replaced at least one existing file or merged a folder.
     case replace(items: [TransferPlacement])
     case setTags(changes: [FinderTagChange])
 
@@ -41,7 +41,7 @@ public enum FileUndoAction: Equatable, Sendable {
         case .move: return "Move"
         case .trash: return "Move to Trash"
         case let .create(kind, _, _): return kind.menuTitle
-        case .replace: return "Replace"
+        case let .replace(items): return items.contains { $0.role != .item } ? "Merge" : "Replace"
         case .setTags: return "Tags"
         }
     }

@@ -18,7 +18,7 @@ final class PaneViewController: NSViewController {
     let findBar = FindBarView()
     var findBarHeightConstraint: NSLayoutConstraint!
     let contentHost = NSView()
-    let statusLabel = NSTextField(labelWithString: "")
+    let statusLabel = TransferStatusLabel(labelWithString: "")
     let pathLabel = NSTextField(labelWithString: "")
     let activityLED = AgentActivityLED()
 

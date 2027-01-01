@@ -61,6 +61,21 @@ struct TransferConflictPlannerTests {
         #expect(!plan(sources, existing: names, directories: ["/fake/dst/unrelated"]).containsDirectoryConflict)
     }
 
+    @Test func mergeIsOfferedOnlyWhenEveryFolderConflictIsMergeable() {
+        func canMerge(_ directories: Set<String>, mergeable: Set<String>) -> Bool {
+            TransferConflictPlanner.plan(
+                incoming: incoming("one", "two", "plain.txt"),
+                destination: destination,
+                existingNames: ["one", "two", "plain.txt"],
+                isDirectory: { directories.contains($0.path) },
+                isMergeable: { source, _ in mergeable.contains(source.lastPathComponent) }
+            ).canMerge
+        }
+        #expect(canMerge(["/fake/src/one", "/fake/dst/one"], mergeable: ["one"]))
+        #expect(!canMerge(["/fake/src/one", "/fake/dst/two"], mergeable: ["one"]))
+        #expect(!canMerge([], mergeable: ["one"]))
+    }
+
     @Test func duplicateIncomingNamesConflictWithoutAnExistingFile() {
         let first = URL(fileURLWithPath: "/fake/one/a.txt")
         let second = URL(fileURLWithPath: "/fake/two/A.txt")

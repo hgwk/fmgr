@@ -76,15 +76,21 @@ public struct LocalReplaceStaging: ReplaceStaging {
     }
 }
 
-/// Replaces one file by staging the incoming file first and moving the existing file to the Trash second.
+/// Replaces one item by staging the incoming file first and moving the existing file to the Trash second.
 struct FileReplacer {
     let engine: any FileSystemEngine
     let staging: any ReplaceStaging
     let isMove: Bool
 
-    func replace(_ target: URL, with source: URL, control: TransferControl = .none) throws -> TransferPlacement {
+    /// `allowsFolders` is for a merge, which has already checked that both items are links or both are packages.
+    func replace(
+        _ target: URL,
+        with source: URL,
+        allowsFolders: Bool = false,
+        control: TransferControl = .none
+    ) throws -> TransferPlacement {
         let name = target.lastPathComponent
-        guard !engine.directoryExists(at: target), !engine.directoryExists(at: source) else {
+        guard allowsFolders || (!engine.directoryExists(at: target) && !engine.directoryExists(at: source)) else {
             throw FileReplaceError.folderConflict(name)
         }
         // On a case-insensitive volume the existing file may be spelled differently; undo must restore that spelling.

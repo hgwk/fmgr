@@ -6,12 +6,25 @@ import os
 @MainActor
 final class FileTransferCenter {
     static let shared = FileTransferCenter()
+    /// Posted on the main thread when a transfer starts, progresses, is asked to stop, or ends.
+    static let didChange = Notification.Name("fmgr.fileTransferCenterDidChange")
 
     private struct ActiveTransfer {
         let consumedPaths: Set<String>
         let cancelFlag: OSAllocatedUnfairLock<Bool>
         /// False while checking for conflicts or waiting for an answer, when no file has changed yet.
         var isRunning = false
+        var verb = ""
+        var progress: TransferProgress?
+        var startedAt = ContinuousClock.now
+    }
+
+    /// What the progress popover shows: the newest running transfer.
+    struct Snapshot {
+        let verb: String
+        let progress: TransferProgress
+        let otherCount: Int
+        let isStopping: Bool
     }
 
     private var active: [UUID: ActiveTransfer] = [:]
@@ -24,9 +37,18 @@ final class FileTransferCenter {
     /// True only when `cancelActiveTransfer()` has something to stop.
     var canCancel: Bool { active.values.contains(where: \.isRunning) }
 
+    /// Nil while nothing runs that can be stopped.
+    var snapshot: Snapshot? {
+        let running = active.values.filter(\.isRunning)
+        guard let newest = running.max(by: { $0.startedAt < $1.startedAt }), let progress = newest.progress else { return nil }
+        let isStopping = running.allSatisfy { $0.cancelFlag.withLock { $0 } }
+        return Snapshot(verb: newest.verb, progress: progress, otherCount: running.count - 1, isStopping: isStopping)
+    }
+
     /// Stops every active transfer: at once while bytes are copied to another volume, otherwise after the current item.
     func cancelActiveTransfer() {
         for transfer in active.values { transfer.cancelFlag.withLock { $0 = true } }
+        postChange()
     }
 
     /// Asks about name conflicts first, then runs in the background. Cancelling the prompt changes nothing.
@@ -81,9 +103,13 @@ final class FileTransferCenter {
         onFinish: @escaping @MainActor (FileTransferResult) -> Void
     ) {
         guard let cancelFlag = active[id]?.cancelFlag else { return }
-        active[id]?.isRunning = true
         let total = sources.count
+        active[id]?.isRunning = true
+        active[id]?.verb = kind.progressVerb
+        active[id]?.startedAt = .now
+        active[id]?.progress = TransferProgress(completed: 0, total: total, currentName: sources.first?.lastPathComponent ?? "")
         onProgress("\(kind.progressVerb) \(total) \(total == 1 ? "item" : "items")…")
+        postChange()
 
         let lastReport = OSAllocatedUnfairLock(initialState: DispatchTime.now().uptimeNanoseconds)
         Task.detached(priority: .userInitiated) {
@@ -95,16 +121,25 @@ final class FileTransferCenter {
                     return true
                 }
                 guard isDue else { return }
-                Self.deliverOnMain { onProgress(progress.statusText(verb: kind.progressVerb)) }
+                Self.deliverOnMain {
+                    self.active[id]?.progress = progress
+                    onProgress(progress.statusText(verb: kind.progressVerb))
+                    self.postChange()
+                }
             }
             Self.deliverOnMain {
                 // Undo is recorded before the transfer stops counting as active, so quitting cannot lose it.
                 if let action = kind.undoAction(for: outcome) { onRecordUndo(action) }
                 self.active[id] = nil
+                self.postChange()
                 onFinish(FileTransferResult(kind: kind, total: total, outcome: outcome))
                 if self.activeCount == 0 { self.onIdle?() }
             }
         }
+    }
+
+    private func postChange() {
+        NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
     /// Runs file changes that have no stop point, such as undo or zip, and counts them as active until `onFinish`.

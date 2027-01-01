@@ -15,15 +15,15 @@ enum TransferConflictPrompt {
 
         alert.addButton(withTitle: "Keep Both")
         alert.addButton(withTitle: "Skip")
-        let replaceButton = alert.addButton(withTitle: "Replace")
-        replaceButton.hasDestructiveAction = true
-        replaceButton.isEnabled = canReplace(plan)
+        let overwriteButton = alert.addButton(withTitle: plan.canMerge ? "Merge" : "Replace")
+        overwriteButton.hasDestructiveAction = true
+        overwriteButton.isEnabled = plan.canMerge || canReplace(plan)
         alert.addButton(withTitle: "Cancel")
 
         switch alert.runModal() {
         case .alertFirstButtonReturn: return .keepBoth
         case .alertSecondButtonReturn: return .skip
-        case .alertThirdButtonReturn: return .replace
+        case .alertThirdButtonReturn: return plan.canMerge ? .merge : .replace
         default: return nil
         }
     }
@@ -51,8 +51,10 @@ enum TransferConflictPrompt {
             if hiddenCount > 0 { names.append("and \(hiddenCount) more") }
             lines.append(names.joined(separator: ", "))
         }
-        if plan.containsDirectoryConflict {
-            lines.append("Folders cannot be replaced.")
+        if plan.canMerge {
+            lines.append("Merge combines the folders. Files with the same name are replaced, and the existing ones move to the Trash.")
+        } else if plan.containsDirectoryConflict {
+            lines.append("Folders cannot be replaced. They can only be merged with another ordinary folder that is not inside them.")
         } else if canReplace(plan) {
             lines.append("Replace moves the existing files to the Trash.")
         }

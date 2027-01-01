@@ -1,71 +1,5 @@
 import Foundation
-
-public struct TransferFailure: Equatable, Sendable {
-    public let url: URL
-    public let message: String
-
-    public init(url: URL, message: String) {
-        self.url = url
-        self.message = message
-    }
-}
-
-/// Everything a batch finished, including work completed before a failure or cancellation.
-public struct TransferOutcome: Equatable, Sendable {
-    /// New locations for copy and move; original locations of trashed items for trash.
-    public let urls: [URL]
-    /// Undo records for move and trash; empty for copy.
-    public let moveRecords: [FileMoveRecord]
-    public let failures: [TransferFailure]
-    public let wasCancelled: Bool
-    /// Conflicting sources left alone by `.skip`.
-    public let skipped: [URL]
-    /// Every placed item when the batch replaced a file, for one-step undo; otherwise empty.
-    public let replacePlacements: [TransferPlacement]
-
-    public init(
-        urls: [URL],
-        moveRecords: [FileMoveRecord],
-        failures: [TransferFailure],
-        wasCancelled: Bool,
-        skipped: [URL] = [],
-        replacePlacements: [TransferPlacement] = []
-    ) {
-        self.urls = urls
-        self.moveRecords = moveRecords
-        self.failures = failures
-        self.wasCancelled = wasCancelled
-        self.skipped = skipped
-        self.replacePlacements = replacePlacements
-    }
-}
-
-public struct TransferProgress: Equatable, Sendable {
-    /// Items already processed, not counting the current one.
-    public let completed: Int
-    public let total: Int
-    public let currentName: String
-    /// Bytes of the current item; nil unless it is being copied byte by byte to another volume.
-    public let copiedBytes: Int64?
-    public let totalBytes: Int64?
-
-    public init(completed: Int, total: Int, currentName: String, copiedBytes: Int64? = nil, totalBytes: Int64? = nil) {
-        self.completed = completed
-        self.total = total
-        self.currentName = currentName
-        self.copiedBytes = copiedBytes
-        self.totalBytes = totalBytes
-    }
-
-    /// For example `Copying 2 of 5…` or `Copying 2 of 5 — 148 MB / 512 MB…`.
-    public func statusText(verb: String) -> String {
-        let position = "\(verb) \(completed + 1) of \(total)"
-        guard let copiedBytes, let totalBytes, totalBytes > 0 else { return "\(position)…" }
-        let copied = ByteCountFormatter.string(fromByteCount: copiedBytes, countStyle: .file)
-        let all = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
-        return "\(position) — \(copied) / \(all)…"
-    }
-}
+import os
 
 /// Runs batch file operations one item at a time, continuing past items that fail.
 public enum FileTransferRunner {
@@ -108,16 +42,18 @@ public enum FileTransferRunner {
         isCancelled: @escaping @Sendable () -> Bool = { false },
         progress: Progress? = nil
     ) -> TransferOutcome {
-        run(sources, isCancelled: isCancelled, progress: progress) { source, _ in
+        run(sources, isCancelled: isCancelled, progress: progress) { source, _, _ in
             let trashed = try engine.trashItem(at: source)
             return ItemResult(url: source, record: trashed.map { FileMoveRecord(from: source, to: $0) })
         }
     }
 
     private struct ItemResult {
-        let url: URL
+        /// Nil when a merge finished only part of the folder.
+        let url: URL?
         var record: FileMoveRecord?
-        var placement: TransferPlacement?
+        var placements: [TransferPlacement] = []
+        var merge: FolderMerger.Result?
     }
 
     private static func transfer(
@@ -130,7 +66,7 @@ public enum FileTransferRunner {
         keepingBoth: (URL, TransferControl) throws -> TransferPlacement
     ) -> TransferOutcome {
         var placedKeys = Set<String>()
-        return run(sources, isCancelled: isCancelled, progress: progress) { source, control in
+        return run(sources, isCancelled: isCancelled, progress: progress) { source, control, reportMerge in
             let target = destination.appendingPathComponent(source.lastPathComponent)
             let hasConflict = resolution != .keepBoth
                 && !TransferConflictPlanner.isInFolder(source, folder: destination)
@@ -139,13 +75,20 @@ public enum FileTransferRunner {
 
             // An item this batch just placed is never replaced, so same-named incoming files are all kept.
             let isPlacedByBatch = placedKeys.contains(TransferConflictPlanner.nameKey(target.lastPathComponent))
+            if hasConflict, !isPlacedByBatch, resolution == .merge,
+               TransferItemKind(of: source) == .folder, TransferItemKind(of: target) == .folder {
+                let merger = FolderMerger(replacer: replacer, control: control, onItem: reportMerge)
+                let merge = try merger.merge(source, into: target)
+                placedKeys.insert(TransferConflictPlanner.nameKey(target.lastPathComponent))
+                return ItemResult(url: merge.isComplete ? target : nil, placements: merge.placements, merge: merge)
+            }
             let placement = hasConflict && !isPlacedByBatch
                 ? try replacer.replace(target, with: source, control: control)
                 : try keepingBoth(source, control)
             placedKeys.insert(TransferConflictPlanner.nameKey(placement.placed.lastPathComponent))
 
             guard let origin = placement.movedFrom else {
-                return ItemResult(url: placement.placed, placement: placement)
+                return ItemResult(url: placement.placed, placements: [placement])
             }
             // Moving into the same folder is a no-op with nothing to undo.
             guard DirectoryHistory.normalize(origin.path) != DirectoryHistory.normalize(placement.placed.path) else {
@@ -154,7 +97,7 @@ public enum FileTransferRunner {
             return ItemResult(
                 url: placement.placed,
                 record: FileMoveRecord(from: origin, to: placement.placed),
-                placement: placement
+                placements: [placement]
             )
         }
     }
@@ -164,7 +107,7 @@ public enum FileTransferRunner {
         _ sources: [URL],
         isCancelled: @escaping @Sendable () -> Bool,
         progress: Progress?,
-        operation: (URL, TransferControl) throws -> ItemResult?
+        operation: (URL, TransferControl, @escaping (String) -> Void) throws -> ItemResult?
     ) -> TransferOutcome {
         var results: [ItemResult] = []
         var skipped: [URL] = []
@@ -175,14 +118,28 @@ public enum FileTransferRunner {
                 wasCancelled = true
                 break
             }
-            let (total, name) = (sources.count, source.lastPathComponent)
-            progress?(TransferProgress(completed: index, total: total, currentName: name))
-            let control = TransferControl(isCancelled: isCancelled) { copied, all in
-                progress?(TransferProgress(completed: index, total: total, currentName: name, copiedBytes: copied, totalBytes: all))
+            let total = sources.count
+            let current = OSAllocatedUnfairLock(initialState: (name: source.lastPathComponent, isMerging: false))
+            let report: @Sendable (Int64?, Int64?) -> Void = { copied, all in
+                let (name, isMerging) = current.withLock { $0 }
+                progress?(TransferProgress(
+                    completed: index, total: total, currentName: name, copiedBytes: copied, totalBytes: all, isMerging: isMerging
+                ))
             }
+            report(nil, nil)
+            let control = TransferControl(isCancelled: isCancelled) { report($0, $1) }
             do {
-                if let result = try operation(source, control) {
+                let result = try operation(source, control) { name in
+                    current.withLock { $0 = (name, true) }
+                    report(nil, nil)
+                }
+                if let result {
                     results.append(result)
+                    failures += result.merge?.failures ?? []
+                    if result.merge?.wasCancelled == true {
+                        wasCancelled = true
+                        break items
+                    }
                 } else {
                     skipped.append(source)
                 }
@@ -193,14 +150,16 @@ public enum FileTransferRunner {
                 failures.append(TransferFailure(url: source, message: error.localizedDescription))
             }
         }
-        let placements = results.compactMap(\.placement)
+        let placements = results.flatMap(\.placements)
+        let hasMergedFolders = results.contains { $0.merge != nil }
         return TransferOutcome(
-            urls: results.map(\.url),
+            urls: results.compactMap(\.url),
             moveRecords: results.compactMap(\.record),
             failures: failures,
             wasCancelled: wasCancelled,
             skipped: skipped,
-            replacePlacements: placements.contains { $0.replaced != nil } ? placements : []
+            replacePlacements: hasMergedFolders || placements.contains { $0.replaced != nil } ? placements : [],
+            hasMergedFolders: hasMergedFolders
         )
     }
 }
